@@ -1,7 +1,13 @@
 #!/bin/sh
 # End-to-end smoke against a disposable Compose stack: API, worker and web proxy.
 # Uses its own project name, ports and volumes, and tears everything down on exit.
+# With --browser it then runs the Playwright browser tests (apps/web/e2e: Firefox, Chromium
+# and WebKit with an iPhone viewport) against the same stack, inside the official Playwright
+# image of the version in apps/web/package.json (run `npm ci` in apps/web first).
 set -eu
+
+BROWSER=0
+[ "${1:-}" = "--browser" ] && BROWSER=1
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PROJECT=${E2E_PROJECT:-bag-e2e}
@@ -10,6 +16,7 @@ WORK=$(mktemp -d)
 API_PORT=${E2E_API_PORT:-18000}
 WEB_PORT=${E2E_WEB_PORT:-18080}
 PG_PORT=${E2E_PG_PORT:-15432}
+WEB="http://127.0.0.1:$WEB_PORT"
 COMPOSE="docker compose -p $PROJECT --env-file $ENV_FILE -f $ROOT/deploy/compose/compose.yaml"
 PASSWORD=$(python3 -c 'import secrets; print(secrets.token_urlsafe(18))')
 POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_urlsafe(18))')
@@ -19,6 +26,13 @@ cleanup() {
   if [ "$status" -ne 0 ]; then
     echo "--- e2e failed; recent logs:"
     $COMPOSE logs --no-log-prefix --tail 40 bag-api bag-worker bag-web 2>/dev/null || true
+  fi
+  if [ "${E2E_KEEP:-0}" = 1 ]; then
+    # Leave the stack running for more browser runs; remove it with the printed command.
+    echo "--- kept: E2E_BASE_URL=$WEB E2E_USER=e2e E2E_PASSWORD=$PASSWORD"
+    echo "--- remove: docker compose -p $PROJECT down -v --remove-orphans"
+    rm -rf "$ENV_FILE" "$WORK"
+    exit "$status"
   fi
   $COMPOSE down -v --remove-orphans > /dev/null 2>&1 || true
   rm -rf "$ENV_FILE" "$WORK"
@@ -54,7 +68,6 @@ for _ in $(seq 1 30); do
   curl -sf "http://127.0.0.1:$WEB_PORT/health" > /dev/null && break
   sleep 1
 done
-WEB="http://127.0.0.1:$WEB_PORT"
 
 echo "--- bearer token works against the API port"
 curl --fail-with-body -sS "http://127.0.0.1:$API_PORT/api/v1/items" -H "Authorization: Bearer $TOKEN" > /dev/null
@@ -106,4 +119,13 @@ curl -sS -o /dev/null -w '%{http_code}' -b "$WORK/jar" "$WEB/api/v1/session" | g
 
 echo "--- export round trip inside the container"
 $COMPOSE run --rm -T bag-api bag export /tmp/e2e-export | json 'd["items"]' | grep -qx 3
+
+if [ "$BROWSER" = 1 ]; then
+  echo "--- browser tests (Firefox, Chromium, WebKit as iPhone)"
+  VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["devDependencies"]["@playwright/test"])' "$ROOT/apps/web/package.json")
+  docker run --rm --network host --ipc host --user "$(id -u):$(id -g)" -e HOME=/tmp \
+    -e E2E_BASE_URL="$WEB" -e E2E_USER=e2e -e E2E_PASSWORD="$PASSWORD" \
+    -v "$ROOT/apps/web:/work" -w /work "mcr.microsoft.com/playwright:v$VERSION-noble" \
+    npx playwright test
+fi
 echo "e2e passed"

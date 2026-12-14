@@ -405,7 +405,9 @@ README documents exact startup, update and backup commands.
 `scripts/e2e.sh` boots a throwaway Compose stack (own project, ports and volumes),
 exercises login, capture, processing, search, download, trash, restore, tokens and
 export through the web proxy, prints service logs on failure and always tears
-down. CI uses actual PostgreSQL 17 for persistence, parallel text/file capture, ownership,
+down. With `--browser` it runs the Playwright tests in `apps/web/e2e` against the same
+stack in the official Playwright image (Firefox, Chromium, WebKit with an iPhone viewport
+and touch, without `isMobile`; ADR-0024). CI uses actual PostgreSQL 17 for persistence, parallel text/file capture, ownership,
 commit failure, bootstrap and migration round trips. Storage tests exercise atomic
 publication, fsync failure, corruption, size limits and racing writers. Download
 disconnects are tested. Processing tests cover transactional enqueue, enrichment of

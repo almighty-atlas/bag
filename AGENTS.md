@@ -66,6 +66,8 @@ uv run mypy
 uv run pytest  # set BAG_TEST_DATABASE_URL for PostgreSQL integration tests
 uv build
 docker compose --env-file .env -f deploy/compose/compose.yaml build
+(cd apps/web && npm ci && npm test && npm run build)
+sh scripts/e2e.sh --browser  # disposable stack, API smoke and browser tests
 ```
 
 ## Conventions
