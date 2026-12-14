@@ -4,8 +4,9 @@ Migration `0001_foundation` creates the tables below; `0002_jobs` adds `job`,
 `0003_active_job` its unique active-job index, `0004_sessions` the web login
 columns and `session` table, `0005_search_fields` the trigger-maintained weighted
 search vector, `0006_search_partial` the head vector and filename trigram index
-for prefix and substring search, and `0007_search_followups` accent folding, URL words and
-the `search_names` substring keys (all below). All
+for prefix and substring search, `0007_search_followups` accent folding, URL words and
+the `search_names` substring keys, `0008_pinned` the Merkliste column and `0009_fold_text`
+the accent-free words of the extracted text (all below). All
 have server-generated UUIDv7 primary keys. Timestamps use `timestamptz`; API
 connections use UTC. `user` is the ownership root; every other table has `owner_id`.
 
@@ -132,8 +133,16 @@ its folded `ä ö ü ß` transliteration (`bag_name_key`). The same triggers wri
 exported. `item_names_trgm_idx` is a `pg_trgm` GIN index over it and replaced
 `item_filename_trgm_idx`. Since `0007` the vectors also hold accent-free forms of title, note,
 URL, filename and tag words, and the words of URL host and path; `search_vector` stores the
-extracted text (D) before the other fields, which lets tag changes keep that part. `bag_prefix_query` turns a parsed query into prefix operands
+extracted text (D) before the other fields, which lets tag changes keep that part. Since
+`0009_fold_text` the D part also holds the accent-free words of the extracted text
+(`bag_body_vector`, ADR-0029). `bag_prefix_query` turns a parsed query into prefix operands
 (typed words of at least two characters; exclusions stay exact).
+
+`item.pinned_at` (ADR-0028, `0008_pinned`) is set while an item is on the Merkliste; pinning
+again keeps the first time and unpinning clears it. The partial index `item_pinned_idx`
+`(owner_id, pinned_at DESC, id DESC) WHERE pinned_at IS NOT NULL` serves the list. It is
+exported and imported with the item; exports without it import as not pinned. The migration
+only adds the column and the empty index (no rewrite); its downgrade drops both and every pin.
 
 Deletion is soft: `DELETE` sets `deleted_at` (kept on repeats), restore clears it,
 and both bump `updated_at` only when the state changes. Detail routes hide rows
@@ -183,3 +192,7 @@ one transaction and swaps the trigram index (about 3.5 ms per item of 10 KB text
 worker, `bag migrate`, `VACUUM ANALYZE item`, start the new containers. Its downgrade restores
 the functions of `0006`, rebuilds every vector with them, drops `search_names` and its index,
 recreates `item_filename_trgm_idx` and leaves `unaccent` installed.
+
+`0009_fold_text` adds `bag_body_vector` and rebuilds `search_vector` of every item in one
+transaction (the text vector costs about 2.7 times as much as before; ADR-0029). Same procedure
+as `0007`. Its downgrade restores the text vectors of `0007` and rebuilds every vector.

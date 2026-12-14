@@ -73,7 +73,7 @@ def test_accents_are_folded_in_titles_names_tags_notes_and_urls(
     filed = upload(client, headers, "Crème_brûlée.pdf")
     plain = text(client, headers, "Eintrag 4")
     patch(client, headers, plain, title="Cafe Lageplan")
-    body = text(client, headers, "Im Café gegenüber")
+    body = text(client, headers, "Im Lokal gegenüber")
     drain(Worker(settings, FileSystemStorage(settings.storage_path)))
 
     # Without the accent, with it, and in other case: stored accents are folded.
@@ -90,9 +90,8 @@ def test_accents_are_folded_in_titles_names_tags_notes_and_urls(
     # Prefixes fold as well.
     assert found(client, headers, "brul") == [filed]
     assert found(client, headers, "resu") == [tagged]
-    # The extracted text is only folded for whole words as written (ADR-0026).
+    # Words of the extracted text are still found as written (its folding: ADR-0029).
     assert found(client, headers, "gegenüber") == [body]
-    assert body not in found(client, headers, "cafe")
     assert index_is_current(settings)
 
 
