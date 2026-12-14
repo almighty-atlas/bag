@@ -311,6 +311,20 @@ describe("item actions", () => {
     expect(menu(root, 0).querySelector(".actions-menu")).toBeNull();
   });
 
+  it("closes on Escape pressed right after opening, before the menu has rendered", async () => {
+    serve();
+    const root = await mount(<Feed route={FEED} share={null} />);
+    const details = menu(root, 0);
+    const summary = details.querySelector("summary")!;
+    // The browser opened the element; its toggle event has not been handled yet.
+    details.open = true;
+    await act(() => {
+      summary.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(details.open).toBe(false);
+    expect(document.activeElement).toBe(summary);
+  });
+
   it("copies a link, loads and copies a text, and offers the original of a file", async () => {
     const calls = serve();
     const writeText = vi.fn(async () => undefined);
