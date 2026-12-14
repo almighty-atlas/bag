@@ -191,15 +191,24 @@ export function ItemMenu({
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDetailsElement>(null);
 
+  // Closes the element itself, not only the state: a key pressed right after opening can
+  // arrive before the toggle event has updated the state, and the toggle event that follows
+  // brings the state in line.
+  const close = (refocus: boolean) => {
+    const details = menu.current;
+    if (details?.open) details.open = false;
+    setOpen(false);
+    if (refocus) details?.querySelector("summary")?.focus();
+  };
+
+  // Escape while the focus is outside the menu (tabbed past it) and a tap or click outside.
   useEffect(() => {
     if (!open) return;
     const outside = (event: Event) => {
-      if (menu.current && !menu.current.contains(event.target as Node)) setOpen(false);
+      if (menu.current && !menu.current.contains(event.target as Node)) close(false);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      menu.current?.querySelector("summary")?.focus();
+      if (event.key === "Escape") close(true);
     };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
@@ -215,6 +224,10 @@ export function ItemMenu({
       class="row-actions"
       open={open}
       onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
+      onKeyDown={(event) => {
+        // Escape with the focus on ⋯ or in the menu, even before the menu has rendered.
+        if (event.key === "Escape" && event.currentTarget.open) close(true);
+      }}
     >
       <summary aria-label={`Aktionen für ${label}`} title="Aktionen">
         <span aria-hidden="true">⋯</span>
