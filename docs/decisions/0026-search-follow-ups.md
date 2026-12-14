@@ -40,7 +40,7 @@ accent-free form of every word of titles, notes, URLs (`bag_field_vector`), file
 them the ranking of unaccented text, stay the same. The query is also parsed folded, so `café`
 and `cafe` find `Café` and `Cafe`. Extracted text is **not** folded: a second parse of every
 document would cost about as much as the first and enlarge the large vector; `cafe` does not find
-a PDF that says `Café`.
+a PDF that says `Café`. *Amended by ADR-0029: the extracted text is folded since `0009_fold_text`.*
 
 **Name substrings.** `item.search_names` holds one key per name of the item (filename, title,
 each tag), each the lowercased folded name and, after a newline, its folded German
@@ -110,6 +110,7 @@ rewrites the table. Procedure as for 0006: back up, stop or idle API and worker,
 vector with them, drops `search_names` and its index, recreates `item_filename_trgm_idx`, and
 leaves `unaccent` installed.
 
-Still not covered: substrings in notes, URLs and extracted text; folding of extracted text;
+Still not covered: substrings in notes, URLs and extracted text; folding of extracted text (since
+ADR-0029 covered);
 decomposition of compounds in the text (`regal` does not find `Bücherregal` inside a PDF); typo
 tolerance and semantic matching.

@@ -53,8 +53,9 @@ Shelf is a view over persisted Bag items, not a second transport/store.
       - Run `scripts/search_bench.py`-style timings (read-only queries) and a tag rename on
         the real Bag once it is large; move tag re-indexing to a background job only if a
         tag approaches about 40,000 large items (ADR-0026).
-      - Extracted text is neither accent-folded nor substring-searched; decide only with a
-        measured need and cost.
+      - Extracted text is accent-folded since ADR-0029 (`cafe` finds a saved "Café"), but
+        not substring-searched or transliterated (`mueller` misses `Müller` in a PDF); decide
+        only with a measured need and cost. Check `cafe` again on CachyOS (device test l12).
 - [ ] **Immediate real-device smoke test** (CachyOS, macOS, iPhone; Android
       parts deferred): macOS browser paste/save→Bag, iPhone upload/paste→Bag;
       refresh and retrieve from a second device. Check that

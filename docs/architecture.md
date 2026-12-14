@@ -237,8 +237,9 @@ UPDATE`, in `(owner_id, item_id)` order). Weights: A title and
 filename, B tag names, C note and URL, D extracted text. Filenames and tags are
 indexed in all three configurations as written, split at separators and camelCase,
 and with umlauts transliterated, so `rechnung` finds `rechnung-oktober-2026.pdf`.
-Titles, notes, URLs, filenames and tags are also indexed without accents and the query is
-also parsed folded (`unaccent`, ADR-0026), so `cafe` finds `Café`; URLs also contribute
+Titles, notes, URLs, filenames, tags and, since `0009_fold_text`, the extracted text are also
+indexed without accents and the query is also parsed folded (`unaccent`, ADR-0026, ADR-0029),
+so `cafe` finds `Café`; URLs also contribute
 every word of host, path and query (`example` finds `budget.example.org/x-y`). Since
 `0007_search_followups` the vector stores the extracted text first, so a tag change keeps
 that part and rebuilds only the rest.
@@ -281,7 +282,7 @@ the summary. The web feed (`feed-text.ts`) shows title, else excerpt, else file 
 link, note or kind as the headline, and keeps a note or excerpt that is not the headline
 below it; search results show the match snippet. Both endpoints accept `kind`, `status`, `from`/`to`
 (capture time, timezone required) and `trashed`. Queries that reduce to nothing
-return no results rather than an error. Tag and collection filters exist in both listing and search; semantic search is not implemented. Extracted text is matched as whole words only and is not accent-folded; substrings are searched in titles, filenames and tags only, so a compound inside a note, URL word or document text is found by its first part at most. The web feed shows `matched_fields` as a muted "Gefunden in: …" line, or "Teiltreffer in: …" for a result with `rank` below 1 (`match-reasons.ts`). `scripts/search_bench.py` seeds a disposable `_bench` database with a synthetic Bag and times searches and a large tag rename.
+return no results rather than an error. Tag and collection filters exist in both listing and search; semantic search is not implemented. Extracted text is matched as whole words only (accent-folded since ADR-0029, without the `ae/oe/ue` transliteration); substrings are searched in titles, filenames and tags only, so a compound inside a note, URL word or document text is found by its first part at most. The web feed shows `matched_fields` as a muted "Gefunden in: …" line, or "Teiltreffer in: …" for a result with `rank` below 1 (`match-reasons.ts`). `scripts/search_bench.py` seeds a disposable `_bench` database with a synthetic Bag and times searches and a large tag rename.
 
 `/health` needs no database; `/ready` requires the expected migration revision.
 FastAPI generates OpenAPI. Application logs are JSON with fixed event names and
@@ -420,7 +421,8 @@ queries, the SQL helpers, backfill and downgrade of `0006`, and a 4,000-item bag
 statements must be index scans. `tests/test_search_followups.py` covers URL words, accent
 folding in every short field and the query, name substrings in titles and tags with folded
 queries, name snippets, the rank cap, exact vectors after tag rename and delete, and the
-round trip of `0007`. Search tests (`tests/test_search_fields.py`) cover filename
+round trip of `0007`; `tests/test_search_fold_text.py` the folded extracted text, tag changes
+that keep it and the round trip of `0009`. Search tests (`tests/test_search_fields.py`) cover filename
 spellings, tags added, removed, renamed and deleted (also through direct SQL, re-pointed
 assignments and concurrent transactions, including opposite moves without deadlock), German and English terms, tier ordering with a keyword-stuffed
 body, match reasons, owner isolation, trash, filters and pagination, a backfill across a

@@ -93,8 +93,9 @@ a third (`0006_search_partial`, creates the `pg_trgm` extension, backfills a sec
 small search vector and builds two indexes) for prefix and substring search and a fourth
 (`0007_search_followups`, creates the `unaccent` extension and rebuilds every search vector)
 for accent folding, URL words and substrings in titles and tags, plus `0008_pinned` (adds
-the Merkliste column, no rewrite), each in one
-transaction (`0006` and `0007` also need `VACUUM ANALYZE item` afterwards), so back up first, stop or idle the API and worker, and run
+the Merkliste column, no rewrite) and `0009_fold_text` (rebuilds every search vector for
+accent folding of the extracted text), each in one
+transaction (`0006`, `0007` and `0009` also need `VACUUM ANALYZE item` afterwards), so back up first, stop or idle the API and worker, and run
 `bag migrate` before starting the new containers; until then `/ready` reports
 `not_ready` on purpose. Tokens and data are preserved:
 
