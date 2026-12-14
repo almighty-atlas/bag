@@ -187,6 +187,23 @@ describe("capture by paste", () => {
     expect(root.querySelector(".capture .notice.success")?.textContent).toContain("Gespeichert");
   });
 
+  it("keeps typed text in the field when an image is pasted into it", async () => {
+    const { uploads } = server();
+    const root = await mount(<Feed route={FEED} share={null} />);
+    const textarea = root.querySelector<HTMLTextAreaElement>(".capture textarea")!;
+    await act(() => {
+      textarea.value = "Noch nicht gespeichert";
+      textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(() => {
+      textarea.dispatchEvent(pasteEvent([new File(["png"], "image.png", { type: "image/png" })]));
+    });
+    await settle();
+    expect(uploads).toHaveLength(1);
+    expect(root.querySelector(".capture .notice.success")?.textContent).toContain("Gespeichert");
+    expect(textarea.value).toBe("Noch nicht gespeichert");
+  });
+
   it("leaves pasted text in a text field to the browser", async () => {
     const { uploads } = server();
     const root = await mount(<Feed route={FEED} share={null} />);
