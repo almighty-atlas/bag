@@ -463,6 +463,18 @@ proxy, captures text, a private URL and a file, waits for processing, searches,
 downloads, trashes, restores, exports and tears everything down. Run it locally
 with Docker available; it never touches the `bag` project's volumes.
 
+`sh scripts/e2e.sh --browser` then runs the Playwright browser tests (`apps/web/e2e`)
+against the same stack: Firefox and Chromium on a desktop, and WebKit with an iPhone
+viewport, touch and user agent for the phone layout. They run inside the official
+Playwright image of the version pinned in `apps/web/package.json`, so the host needs only
+Docker and `npm ci` in `apps/web`. They cover saving and finding texts (also without
+accents), pasting an image next to typed text, the ⋯ menu by keyboard and touch, the
+Merkliste with undo, partial filename hits and sideways overflow from 320 to 1280 px.
+With `E2E_KEEP=1` the stack stays up and the script prints `E2E_BASE_URL`, `E2E_USER` and
+`E2E_PASSWORD` for repeated runs (`npx playwright test` in `apps/web`). WebKit is not
+iOS: the installed PWA, safe areas, the iOS keyboard, photo picker, paste bubble, share
+sheet and VoiceOver still need a real iPhone. CI does not run the browser tests yet.
+
 `scripts/search_bench.py` times searches and a large tag rename on a synthetic Bag in a
 disposable database whose name ends in `_bench` or `_test` (ADR-0026):
 

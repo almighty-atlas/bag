@@ -45,6 +45,25 @@ Do not implement the entire roadmap in one pass. Do not start the AI roadmap (Ph
 
 When the spec leaves a choice open, decide, write a short ADR in `docs/decisions/` and move on. When a decision would contradict the spec, stop and ask.
 
+## Delivery: commit, push, merge
+
+The owner has authorized agents (decided 2026-12-15) to do all of this in **this repository**
+without asking first:
+
+- commit verified work on feature branches (Conventional Commits),
+- push feature branches and open or update pull requests,
+- merge pull requests once CI is green, in stack order for stacked branches.
+
+**Always say so** in the reply when you commit, push, open or merge a pull request: branch,
+commit or PR number, and what it contains. Still not allowed without an explicit request:
+force-pushing, rewriting pushed history, deleting branches, pushing directly to `main`,
+releases. Other repositories keep their own rules (the homelab repo deploys the Bag and has
+its own, narrower rules).
+
+Testing is the agent's job, not the owner's: reproduce reported bugs and verify fixes with the
+automated suites, including `sh scripts/e2e.sh --browser`; do not hand out test checklists. Only
+what the agent cannot reach (a real iPhone or Mac, VoiceOver) is left to normal use by the owner.
+
 ## Commands
 
 Run from the repository root with Docker Compose and uv installed. Copy
@@ -66,6 +85,8 @@ uv run mypy
 uv run pytest  # set BAG_TEST_DATABASE_URL for PostgreSQL integration tests
 uv build
 docker compose --env-file .env -f deploy/compose/compose.yaml build
+(cd apps/web && npm ci && npm test && npm run build)
+sh scripts/e2e.sh --browser  # disposable stack, API smoke and browser tests
 ```
 
 ## Conventions

@@ -112,8 +112,9 @@ now "actual clients" means CachyOS, macOS and iPhone; Android follows later.
       success/warning/error tones, compact image cards.
 - [ ] **Mobile UX on real devices:** repeat the iPhone PWA and CachyOS desktop
       passes after ADR-0024: menu, file picker, date fields, status tones, image
-      cards, safe areas. Also open: no keyboard test in a real Safari/Firefox,
-      no screen-reader pass, and the layout check script is not part of CI.
+      cards, safe areas. Also open: no keyboard test in a real Safari, no screen-reader
+      pass, and the browser tests (`scripts/e2e.sh --browser`: Firefox, Chromium, WebKit
+      as iPhone, incl. sideways overflow 320–1280 px) are not part of CI.
 - [ ] **Shelf follow-ups:** tags/collections remain in filters or secondary
       organization; keep the browser upload fallback where native share
       integration is absent.
