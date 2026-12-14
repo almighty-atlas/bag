@@ -22,7 +22,9 @@ files. Priorities: capture reliability and no false success (AGENTS.md), then lo
 **Paste.**
 - A paste of files or images into the capture text field saves them at once, like a drop.
   Images arrive as `image.png` or without a name and are renamed to `Zwischenablage
-  YYYY-MM-DD HH-MM-SS.<ext>` (local time); real file names stay.
+  YYYY-MM-DD HH-MM-SS.<ext>` (local time); real file names stay. Text already typed in the
+  field is not part of a file upload (paste, drop or picker) and stays in the field; the note
+  goes with the files and is cleared.
 - A paste outside any text field (`Strg+V`/`⌘V` on the feed) also saves files. Pasted text is
   only put into the capture field, appended on a new line, and focused, with the warning
   "Eingefügt, noch nicht gespeichert". A stray paste must never become an item.

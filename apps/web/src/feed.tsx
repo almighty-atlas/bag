@@ -315,9 +315,11 @@ function Capture({ onSaved, share }: { onSaved: () => void; share: ShareInput | 
   const [keys] = useState(() => new CaptureKeys());
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const finish = (duplicate: string | null) => {
+  // A file upload saves only the files and the note that went with them: text typed in the
+  // field is not part of it and stays there for its own save.
+  const finish = (duplicate: string | null, { keepText = false } = {}) => {
     setStatus({ tone: "success", text: duplicate ? "Gespeichert – war schon in der Tasche" : "Gespeichert" });
-    setText("");
+    if (!keepText) setText("");
     setNote("");
     onSaved();
   };
@@ -397,7 +399,7 @@ function Capture({ onSaved, share }: { onSaved: () => void; share: ShareInput | 
       const batch = await uploadFiles(files, keys, (file, fileNote, key) => api.captureFile(file, fileNote, key));
       // Replace the attempted entries by those still unconfirmed; other pending files stay listed.
       setPendingFiles((current) => [...current.filter((entry) => !files.includes(entry)), ...batch.pending]);
-      if (batch.pending.length === 0) finish(null);
+      if (batch.pending.length === 0) finish(null, { keepText: true });
       else {
         if (batch.saved) onSaved();
         fail(batch.error, batch.saved);
