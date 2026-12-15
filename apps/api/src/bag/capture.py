@@ -21,6 +21,7 @@ from bag.schemas import (
     FileCapture,
     ItemResponse,
     ItemUpdate,
+    LinkCheck,
     LinkPreview,
     ProcessingRunResponse,
     RecognisedText,
@@ -216,7 +217,21 @@ def provenance(kind: str, metadata: dict[str, Any]) -> dict[str, Any]:
             link = LinkPreview.model_validate({**page, "fetched_at": fetch.get("fetched_at")})
         except ValidationError:
             link = None
-    return {"link": link, "field_sources": fields, "recognised": recognised_text(metadata)}
+    check = None
+    raw = metadata.get("link_check")
+    if kind == "url" and isinstance(raw, dict):
+        try:
+            check = LinkCheck.model_validate(
+                {**raw, "since": raw.get("since") or raw.get("failing_since")}
+            )
+        except ValidationError:
+            check = None
+    return {
+        "link": link,
+        "field_sources": fields,
+        "recognised": recognised_text(metadata),
+        "link_check": check,
+    }
 
 
 def recognised_text(metadata: dict[str, Any]) -> RecognisedText | None:

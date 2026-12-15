@@ -121,6 +121,17 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
       compound parts inside body text ("Hotelbuchung" for `hotel`), `tuev` for "TÜV",
       typo tolerance. Each fix shows up as a better baseline.
 
+## Vision wave 4 — keep what matters (in progress 2026-12-15)
+
+- [x] **Link watcher** (P-02, #46, [ADR-0041](docs/decisions/0041-link-watcher.md)):
+      due links are fetched again in the daily maintenance (30 days, 40 per run, one per
+      host), marked gone, unreachable or changed in `metadata.link_check`, badges in the
+      feed, a notice with "Archivierte Fassung anzeigen", `ist:offline` / `ist:verändert`,
+      `bag check-links`.
+- [ ] **Link watcher, still open:** watch the first runs on the real Bag (log event
+      `links_checked`); tune the batch and the change threshold if dynamic pages show as
+      changed too often.
+
 ## Phase 3A — Capture reliability and usable retrieval (first)
 
 - [ ] **Android POST Share Target** (deferred, see

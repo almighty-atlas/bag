@@ -75,3 +75,44 @@ export const processorLabel = (processor: string): string =>
   label(PROCESSOR, processor);
 export const languageLabel = (language: string): string =>
   label(LANGUAGE, language);
+
+/** A short badge for the link watcher's verdict (ADR-0041); null when there is nothing to say. */
+export function linkStatusLabel(
+  status: string | null | undefined,
+): string | null {
+  switch (status) {
+    case "gone":
+    case "unreachable":
+      return "Seite offline";
+    case "changed":
+      return "Seite verändert";
+    default:
+      return null;
+  }
+}
+
+/** The detail notice for a saved page that is gone or changed; null while all is well. */
+export function linkCheckNotice(
+  check:
+    | {
+        status: string;
+        since: string | null;
+        checked_at: string;
+        http_status: number | null;
+      }
+    | null
+    | undefined,
+): string | null {
+  if (!check) return null;
+  const since = new Date(check.since ?? check.checked_at).toLocaleDateString();
+  switch (check.status) {
+    case "gone":
+      return `Die Seite gibt es nicht mehr (HTTP ${check.http_status ?? 404}, festgestellt am ${since}). Die Tasche hat die gespeicherte Fassung behalten.`;
+    case "unreachable":
+      return `Die Seite ist seit ${since} nicht erreichbar. Die Tasche hat die gespeicherte Fassung behalten.`;
+    case "changed":
+      return `Die Seite hat sich seit dem Speichern stark verändert (festgestellt am ${since}). Die gespeicherte Fassung zeigt, wie sie war.`;
+    default:
+      return null;
+  }
+}

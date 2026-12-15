@@ -220,6 +220,12 @@ Search queries may carry filters as words (`art:pdf`, `tag:x`, `site:host`, `jah
 `vor:`/`nach:`, `ist:gemerkt`, `hat:notiz`; ADR-0038), parsed by `bag.query` into bound SQL
 conditions; anything not understood stays text. `GET /api/v1/search/facets` counts the hits
 by kind, year, tag and site, and `/api/v1/searches` stores named queries per user.
+The link watcher (`bag.linkcheck`, ADR-0041) runs in the worker's maintenance loop and
+as `bag check-links`: due saved links are fetched again through the same `UrlFetcher`,
+one per host and run, and the verdict (`ok`, `changed`, `gone`, `unreachable`, `failing`,
+`skipped`) is written to `metadata.link_check` without touching the snapshot, the text
+or `updated_at`. Summaries expose it as `link_status`, the detail as `link_check`, and
+`ist:offline` / `ist:verändert` filter on it.
 `pdf_text` records where each page starts in the extracted text (`metadata.pdf_text.page_starts`),
 so a PDF hit names its first matching page and `/api/v1/items/{id}/pages/{n}` serves a
 page's text (ADR-0039). `/api/v1/timeline` counts captures per local day and year, and

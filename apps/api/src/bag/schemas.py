@@ -242,6 +242,20 @@ class FieldSource(BaseModel):
     cleared: bool = False
 
 
+class LinkCheck(BaseModel):
+    """The link watcher's last look at a saved page (ADR-0041)."""
+
+    # ok, changed, gone, unreachable, failing (not yet unreachable) or skipped.
+    status: str
+    checked_at: datetime
+    # Since when the page has shown this status (for failing: since the first failure).
+    since: datetime | None = None
+    http_status: int | None = None
+    # Word overlap 0–1 with the saved text; below 0.5 counts as changed.
+    similarity: float | None = None
+    final_url: str | None = None
+
+
 class RecognisedText(BaseModel):
     """The extracted text, or some PDF pages of it, was recognised by OCR (ADR-0040)."""
 
@@ -275,6 +289,7 @@ class ItemResponse(BaseModel):
     link: LinkPreview | None = None
     field_sources: dict[str, FieldSource] = Field(default_factory=dict)
     recognised: RecognisedText | None = None
+    link_check: LinkCheck | None = None
     created_at: datetime
     captured_at: datetime
     updated_at: datetime
@@ -298,6 +313,8 @@ class ItemSummary(BaseModel):
     # A saved link's page description and site name (ADR-0031); null for other kinds.
     link_description: str | None = None
     link_site: str | None = None
+    # `gone`, `unreachable` or `changed` from the link watcher (ADR-0041); else null.
+    link_status: str | None = None
     pinned_at: datetime | None
     created_at: datetime
     captured_at: datetime

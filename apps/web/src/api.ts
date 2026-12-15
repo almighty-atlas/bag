@@ -1,5 +1,22 @@
 /** Typed client for the Bag API. Cookies carry the session; every request adds the CSRF header. */
 
+export type LinkStatus =
+  | "ok"
+  | "changed"
+  | "gone"
+  | "unreachable"
+  | "failing"
+  | "skipped";
+
+export interface LinkCheck {
+  status: LinkStatus;
+  checked_at: string;
+  since: string | null;
+  http_status: number | null;
+  similarity: number | null;
+  final_url: string | null;
+}
+
 export interface ItemSummary {
   id: string;
   kind: string;
@@ -22,6 +39,8 @@ export interface ItemSummary {
   /** A saved link's page description and site name (ADR-0031); null for other kinds. */
   link_description?: string | null;
   link_site?: string | null;
+  /** The link watcher's verdict when worth a badge: gone, unreachable or changed (ADR-0041). */
+  link_status?: LinkStatus | null;
   created_at: string;
   captured_at: string;
   updated_at: string;
@@ -70,6 +89,8 @@ export interface ItemDetail {
   pinned_at: string | null;
   link?: LinkPreview | null;
   field_sources?: Record<string, FieldSource>;
+  /** The link watcher's last look at a saved page (ADR-0041). */
+  link_check?: LinkCheck | null;
   /** Set when the extracted text, or some PDF pages of it, came from OCR (ADR-0040). */
   recognised?: { pages: number[] | null; confidence: number | null } | null;
   created_at: string;
@@ -78,7 +99,13 @@ export interface ItemDetail {
 }
 
 /** A field in which a search result contains at least one query word. */
-export type MatchedField = "title" | "filename" | "tag" | "note" | "url" | "content";
+export type MatchedField =
+  | "title"
+  | "filename"
+  | "tag"
+  | "note"
+  | "url"
+  | "content";
 
 export interface SearchResult extends ItemSummary {
   rank: number;
@@ -97,7 +124,17 @@ export interface PageText {
 
 /** A filter the search language took out of the query (ADR-0038); `token` is the words as typed. */
 export interface QueryFilter {
-  name: "kind" | "mime" | "tag" | "collection" | "site" | "after" | "before" | "year" | "is" | "has";
+  name:
+    | "kind"
+    | "mime"
+    | "tag"
+    | "collection"
+    | "site"
+    | "after"
+    | "before"
+    | "year"
+    | "is"
+    | "has";
   value: string;
   negated: boolean;
   token: string;
@@ -194,7 +231,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body !== undefined && !(init.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
-  const response = await fetch(path, { ...init, headers, credentials: "same-origin" });
+  const response = await fetch(path, {
+    ...init,
+    headers,
+    credentials: "same-origin",
+  });
   if (!response.ok) {
     let detail = response.statusText;
     try {
@@ -212,63 +253,148 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const api = {
   session: () => request<Session>("/api/v1/session"),
   login: (username: string, password: string) =>
-    request<Session>("/api/v1/session", { method: "POST", body: JSON.stringify({ username, password }) }),
+    request<Session>("/api/v1/session", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    }),
   logout: () => request<void>("/api/v1/session", { method: "DELETE" }),
   items: (params: Record<string, string>) =>
-    request<{ items: ItemSummary[]; next_cursor: string | null }>(`/api/v1/items?${new URLSearchParams(params)}`),
-  search: (params: Record<string, string>) => request<SearchPage>(`/api/v1/search?${new URLSearchParams(params)}`),
+    request<{ items: ItemSummary[]; next_cursor: string | null }>(
+      `/api/v1/items?${new URLSearchParams(params)}`,
+    ),
+  search: (params: Record<string, string>) =>
+    request<SearchPage>(`/api/v1/search?${new URLSearchParams(params)}`),
   facets: (params: Record<string, string>) =>
-    request<SearchFacets>(`/api/v1/search/facets?${new URLSearchParams(params)}`),
-  timeline: (params: Record<string, string>) => request<Timeline>(`/api/v1/timeline?${new URLSearchParams(params)}`),
+    request<SearchFacets>(
+      `/api/v1/search/facets?${new URLSearchParams(params)}`,
+    ),
+  timeline: (params: Record<string, string>) =>
+    request<Timeline>(`/api/v1/timeline?${new URLSearchParams(params)}`),
   onThisDay: (params: Record<string, string>) =>
-    request<OnThisDay>(`/api/v1/timeline/on-this-day?${new URLSearchParams(params)}`),
+    request<OnThisDay>(
+      `/api/v1/timeline/on-this-day?${new URLSearchParams(params)}`,
+    ),
   savedSearches: () => request<SavedSearch[]>("/api/v1/searches"),
   saveSearch: (name: string, query: string) =>
-    request<SavedSearch>("/api/v1/searches", { method: "POST", body: JSON.stringify({ name, query }) }),
-  forgetSearch: (id: string) => request<void>(`/api/v1/searches/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  item: (id: string) => request<ItemDetail>(`/api/v1/items/${encodeURIComponent(id)}`),
+    request<SavedSearch>("/api/v1/searches", {
+      method: "POST",
+      body: JSON.stringify({ name, query }),
+    }),
+  forgetSearch: (id: string) =>
+    request<void>(`/api/v1/searches/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
+  item: (id: string) =>
+    request<ItemDetail>(`/api/v1/items/${encodeURIComponent(id)}`),
   page: (id: string, page: number) =>
-    request<PageText>(`/api/v1/items/${encodeURIComponent(id)}/pages/${encodeURIComponent(String(page))}`),
-  processing: (id: string) => request<ProcessingRun[]>(`/api/v1/items/${encodeURIComponent(id)}/processing`),
+    request<PageText>(
+      `/api/v1/items/${encodeURIComponent(id)}/pages/${encodeURIComponent(String(page))}`,
+    ),
+  processing: (id: string) =>
+    request<ProcessingRun[]>(
+      `/api/v1/items/${encodeURIComponent(id)}/processing`,
+    ),
   reprocess: (id: string) =>
-    request<ProcessingRun[]>(`/api/v1/items/${encodeURIComponent(id)}/reprocess`, { method: "POST" }),
+    request<ProcessingRun[]>(
+      `/api/v1/items/${encodeURIComponent(id)}/reprocess`,
+      { method: "POST" },
+    ),
   // Callers pass the key so a retry of the same capture replays it instead of duplicating (see retry.ts).
-  captureText: (content: string, userNote: string | null, clientCaptureId: string) =>
+  captureText: (
+    content: string,
+    userNote: string | null,
+    clientCaptureId: string,
+  ) =>
     request<CaptureResult>("/api/v1/capture/text", {
       method: "POST",
-      body: JSON.stringify({ content, user_note: userNote, source: "web", client_capture_id: clientCaptureId }),
+      body: JSON.stringify({
+        content,
+        user_note: userNote,
+        source: "web",
+        client_capture_id: clientCaptureId,
+      }),
     }),
   captureUrl: (url: string, userNote: string | null, clientCaptureId: string) =>
     request<CaptureResult>("/api/v1/capture/url", {
       method: "POST",
-      body: JSON.stringify({ url, user_note: userNote, source: "web", client_capture_id: clientCaptureId }),
+      body: JSON.stringify({
+        url,
+        user_note: userNote,
+        source: "web",
+        client_capture_id: clientCaptureId,
+      }),
     }),
-  captureFile: (file: File, userNote: string | null, clientCaptureId: string) => {
+  captureFile: (
+    file: File,
+    userNote: string | null,
+    clientCaptureId: string,
+  ) => {
     const form = new FormData();
     form.append("file", file, file.name);
-    form.append("metadata", JSON.stringify({ user_note: userNote, source: "web", client_capture_id: clientCaptureId }));
-    return request<CaptureResult>("/api/v1/capture/file", { method: "POST", body: form });
+    form.append(
+      "metadata",
+      JSON.stringify({
+        user_note: userNote,
+        source: "web",
+        client_capture_id: clientCaptureId,
+      }),
+    );
+    return request<CaptureResult>("/api/v1/capture/file", {
+      method: "POST",
+      body: form,
+    });
   },
-  update: (id: string, patch: Partial<Pick<ItemDetail, "title" | "user_note" | "language" | "tags" | "collections">>) =>
-    request<ItemDetail>(`/api/v1/items/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(patch) }),
-  trash: (id: string) => request<void>(`/api/v1/items/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  restore: (id: string) => request<ItemDetail>(`/api/v1/items/${encodeURIComponent(id)}/restore`, { method: "POST" }),
-  pin: (id: string) => request<ItemDetail>(`/api/v1/items/${encodeURIComponent(id)}/pin`, { method: "PUT" }),
-  unpin: (id: string) => request<ItemDetail>(`/api/v1/items/${encodeURIComponent(id)}/pin`, { method: "DELETE" }),
+  update: (
+    id: string,
+    patch: Partial<
+      Pick<
+        ItemDetail,
+        "title" | "user_note" | "language" | "tags" | "collections"
+      >
+    >,
+  ) =>
+    request<ItemDetail>(`/api/v1/items/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    }),
+  trash: (id: string) =>
+    request<void>(`/api/v1/items/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
+  restore: (id: string) =>
+    request<ItemDetail>(`/api/v1/items/${encodeURIComponent(id)}/restore`, {
+      method: "POST",
+    }),
+  pin: (id: string) =>
+    request<ItemDetail>(`/api/v1/items/${encodeURIComponent(id)}/pin`, {
+      method: "PUT",
+    }),
+  unpin: (id: string) =>
+    request<ItemDetail>(`/api/v1/items/${encodeURIComponent(id)}/pin`, {
+      method: "DELETE",
+    }),
   pins: (params: Record<string, string>) =>
-    request<{ items: ItemSummary[]; next_offset: number | null }>(`/api/v1/pins?${new URLSearchParams(params)}`),
+    request<{ items: ItemSummary[]; next_offset: number | null }>(
+      `/api/v1/pins?${new URLSearchParams(params)}`,
+    ),
   links: (id: string, params: Record<string, string> = {}) =>
     request<{ items: LinkedItem[]; next_offset: number | null }>(
       `/api/v1/items/${encodeURIComponent(id)}/links?${new URLSearchParams(params)}`,
     ),
   link: (id: string, other: string) =>
-    request<LinkedItem>(`/api/v1/items/${encodeURIComponent(id)}/links/${encodeURIComponent(other)}`, {
-      method: "PUT",
-    }),
+    request<LinkedItem>(
+      `/api/v1/items/${encodeURIComponent(id)}/links/${encodeURIComponent(other)}`,
+      {
+        method: "PUT",
+      },
+    ),
   unlink: (id: string, other: string) =>
-    request<void>(`/api/v1/items/${encodeURIComponent(id)}/links/${encodeURIComponent(other)}`, {
-      method: "DELETE",
-    }),
+    request<void>(
+      `/api/v1/items/${encodeURIComponent(id)}/links/${encodeURIComponent(other)}`,
+      {
+        method: "DELETE",
+      },
+    ),
 };
 
 /** What a token may do (ADR-0034): save, read, or change and delete. */
@@ -286,12 +412,23 @@ export interface ApiToken {
 
 export const tokens = {
   list: () => request<ApiToken[]>("/api/v1/tokens"),
-  create: (name: string, scopes: TokenScope[], expiresAt: string | null = null) =>
+  create: (
+    name: string,
+    scopes: TokenScope[],
+    expiresAt: string | null = null,
+  ) =>
     request<ApiToken & { token: string }>("/api/v1/tokens", {
       method: "POST",
-      body: JSON.stringify({ name, scopes, ...(expiresAt ? { expires_at: expiresAt } : {}) }),
+      body: JSON.stringify({
+        name,
+        scopes,
+        ...(expiresAt ? { expires_at: expiresAt } : {}),
+      }),
     }),
-  revoke: (id: string) => request<void>(`/api/v1/tokens/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  revoke: (id: string) =>
+    request<void>(`/api/v1/tokens/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
 };
 
 export interface NamedEntry {
@@ -306,15 +443,23 @@ export type NamedKind = "tag" | "collection";
 export const organize = {
   list: (kind: NamedKind) => request<NamedEntry[]>(`/api/v1/${kind}s`),
   rename: (kind: NamedKind, id: string, name: string) =>
-    request<NamedEntry>(`/api/v1/${kind}s/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ name }) }),
+    request<NamedEntry>(`/api/v1/${kind}s/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ name }),
+    }),
   remove: (kind: NamedKind, id: string) =>
-    request<void>(`/api/v1/${kind}s/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    request<void>(`/api/v1/${kind}s/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
 };
 
-export const contentUrl = (id: string): string => `/api/v1/items/${encodeURIComponent(id)}/content`;
+export const contentUrl = (id: string): string =>
+  `/api/v1/items/${encodeURIComponent(id)}/content`;
 /** The only URL an image preview may load: a re-encoded WebP, never the original (ADR-0023). */
-export const thumbnailUrl = (id: string): string => `/api/v1/items/${encodeURIComponent(id)}/thumbnail`;
-export const snapshotUrl = (id: string): string => `/api/v1/items/${encodeURIComponent(id)}/snapshot`;
+export const thumbnailUrl = (id: string): string =>
+  `/api/v1/items/${encodeURIComponent(id)}/thumbnail`;
+export const snapshotUrl = (id: string): string =>
+  `/api/v1/items/${encodeURIComponent(id)}/snapshot`;
 
 /** Absolute http(s) URL on a single line: capture it as a link instead of text. */
 export const looksLikeUrl = (text: string): boolean =>

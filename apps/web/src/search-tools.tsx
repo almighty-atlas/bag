@@ -1,6 +1,13 @@
 import { useEffect, useState } from "preact/hooks";
 
-import { ApiError, api, type Facet, type QueryFilter, type SavedSearch, type SearchFacets } from "./api";
+import {
+  ApiError,
+  api,
+  type Facet,
+  type QueryFilter,
+  type SavedSearch,
+  type SearchFacets,
+} from "./api";
 import { FEED, href } from "./app";
 import { Notice, type NoticeState } from "./notice";
 
@@ -26,6 +33,12 @@ const KIND_WORDS: Record<string, string> = {
   datei: "Datei",
   pdf: "PDF",
 };
+const IS_WORDS: Record<string, string> = {
+  pinned: "gemerkt",
+  link_broken: "Seite offline",
+  link_changed: "Seite verändert",
+};
+
 const HAS_WORDS: Record<string, string> = {
   note: "hat Notiz",
   tags: "hat Tags",
@@ -53,7 +66,7 @@ export function filterLabel(filter: QueryFilter): string {
       case "year":
         return `Zeitraum: ${filter.value}`;
       case "is":
-        return "gemerkt";
+        return IS_WORDS[filter.value] ?? filter.value;
       case "has":
         return HAS_WORDS[filter.value] ?? filter.value;
     }
@@ -65,7 +78,9 @@ export function filterLabel(filter: QueryFilter): string {
 export function withoutToken(query: string, token: string): string {
   const index = query.indexOf(token);
   if (index < 0) return query;
-  return `${query.slice(0, index)} ${query.slice(index + token.length)}`.replace(/\s+/g, " ").trim();
+  return `${query.slice(0, index)} ${query.slice(index + token.length)}`
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /** The query with a facet's word added, unless it is already there. */
@@ -105,7 +120,10 @@ export function QueryChips({
   );
 }
 
-const FACET_GROUPS: { key: keyof Omit<SearchFacets, "total" | "capped">; label: string }[] = [
+const FACET_GROUPS: {
+  key: keyof Omit<SearchFacets, "total" | "capped">;
+  label: string;
+}[] = [
   { key: "kind", label: "Art" },
   { key: "year", label: "Jahr" },
   { key: "tag", label: "Tag" },
@@ -113,7 +131,9 @@ const FACET_GROUPS: { key: keyof Omit<SearchFacets, "total" | "capped">; label: 
 ];
 
 function facetLabel(group: string, facet: Facet): string {
-  return group === "kind" ? (KIND_WORDS[facet.value] ?? facet.value) : facet.value;
+  return group === "kind"
+    ? (KIND_WORDS[facet.value] ?? facet.value)
+    : facet.value;
 }
 
 /** How the hits divide; a click narrows the search by adding the facet's word to the query. */
@@ -145,7 +165,9 @@ export function Facets({
   const groups = FACET_GROUPS.map((group) => ({
     ...group,
     // A facet that every hit shares narrows nothing.
-    entries: facets[group.key].filter((facet) => facet.token && facet.count < facets.total),
+    entries: facets[group.key].filter(
+      (facet) => facet.token && facet.count < facets.total,
+    ),
   })).filter((group) => group.entries.length > 0);
   if (groups.length === 0) return null;
   return (
@@ -154,13 +176,21 @@ export function Facets({
         <div class="facet-group" key={group.key}>
           <span class="facet-label">{group.label}</span>
           {group.entries.map((facet) => (
-            <button type="button" class="facet" key={facet.token} onClick={() => onQuery(withToken(query, facet.token))}>
-              {facetLabel(group.key, facet)} <span class="count">{facet.count}</span>
+            <button
+              type="button"
+              class="facet"
+              key={facet.token}
+              onClick={() => onQuery(withToken(query, facet.token))}
+            >
+              {facetLabel(group.key, facet)}{" "}
+              <span class="count">{facet.count}</span>
             </button>
           ))}
         </div>
       ))}
-      {facets.capped && <p class="hint">Gezählt über die neuesten {facets.total} Treffer.</p>}
+      {facets.capped && (
+        <p class="hint">Gezählt über die neuesten {facets.total} Treffer.</p>
+      )}
     </section>
   );
 }
@@ -255,7 +285,9 @@ export function SavedSearches({ query }: { query: string }) {
               value={name}
               maxLength={100}
               required
-              onInput={(event) => setName((event.target as HTMLInputElement).value)}
+              onInput={(event) =>
+                setName((event.target as HTMLInputElement).value)
+              }
             />
           </label>
           <button type="submit" disabled={!name.trim()}>

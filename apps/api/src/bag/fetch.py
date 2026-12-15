@@ -49,6 +49,14 @@ class Blocked(Exception):
     """The destination is not allowed by policy; a skip, not a failure."""
 
 
+class HttpStatusError(ProcessorError):
+    """The server answered with an error status (4xx or 5xx)."""
+
+    def __init__(self, status: int) -> None:
+        super().__init__(f"HTTP {status}", retryable=status >= 500)
+        self.status = status
+
+
 @dataclass(frozen=True)
 class Destination:
     scheme: str
@@ -229,9 +237,7 @@ class UrlFetcher:
                     url = urljoin(url, response.getheader("Location", ""))
                     continue
                 if response.status >= 400:
-                    raise ProcessorError(
-                        f"HTTP {response.status}", retryable=response.status >= 500
-                    )
+                    raise HttpStatusError(response.status)
                 buffer = io.BytesIO()
                 while True:
                     if time.monotonic() > deadline:

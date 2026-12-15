@@ -29,6 +29,10 @@ SUMMARY_COLUMNS = (
     "CASE WHEN kind = 'url' THEN left(metadata #>> '{url_fetch,page,description}', 300) "
     "END AS link_description, "
     "CASE WHEN kind = 'url' THEN metadata #>> '{url_fetch,page,site_name}' END AS link_site, "
+    # The link watcher's verdict when it is worth a badge (P-02, ADR-0041).
+    "CASE WHEN kind = 'url' AND metadata #>> '{link_check,status}' IN "
+    "('gone', 'unreachable', 'changed') THEN metadata #>> '{link_check,status}' END "
+    "AS link_status, "
     # Only a bounded prefix of text originals leaves the database; see bag.excerpt.
     f"CASE WHEN kind = 'text' THEN substr(content, 1, {SOURCE_CHARS}) END AS excerpt_source"
 )

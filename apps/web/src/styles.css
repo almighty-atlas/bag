@@ -270,6 +270,8 @@ h1 { overflow-wrap: anywhere; }
 .actions-menu .actions-list { flex-direction: column; align-items: stretch; }
 .actions-menu .actions-list > * { text-align: left; }
 .meta .pinned { color: var(--accent); font-weight: 600; }
+.link-notice { background: var(--warn-bg); border-color: var(--warn-edge); color: var(--warn-text); }
+.meta .link-state { color: var(--warn-text); font-weight: 600; }
 button.pin[aria-pressed="true"] { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
 
 /* Neutral links (ADR-0030): the linked items, each with "Lösen", and the search panel to add

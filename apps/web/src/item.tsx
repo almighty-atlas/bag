@@ -12,6 +12,7 @@ import {
   itemStatusLabel,
   kindLabel,
   languageLabel,
+  linkCheckNotice,
   processorLabel,
   recognisedLabel,
   runStatusLabel,
@@ -206,6 +207,21 @@ export function ItemView({
       )}
       {item.kind === "url" && item.link && (
         <LinkCard link={item.link} saved={item.content} />
+      )}
+      {item.kind === "url" && linkCheckNotice(item.link_check) && (
+        <section class="card link-notice" role="status">
+          <p>{linkCheckNotice(item.link_check)}</p>
+          {item.mime_type === "text/html" && preview === null && (
+            <button type="button" onClick={() => void loadPreview()}>
+              Archivierte Fassung anzeigen
+            </button>
+          )}
+          {item.mime_type && item.mime_type !== "text/html" && (
+            <a class="button" href={snapshotUrl(id)} download>
+              Archivierte Fassung herunterladen
+            </a>
+          )}
+        </section>
       )}
       <form class="card" onSubmit={save}>
         <label>

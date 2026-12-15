@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { processorLabel, recognisedLabel } from "./labels";
+import {
+  linkCheckNotice,
+  linkStatusLabel,
+  processorLabel,
+  recognisedLabel,
+} from "./labels";
 
 describe("recognisedLabel", () => {
   it("says nothing for text read directly", () => {
@@ -28,5 +33,39 @@ describe("recognisedLabel", () => {
 
   it("labels the OCR run in the processing table", () => {
     expect(processorLabel("ocr")).toBe("Text im Bild erkennen");
+  });
+});
+
+describe("link watcher labels", () => {
+  it("badges only pages that are gone or changed", () => {
+    expect(linkStatusLabel("gone")).toBe("Seite offline");
+    expect(linkStatusLabel("unreachable")).toBe("Seite offline");
+    expect(linkStatusLabel("changed")).toBe("Seite verändert");
+    for (const quiet of ["ok", "failing", "skipped", null, undefined])
+      expect(linkStatusLabel(quiet)).toBeNull();
+  });
+
+  it("explains what happened and that the saved version is kept", () => {
+    const base = {
+      checked_at: "2026-11-02T10:00:00Z",
+      since: "2026-10-01T10:00:00Z",
+    };
+    const day = new Date(base.since).toLocaleDateString();
+    expect(linkCheckNotice({ ...base, status: "gone", http_status: 410 })).toBe(
+      `Die Seite gibt es nicht mehr (HTTP 410, festgestellt am ${day}). Die Tasche hat die gespeicherte Fassung behalten.`,
+    );
+    expect(
+      linkCheckNotice({ ...base, status: "unreachable", http_status: null }),
+    ).toContain(`seit ${day} nicht erreichbar`);
+    expect(
+      linkCheckNotice({ ...base, status: "changed", http_status: 200 }),
+    ).toContain("stark verändert");
+    expect(
+      linkCheckNotice({ ...base, status: "ok", http_status: 200 }),
+    ).toBeNull();
+    expect(
+      linkCheckNotice({ ...base, status: "failing", http_status: 503 }),
+    ).toBeNull();
+    expect(linkCheckNotice(null)).toBeNull();
   });
 });

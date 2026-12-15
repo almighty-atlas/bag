@@ -206,6 +206,7 @@ other word, including a `key:value` that is not understood (a URL, `12:30`), sta
 | `site:elster.de` | links on that host or a subdomain (`www.` ignored) |
 | `jahr:2025`, `jahr:2025-03`, `nach:2025-06`, `vor:2026-01-15` | capture date: year, month or day |
 | `ist:gemerkt`, `hat:notiz`, `hat:tag`, `hat:sammlung`, `hat:link` | pinned, has a note, tags, collections, links |
+| `ist:offline`, `ist:verändert` | saved links the link watcher found gone or strongly changed |
 
 Dates are read in the IANA time zone given as `tz` (the web UI sends the browser's), else
 UTC. A query of filters only lists the matching items newest first. The response repeats
@@ -361,8 +362,18 @@ title fills an empty `title`, and HTML or plain text becomes searchable
 `GET /api/v1/items/{id}/snapshot` (always an attachment, never rendered by the
 API). A refused destination is reported as `skipped` in the `url_fetch` run, not
 as an error. Set `BAG_FETCH_URLS=false` to keep the worker
-offline; the only outbound request Bag ever makes is this GET to the saved URL's
-own host.
+offline; the only outbound requests Bag ever makes are this GET to the saved URL's
+own host and, rarely, the same GET again from the link watcher.
+
+The link watcher (ADR-0041) runs with the worker's daily maintenance: links not
+checked for `BAG_LINK_CHECK_DAYS` (30) are fetched again, at most
+`BAG_LINK_CHECK_BATCH` (40) per day, one per host with a pause between. A page that
+answers 404/410 is marked "Seite offline" at once, one that failed three checks in a
+row as unreachable, and one whose words overlap the saved text by less than half as
+"Seite verändert". The saved snapshot and text are never replaced; the item shows
+"Archivierte Fassung anzeigen". `ist:offline` and `ist:verändert` find such links;
+`bag check-links [--limit N]` checks due links at once; `BAG_LINK_CHECK_DAYS=0` turns
+the watcher off.
 
 ## Try file capture
 

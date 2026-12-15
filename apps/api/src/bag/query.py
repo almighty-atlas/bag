@@ -61,7 +61,31 @@ KINDS = {
     "file": ("kind", "file"),
     "pdf": ("mime", "application/pdf"),
 }
-IS = {"gemerkt": "pinned", "pinned": "pinned", "merkliste": "pinned"}
+IS = {
+    "gemerkt": "pinned",
+    "pinned": "pinned",
+    "merkliste": "pinned",
+    # Link watcher (P-02, ADR-0041): saved pages that are gone or strongly changed.
+    "offline": "link_broken",
+    "kaputt": "link_broken",
+    "weg": "link_broken",
+    "broken": "link_broken",
+    "gone": "link_broken",
+    "verändert": "link_changed",
+    "veraendert": "link_changed",
+    "geändert": "link_changed",
+    "changed": "link_changed",
+}
+IS_SQL = {
+    "pinned": "item.pinned_at IS NOT NULL",
+    "link_broken": (
+        "(item.kind = 'url' AND coalesce(item.metadata #>> '{link_check,status}', '') "
+        "IN ('gone', 'unreachable'))"
+    ),
+    "link_changed": (
+        "(item.kind = 'url' AND coalesce(item.metadata #>> '{link_check,status}', '') = 'changed')"
+    ),
+}
 HAS = {
     "notiz": "note",
     "note": "note",
@@ -230,7 +254,7 @@ def filter_sql(filters: list[Filter], params: dict[str, object]) -> list[str]:
             params[f"{key}_start"] = f.start
             params[f"{key}_end"] = f.end
         elif f.name == "is":
-            clause = "item.pinned_at IS NOT NULL"
+            clause = IS_SQL[f.value]
         elif f.value == "note":
             clause = "coalesce(btrim(item.user_note), '') <> ''"
         else:

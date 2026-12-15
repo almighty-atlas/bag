@@ -9,6 +9,7 @@ import psycopg
 from bag.config import Settings
 from bag.db import Row, connection
 from bag.fsck import check as fsck_check
+from bag.linkcheck import check_links
 from bag.storage import FileSystemStorage, StoredObject
 
 logger = logging.getLogger("bag.maintenance")
@@ -153,6 +154,13 @@ class MaintenanceLoop:
             "maintenance_completed",
             extra={"purged": result["purged"], "removed": result["removed"]},
         )
+        # The link watcher (P-02) is network I/O and may fail; it never stops maintenance.
+        try:
+            checked = check_links(self.settings)
+        except Exception:  # noqa: BLE001
+            logger.error("link_check_failed")
+        else:
+            result["links_checked"] = checked["checked"]
         if self.settings.fsck_sample > 0:
             # Status and per-check counts are logged, never content; a failed check
             # never stops maintenance.

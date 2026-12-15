@@ -22,6 +22,12 @@ class Settings(BaseSettings):
     fetch_max_bytes: int = Field(default=5_242_880, ge=1024)
     fetch_timeout_seconds: float = Field(default=10.0, ge=0.1, le=300)
     fetch_max_redirects: int = Field(default=5, ge=0, le=20)
+    # Link watcher (vision P-02): saved links are checked again after this many days, at
+    # most this many per maintenance run, one request per host per run with this pause in
+    # between. 0 days turns the watcher off; it is also off while fetch_urls is false.
+    link_check_days: int = Field(default=30, ge=0, le=3650)
+    link_check_batch: int = Field(default=40, ge=1, le=1000)
+    link_check_delay_seconds: float = Field(default=2.0, ge=0, le=60)
     cookie_secure: bool = True
     session_days: int = Field(default=30, ge=1, le=365)
     login_max_failures: int = Field(default=10, ge=1, le=1000)
