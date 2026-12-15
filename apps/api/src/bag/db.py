@@ -7,7 +7,7 @@ from psycopg.rows import dict_row
 
 from bag.config import Settings
 
-SCHEMA_REVISION = "0009_fold_text"
+SCHEMA_REVISION = "0010_neutral_links"
 Row = dict[str, Any]
 
 

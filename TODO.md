@@ -136,18 +136,22 @@ served inline for cosmetic previews.
 
 ## Phase 3C — Neutral, accessible item links
 
-- [ ] **Relation ADR + migration:** forbid self-links, ensure one neutral
-      related_to relation per unordered pair, preserve owner constraints,
-      define soft-delete/undo and trash/restore effects. Keep system
-      duplicate_of separate. Do not assume migration semantics.
-- [ ] **Relation API:** list/create/remove/undo with owner-scoped auth,
-      concurrent duplicate safety and clear invalid/drop error responses.
-- [ ] **Link dialog:** item search + multi-select on desktop/mobile,
-      two-way item detail display, open/unlink and visible undo.
-      Keyboard and touch paths must work without drag & drop.
-- [ ] **Regression tests:** A↔B once in either direction; A↔A denied;
-      no cross-owner or trashed-item links; restore preserves proper
-      relationships; unlink never deletes either original.
+- [x] **Relation ADR + migration** ([ADR-0030](docs/decisions/0030-neutral-item-links.md),
+      migration `0010_neutral_links`): no self-links, one related_to row per unordered pair
+      (smaller id first), imported rows normalized, owner-scoped foreign keys kept; unlink
+      deletes the row and undo links again; trash hides links, restore brings them back,
+      purge removes them. duplicate_of stays separate.
+- [x] **Relation API:** `GET /items/{id}/links`, `PUT`/`DELETE /items/{id}/links/{other}`,
+      owner-scoped, idempotent from either side, one row under concurrent requests; `422`
+      for self-links, `404` for unknown, foreign or trashed items.
+- [x] **Link panel:** "Verknüpft" in the item view with open, "Lösen" and undo;
+      "Verknüpfen…" searches and links several items at once, keyboard and touch, no
+      dragging. Vitest and browser tests (Firefox, Chromium, WebKit as iPhone).
+- [x] **Regression tests:** A↔B once in either direction; A↔A denied; no cross-owner or
+      trashed-item links; restore preserves links; unlink never changes either item;
+      migration and import normalization.
+- [ ] **Links on real devices:** link and unlink on the iPhone PWA and in Safari on macOS;
+      VoiceOver pass of the panel (checkbox labels, "Lösen" names, undo notice).
 
 **3C done when:** two existing items can be linked and unlinked safely,
 independently of AI, semantic types, galleries or dragging gestures.

@@ -94,7 +94,8 @@ small search vector and builds two indexes) for prefix and substring search and 
 (`0007_search_followups`, creates the `unaccent` extension and rebuilds every search vector)
 for accent folding, URL words and substrings in titles and tags, plus `0008_pinned` (adds
 the Merkliste column, no rewrite) and `0009_fold_text` (rebuilds every search vector for
-accent folding of the extracted text), each in one
+accent folding of the extracted text) and `0010_neutral_links` (link constraints; it
+deletes imported self-links and reverse-order duplicate links, never an item), each in one
 transaction (`0006`, `0007` and `0009` also need `VACUUM ANALYZE item` afterwards), so back up first, stop or idle the API and worker, and run
 `bag migrate` before starting the new containers; until then `/ready` reports
 `not_ready` on purpose. Tokens and data are preserved:
@@ -234,6 +235,25 @@ curl --fail-with-body -sS -X DELETE "http://localhost:8000/api/v1/items/$ITEM_ID
 
 Listing and search also accept `pinned=true`. In the web UI use "Merken" in an entry's "⋯"
 menu or item view, and the "Merkliste" page in the menu.
+
+## Links between items
+
+Link two items to find one from the other (ADR-0030). A link has no direction and changes
+neither item; linking again, from either side, keeps the first link, and unlinking is safe
+to repeat:
+
+```sh
+curl --fail-with-body -sS -X PUT "http://localhost:8000/api/v1/items/$ITEM_ID/links/$OTHER_ID" \
+  -H "Authorization: Bearer $BAG_TOKEN"
+curl --fail-with-body -sS "http://localhost:8000/api/v1/items/$OTHER_ID/links" \
+  -H "Authorization: Bearer $BAG_TOKEN"
+curl --fail-with-body -sS -X DELETE "http://localhost:8000/api/v1/items/$ITEM_ID/links/$OTHER_ID" \
+  -H "Authorization: Bearer $BAG_TOKEN"
+```
+
+Trashed items keep their links hidden until they are restored. In the web UI the item view
+has a "Verknüpft" section: "Verknüpfen…" searches and links several items at once, and
+"Lösen" removes a link with undo.
 
 ## Trash and restore
 

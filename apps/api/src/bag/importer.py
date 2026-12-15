@@ -216,6 +216,12 @@ def import_bag(
                             },
                         )
         for relation in relations:
+            # ADR-0030: no self-links, and a related_to pair is stored once, smaller id first.
+            source_id, target_id = relation["source_item_id"], relation["target_item_id"]
+            if UUID(source_id) == UUID(target_id):
+                continue
+            if relation["relation_type"] == "related_to" and UUID(source_id) > UUID(target_id):
+                relation = {**relation, "source_item_id": target_id, "target_item_id": source_id}
             if _inserted(
                 conn,
                 "INSERT INTO relation (id, owner_id, source_item_id, target_item_id, "

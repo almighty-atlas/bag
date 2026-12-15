@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { ItemActions } from "./actions";
 import { ApiError, api, snapshotUrl, type ItemDetail, type ProcessingRun } from "./api";
 import { itemStatusLabel, kindLabel, languageLabel, processorLabel, runStatusLabel } from "./labels";
+import { ItemLinks } from "./links";
 import { Notice } from "./notice";
 import { Thumbnail, previewState, thumbnailAlt } from "./thumbnail";
 
@@ -196,6 +197,7 @@ export function ItemView({ id }: { id: string }) {
           </button>
         </div>
       </form>
+      <ItemLinks id={id} />
       {preview !== null && (
         <section class="card">
           <h2>Snapshot (ohne Skripte, ohne Netzwerk)</h2>

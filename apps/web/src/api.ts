@@ -57,6 +57,11 @@ export interface SearchResult extends ItemSummary {
   matched_fields: MatchedField[];
 }
 
+/** An item linked to another one (ADR-0030), with the time the link was made. */
+export interface LinkedItem extends ItemSummary {
+  linked_at: string;
+}
+
 export interface ProcessingRun {
   processor: string;
   status: string;
@@ -149,6 +154,18 @@ export const api = {
   unpin: (id: string) => request<ItemDetail>(`/api/v1/items/${encodeURIComponent(id)}/pin`, { method: "DELETE" }),
   pins: (params: Record<string, string>) =>
     request<{ items: ItemSummary[]; next_offset: number | null }>(`/api/v1/pins?${new URLSearchParams(params)}`),
+  links: (id: string, params: Record<string, string> = {}) =>
+    request<{ items: LinkedItem[]; next_offset: number | null }>(
+      `/api/v1/items/${encodeURIComponent(id)}/links?${new URLSearchParams(params)}`,
+    ),
+  link: (id: string, other: string) =>
+    request<LinkedItem>(`/api/v1/items/${encodeURIComponent(id)}/links/${encodeURIComponent(other)}`, {
+      method: "PUT",
+    }),
+  unlink: (id: string, other: string) =>
+    request<void>(`/api/v1/items/${encodeURIComponent(id)}/links/${encodeURIComponent(other)}`, {
+      method: "DELETE",
+    }),
 };
 
 export interface ApiToken {
