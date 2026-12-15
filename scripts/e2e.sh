@@ -177,6 +177,26 @@ curl -sS -o /dev/null -w '%{http_code}' -b "$WORK/jar" "$WEB/api/v1/session" | g
 echo "--- export round trip inside the container"
 $COMPOSE run --rm -T bag-api bag export /tmp/e2e-export | json 'd["items"]' | grep -qx 3
 
+echo "--- bagc, the command-line client, against the running stack"
+BAGC_TOKEN=$($COMPOSE run --rm -T bag-api bag token create --name e2e-bagc --scope capture --scope read | json 'd["token"]')
+bagc() { BAG_URL="$WEB" BAG_TOKEN="$BAGC_TOKEN" PYTHONPATH="$ROOT/clients/cli/src" python3 -m bagc "$@"; }
+bagc whoami | grep -qx 'Scopes: capture, read'
+WORD="bagcwort$(date +%s)"
+NOTE_ID=$(echo "Notiz $WORD aus dem Terminal" | bagc add --json | json 'd[0]["id"]')
+head -c 5000 /dev/urandom > "$WORK/bagc.bin"
+BIN_ID=$(bagc add "$WORK/bagc.bin" --note "$WORD" --json | json 'd[0]["id"]')
+for _ in $(seq 1 60); do
+  bagc find "$WORD" --json | json '" ".join(r["id"] for r in d)' | grep -q "$NOTE_ID" && break
+  sleep 0.5
+done
+bagc find "$WORD" --json | json '" ".join(r["id"] for r in d)' | grep -q "$NOTE_ID"
+bagc get "$BIN_ID" -o "$WORK/bagc-copy.bin" 2> /dev/null
+cmp "$WORK/bagc.bin" "$WORK/bagc-copy.bin"
+bagc get "$NOTE_ID" | grep -qx "Notiz $WORD aus dem Terminal"
+# The token may read but not change anything.
+curl -sS -o /dev/null -w '%{http_code}' -X DELETE "$WEB/api/v1/items/$NOTE_ID" \
+  -H "Authorization: Bearer $BAGC_TOKEN" | grep -qx 403
+
 if [ "$BACKUP" = 1 ]; then
   echo "--- backup of the running stack, then a restore drill in a second project"
   BAG_COMPOSE="$COMPOSE" sh "$ROOT/scripts/backup.sh" "$WORK/backups"

@@ -39,7 +39,8 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["apps/api/src", "tests"]
+files = ["apps/api/src", "clients/cli/src", "tests"]
+mypy_path = ["clients/cli/src"]
 
 [[tool.mypy.overrides]]
 module = "filetype.*"
@@ -47,4 +48,5 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["clients/cli/src"]
 markers = ["integration: requires a disposable PostgreSQL 17 database"]

@@ -439,6 +439,19 @@ plain-http development setup set `BAG_COOKIE_SECURE=false`; in production keep t
 default and terminate TLS at the reverse proxy. Setting a new password signs out
 all sessions.
 
+## Command-line client
+
+`bagc` saves text, links and files and finds them again from the terminal, using only the
+public API and a token (ADR-0036). It is a separate, dependency-free package:
+
+```sh
+pipx install ./clients/cli
+bagc login --url https://bag.example.org
+echo "Idee" | bagc add && bagc add rechnung.pdf && bagc find rechnung
+```
+
+Details, token storage and exit codes: [`clients/cli/README.md`](clients/cli/README.md).
+
 ## Token administration and recovery
 
 Run these commands on the server, using access to the Compose deployment. They do
