@@ -63,7 +63,9 @@ Shelf is a view over persisted Bag items, not a second transport/store.
       tested; the rendered card and its two-line clamp are not). Cover
       interrupted upload, auth expiry, server restart and accurate success,
       including that retrying an unanswered text/URL/file save (stable client
-      retry ID, built and unit-tested) creates no duplicate.
+      retry ID, built and unit-tested) creates no duplicate. A lost answer followed by an
+      unchanged second save, and a save after the session ended elsewhere, are covered by
+      the browser tests in Firefox, Chromium and WebKit; server restart is not.
       Also: two shares in a row, one saved and one discarded, and an app update
       with unsaved shares (pending share batches are built and unit-tested
       in Node; no component or device test yet).
@@ -91,8 +93,9 @@ now "actual clients" means CachyOS, macOS and iPhone; Android follows later.
       - Check the cards and detail on real macOS and Android browsers (only
         headless Chromium on Linux at 1280 and 390 px was used).
       - Check the feed's self-refresh (queued → ready, new thumbnails, tab
-        hidden/visible) on real macOS and Android browsers; it is covered by
-        vitest with fake timers only.
+        hidden/visible) on real macOS and Android browsers. A new thumbnail
+        appearing without a reload is covered by the browser tests (Firefox,
+        Chromium, WebKit); tab hidden/visible only by vitest with fake timers.
       - Fallback wording cannot say why a skipped preview is missing: the
         API does not expose the `skipped` reason.
 - [ ] **Thumbnail follow-ups:** measure worker memory on the production host
@@ -112,9 +115,9 @@ now "actual clients" means CachyOS, macOS and iPhone; Android follows later.
       success/warning/error tones, compact image cards.
 - [ ] **Mobile UX on real devices:** repeat the iPhone PWA and CachyOS desktop
       passes after ADR-0024: menu, file picker, date fields, status tones, image
-      cards, safe areas. Also open: no keyboard test in a real Safari, no screen-reader
-      pass, and the browser tests (`scripts/e2e.sh --browser`: Firefox, Chromium, WebKit
-      as iPhone, incl. sideways overflow 320–1280 px) are not part of CI.
+      cards, safe areas. Also open: no keyboard test in a real Safari and no screen-reader
+      pass. The browser tests (`scripts/e2e.sh --browser`: Firefox, Chromium, WebKit as
+      iPhone, incl. sideways overflow 320–1280 px) run in CI.
 - [ ] **Shelf follow-ups:** tags/collections remain in filters or secondary
       organization; keep the browser upload fallback where native share
       integration is absent.
@@ -124,6 +127,8 @@ now "actual clients" means CachyOS, macOS and iPhone; Android follows later.
       with undo.
 - [ ] **Merkliste on real devices:** pin on one device, see it on the second after a
       reload (macOS, Android, iPhone PWA); screen reader pass of the toggle and undo.
+      Two signed-in browsers (pin in one, reload the other) are covered by the browser
+      tests.
 
 **3B done when:** users can recognize, open and reuse saved text, images,
 links and files on both macOS and Android; unsafe originals are never
