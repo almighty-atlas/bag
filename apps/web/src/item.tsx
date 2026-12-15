@@ -9,6 +9,7 @@ import {
   type ProcessingRun,
 } from "./api";
 import {
+  importLabel,
   itemStatusLabel,
   kindLabel,
   languageLabel,
@@ -186,6 +187,7 @@ export function ItemView({
         {new Date(item.captured_at).toLocaleString()} ·{" "}
         {itemStatusLabel(item.processing_status)}
         {item.language && <> · Sprache {languageLabel(item.language)}</>}
+        {importLabel(item.source) && <> · {importLabel(item.source)}</>}
       </p>
       <ItemActions
         item={item}

@@ -220,6 +220,10 @@ Search queries may carry filters as words (`art:pdf`, `tag:x`, `site:host`, `jah
 `vor:`/`nach:`, `ist:gemerkt`, `hat:notiz`; ADR-0038), parsed by `bag.query` into bound SQL
 conditions; anything not understood stays text. `GET /api/v1/search/facets` counts the hits
 by kind, year, tag and site, and `/api/v1/searches` stores named queries per user.
+`bag import --from FORMAT` (`bag.legacy`, ADR-0042) reads bookmark, read-later and note-app
+exports into `Entry` values and captures each through the normal capture functions, with a
+UUIDv5 client capture ID per format and source key, `import:<format>` as source and the
+original date as `captured_at`; attachments become linked file items.
 The link watcher (`bag.linkcheck`, ADR-0041) runs in the worker's maintenance loop and
 as `bag check-links`: due saved links are fetched again through the same `UrlFetcher`,
 one per host and run, and the verdict (`ok`, `changed`, `gone`, `unreachable`, `failing`,

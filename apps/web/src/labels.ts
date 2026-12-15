@@ -116,3 +116,23 @@ export function linkCheckNotice(
       return null;
   }
 }
+
+const IMPORT_SOURCES: Record<string, string> = {
+  bookmarks: "Browser-Lesezeichen",
+  pocket: "Pocket",
+  raindrop: "Raindrop",
+  instapaper: "Instapaper",
+  keep: "Google Keep",
+  evernote: "Evernote",
+  markdown: "Markdown-Ordner",
+  obsidian: "Obsidian",
+  "apple-notes": "Apple Notizen",
+  telegram: "Telegram",
+};
+
+/** "importiert aus Pocket" for items of a one-time import (ADR-0042); null otherwise. */
+export function importLabel(source: string): string | null {
+  if (!source.startsWith("import:")) return null;
+  const name = source.slice("import:".length);
+  return `importiert aus ${IMPORT_SOURCES[name] ?? name}`;
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  importLabel,
   linkCheckNotice,
   linkStatusLabel,
   processorLabel,
@@ -67,5 +68,16 @@ describe("link watcher labels", () => {
       linkCheckNotice({ ...base, status: "failing", http_status: 503 }),
     ).toBeNull();
     expect(linkCheckNotice(null)).toBeNull();
+  });
+});
+
+describe("importLabel", () => {
+  it("names the app an item was imported from", () => {
+    expect(importLabel("import:pocket")).toBe("importiert aus Pocket");
+    expect(importLabel("import:apple-notes")).toBe(
+      "importiert aus Apple Notizen",
+    );
+    expect(importLabel("import:neu")).toBe("importiert aus neu");
+    expect(importLabel("web")).toBeNull();
   });
 });

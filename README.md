@@ -715,6 +715,37 @@ docker compose --env-file .env -f deploy/compose/compose.yaml run --rm \
   -v "$PWD/export:/export" bag-api bag import /export/2026-09-26
 ```
 
+## Import from other apps
+
+`bag import --from FORMAT PATH` brings in collections from other apps, once
+([ADR-0042](docs/decisions/0042-legacy-imports.md)). Every entry becomes an ordinary item
+with its original date as capture time, its title, tags and folder (as a collection), and
+`import:<format>` as source; attachments become their own items, linked to their note.
+Running the same import again creates nothing twice. `--dry-run` only counts.
+
+| `--from` | What to export and pass |
+| --- | --- |
+| `bookmarks` | Firefox, Chrome, Edge or Safari: "Export bookmarks to HTML" |
+| `pocket` | Pocket's export (`part_000000.csv`, or the older `ril_export.html`) |
+| `raindrop` | Raindrop.io: Settings → Backups → CSV |
+| `instapaper` | Instapaper: Settings → Export → CSV |
+| `keep` | Google Takeout with Keep; pass the `Takeout/Keep` folder |
+| `evernote` | Evernote: export a notebook as `.enex` |
+| `markdown`, `obsidian`, `apple-notes` | a folder of `.md`, `.txt` or `.html` notes (Obsidian vault, Apple Notes exported with an export tool) |
+| `telegram` | Telegram Desktop: export "Saved Messages" as JSON; pass the folder with `result.json` |
+
+```sh
+docker compose --env-file .env -f deploy/compose/compose.yaml run --rm \
+  -v "$PWD/old:/old:ro" bag-api bag import --from pocket /old/part_000000.csv --dry-run
+docker compose --env-file .env -f deploy/compose/compose.yaml run --rm \
+  -v "$PWD/old:/old:ro" bag-api bag import --from pocket /old/part_000000.csv
+```
+
+The result lists how many entries were read, created, already present, attachments,
+invalid (with the first 20 named, e.g. a `javascript:` bookmark) and too large. Imported
+links are fetched one after the other by the worker, which takes a while for thousands of
+bookmarks.
+
 ## Integrity check
 
 `bag fsck` checks that every stored original, snapshot and thumbnail is still on disk and

@@ -128,6 +128,13 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
       host), marked gone, unreachable or changed in `metadata.link_check`, badges in the
       feed, a notice with "Archivierte Fassung anzeigen", `ist:offline` / `ist:verändert`,
       `bag check-links`.
+- [x] **Imports from other apps** (C-09, #47, [ADR-0042](docs/decisions/0042-legacy-imports.md)):
+      `bag import --from` bookmarks, Pocket, Raindrop, Instapaper, Keep, Evernote,
+      Markdown/Obsidian/Apple Notes folders and Telegram; original dates, tags, folders,
+      linked attachments, idempotent reruns, `--dry-run`.
+- [ ] **Imports, still open:** try them with your real exports (formats change; send a
+      sample of anything that is refused); decide whether a web upload for imports is
+      wanted.
 - [ ] **Link watcher, still open:** watch the first runs on the real Bag (log event
       `links_checked`); tune the batch and the change threshold if dynamic pages show as
       changed too often.

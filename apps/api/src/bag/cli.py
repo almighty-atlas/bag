@@ -24,6 +24,8 @@ from bag.fsck import check as fsck_check
 from bag.ids import uuid7
 from bag.importer import import_bag
 from bag.jobs import Scope, reprocess
+from bag.legacy import FORMATS as LEGACY_FORMATS
+from bag.legacy import LegacyImportError, import_legacy
 from bag.linkcheck import check_links
 from bag.maintenance import MaintenanceLoop, collect_garbage, purge_items
 from bag.sessions import set_password
@@ -161,9 +163,22 @@ def main() -> None:
     export_parser = commands.add_parser("export", help="Write originals and JSONL metadata")
     export_parser.add_argument("directory", type=Path, help="Empty or missing target directory")
     export_parser.add_argument("--owner", type=UUID, help="Required if multiple owners exist")
-    import_parser = commands.add_parser("import", help="Read an export directory back in")
-    import_parser.add_argument("directory", type=Path, help="Directory written by bag export")
+    import_parser = commands.add_parser(
+        "import", help="Read a Bag export back in, or an old export with --from FORMAT"
+    )
+    import_parser.add_argument(
+        "directory", type=Path, help="Directory written by bag export, or the old export"
+    )
     import_parser.add_argument("--owner", type=UUID, help="Required if multiple owners exist")
+    import_parser.add_argument(
+        "--from",
+        dest="source_format",
+        choices=sorted(LEGACY_FORMATS),
+        help="Import an export of another app (ADR-0042) instead of a Bag export",
+    )
+    import_parser.add_argument(
+        "--dry-run", action="store_true", help="With --from: only count what would be imported"
+    )
     args = parser.parse_args()
     if args.command == "password":
         try:
@@ -185,6 +200,29 @@ def main() -> None:
             parser.exit(1, f"{exc}\n")
         except psycopg.Error:
             parser.exit(1, "Database operation failed; the password was not changed.\n")
+    elif args.command == "import" and args.source_format:
+        try:
+            settings = Settings()
+            print(
+                json.dumps(
+                    import_legacy(
+                        settings,
+                        FileSystemStorage(settings.storage_path),
+                        args.source_format,
+                        args.directory,
+                        args.owner,
+                        dry_run=args.dry_run,
+                    )
+                )
+            )
+        except (LegacyImportError, TokenAdminError) as exc:
+            parser.exit(1, f"{exc}\n")
+        except OSError:
+            parser.exit(1, "The export could not be read.\n")
+        except psycopg.Error:
+            parser.exit(1, "Database operation failed; the import stopped (rerun to continue).\n")
+    elif args.command == "import" and args.dry_run:
+        parser.exit(1, "--dry-run needs --from.\n")
     elif args.command in ("export", "import"):
         try:
             settings = Settings()
