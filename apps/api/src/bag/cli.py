@@ -5,7 +5,7 @@ import secrets
 import sys
 import threading
 from dataclasses import asdict
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID
 
@@ -92,6 +92,15 @@ def main() -> None:
         action_parser.add_argument("--owner", type=UUID, help="Required if multiple owners exist")
         if action == "create":
             action_parser.add_argument("--name", required=True)
+            action_parser.add_argument(
+                "--scope",
+                action="append",
+                choices=("capture", "read", "write"),
+                help="Repeat for several; default all. capture alone suits shortcuts and scripts",
+            )
+            action_parser.add_argument(
+                "--expires-days", type=int, help="Token stops working after this many days"
+            )
         elif action == "recover":
             action_parser.add_argument("--name", default="recovery")
         elif action == "revoke":
@@ -253,6 +262,20 @@ def main() -> None:
             elif args.action == "revoke":
                 revoke_token(settings, args.token_id, args.owner)
                 print("Token revoked.")
+            elif args.action == "create":
+                expires = None
+                if args.expires_days is not None:
+                    if args.expires_days < 1:
+                        parser.exit(1, "Expiry must be at least one day.\n")
+                    expires = datetime.now(UTC) + timedelta(days=args.expires_days)
+                info, secret = create_token(
+                    settings,
+                    args.name,
+                    args.owner,
+                    scopes=args.scope or ("capture", "read", "write"),
+                    expires_at=expires,
+                )
+                print(json.dumps({**asdict(info), "token": secret.get_secret_value()}, default=str))
             else:
                 info, secret = create_token(settings, args.name, args.owner)
                 print(json.dumps({**asdict(info), "token": secret.get_secret_value()}, default=str))

@@ -122,12 +122,23 @@ class SessionResponse(BaseModel):
     display_name: str
     via: Literal["token", "session"]
     expires_at: datetime | None
+    scopes: list[str] = ["capture", "read", "write"]
+
+
+TokenScopeName = Literal["capture", "read", "write"]
+
+
+def _all_scopes() -> list[TokenScopeName]:
+    return ["capture", "read", "write"]
 
 
 class TokenCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str
+    # Omitted: every scope, as before scopes existed (ADR-0034).
+    scopes: list[TokenScopeName] = Field(default_factory=_all_scopes, min_length=1, max_length=3)
+    expires_at: AwareDatetime | None = None
 
     @field_validator("name")
     @classmethod
@@ -141,6 +152,8 @@ class TokenResponse(BaseModel):
     created_at: datetime
     last_used_at: datetime | None
     revoked_at: datetime | None
+    scopes: list[str]
+    expires_at: datetime | None
 
 
 class TokenCreated(TokenResponse):

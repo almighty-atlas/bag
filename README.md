@@ -95,7 +95,8 @@ small search vector and builds two indexes) for prefix and substring search and 
 for accent folding, URL words and substrings in titles and tags, plus `0008_pinned` (adds
 the Merkliste column, no rewrite) and `0009_fold_text` (rebuilds every search vector for
 accent folding of the extracted text) and `0010_neutral_links` (link constraints; it
-deletes imported self-links and reverse-order duplicate links, never an item), each in one
+deletes imported self-links and reverse-order duplicate links, never an item) and
+`0011_token_scopes` (token scopes and expiry; old tokens keep full access), each in one
 transaction (`0006`, `0007` and `0009` also need `VACUUM ANALYZE item` afterwards), so back up first, stop or idle the API and worker, and run
 `bag migrate` before starting the new containers; until then `/ready` reports
 `not_ready` on purpose. Tokens and data are preserved:
@@ -435,6 +436,10 @@ not require an existing bearer token. After updating the image with `up -d --bui
 docker compose --env-file .env -f deploy/compose/compose.yaml run --rm bag-api \
   bag token create --name laptop
 
+# A token that may only save (phone shortcut, browser extension, scripts), valid 90 days.
+docker compose --env-file .env -f deploy/compose/compose.yaml run --rm bag-api \
+  bag token create --name iphone --scope capture --expires-days 90
+
 # List IDs, names and creation/use/revocation timestamps, never secrets or hashes.
 docker compose --env-file .env -f deploy/compose/compose.yaml run --rm bag-api \
   bag token list
@@ -459,8 +464,20 @@ another. Re-running `bag init` does not recover a token.
 The sole MVP user is selected automatically. If multiple users exist, all four
 commands require `--owner UUID`; a mismatched owner cannot revoke another user's
 token. With no user, run `bag init` first. These are privileged server administration
-commands, not public recovery endpoints or client-side database access. Web token
-management comes with the future web UI. Existing deployments need no new migration.
+commands, not public recovery endpoints or client-side database access. Signed in
+with a password, the web UI manages tokens too (**Token** page).
+
+### Token scopes and expiry
+
+Each token carries scopes (ADR-0034): `capture` may only save
+(`POST /api/v1/capture/*`), `read` may also search, list and download, `write` may
+change, link, trash and restore. Without `--scope`, a token gets all three; repeat
+`--scope` to narrow it. The web form preselects "Nur einstecken" (capture only), the
+right choice for a phone shortcut, the browser extension or a script. A token without
+the needed scope gets 403 naming the missing scope; `GET /api/v1/session` shows a
+token's scopes. `--expires-days N` (or the date in the web form) makes a token stop
+working after that time, like a revoked one. Tokens created before migration
+`0011_token_scopes` keep all scopes and never expire.
 
 ## Development and checks
 

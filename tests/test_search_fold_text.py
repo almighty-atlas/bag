@@ -1,14 +1,13 @@
 """Accent folding of the extracted text: ADR-0029, migration 0009_fold_text."""
 
 import pytest
-from alembic import command
 from bag.cli import migration_config
 from bag.config import Settings
 from bag.db import connection
 from bag.storage import FileSystemStorage
 from bag.worker import Worker
 from fastapi.testclient import TestClient
-from helpers import drain
+from helpers import downgrade, drain, upgrade
 from test_search_fields import fields, found, patch, text
 from test_search_followups import index_is_current
 
@@ -58,7 +57,7 @@ def test_migration_0009_round_trip(
     config = migration_config()
     item = text(client, headers, "Treffen im Café")
     drain(Worker(settings, FileSystemStorage(settings.storage_path)))
-    command.downgrade(config, "0008_pinned")
+    downgrade(settings, config, "0008_pinned")
     try:
         with connection(settings) as conn:
             functions = conn.execute(
@@ -70,6 +69,6 @@ def test_migration_0009_round_trip(
         assert found(client, headers, "café") == [item]
         assert index_is_current(settings)
     finally:
-        command.upgrade(config, "head")
+        upgrade(settings, config)
     assert found(client, headers, "cafe") == [item]
     assert index_is_current(settings)

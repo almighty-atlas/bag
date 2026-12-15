@@ -26,6 +26,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from bag.auth import Identity, authenticate, unauthorized
+from bag.auth import Scope as TokenScope
 from bag.capture import (
     capture_file,
     capture_text,
@@ -124,6 +125,19 @@ SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 CSRF_HEADER = "x-bag-csrf"
 
 
+def required_scope(method: str, path: str) -> TokenScope | None:
+    """The scope a request needs (ADR-0034), decided centrally so no route can miss it.
+
+    Saving is `capture`, every other reading request `read`, every other change `write`.
+    Who am I (`GET /api/v1/session`) needs none: it only describes the caller's own token.
+    """
+    if path == "/api/v1/session" and method in SAFE_METHODS:
+        return None
+    if method == "POST" and path.startswith("/api/v1/capture/"):
+        return "capture"
+    return "read" if method in SAFE_METHODS else "write"
+
+
 def whoami(settings: Settings, actor: Identity | None, expires: datetime | None) -> SessionResponse:
     assert actor is not None
     with connection(settings) as conn:
@@ -137,6 +151,7 @@ def whoami(settings: Settings, actor: Identity | None, expires: datetime | None)
         display_name=row["display_name"],
         via=actor.via,
         expires_at=expires,
+        scopes=sorted(actor.scopes),
     )
 
 
@@ -201,7 +216,11 @@ def create_app(
         credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
     ) -> Identity:
         if credentials is not None:
-            return authenticate(settings, f"{credentials.scheme} {credentials.credentials}")
+            caller = authenticate(settings, f"{credentials.scheme} {credentials.credentials}")
+            needed = required_scope(request.method, request.url.path)
+            if needed is not None and needed not in caller.scopes:
+                raise HTTPException(403, f"This token lacks the {needed} scope")
+            return caller
         cookie = request.cookies.get(COOKIE_NAME)
         if cookie:
             actor = authenticate_session(settings, cookie)
@@ -271,7 +290,16 @@ def create_app(
     def create_api_token(
         payload: TokenCreate, actor: Annotated[Identity, Depends(session_only)]
     ) -> TokenCreated:
-        info, secret = create_token(settings, payload.name, actor.owner_id)
+        try:
+            info, secret = create_token(
+                settings,
+                payload.name,
+                actor.owner_id,
+                scopes=payload.scopes,
+                expires_at=payload.expires_at,
+            )
+        except TokenAdminError as exc:
+            raise HTTPException(422, str(exc)) from exc
         return TokenCreated(**asdict(info), token=secret.get_secret_value())
 
     @app.delete("/api/v1/tokens/{token_id}", status_code=204)

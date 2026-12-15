@@ -95,7 +95,11 @@ revoked credentials. The CLI never prints SQL or connection errors containing se
 Bearer authentication hashes a token to resolve its owner. This credential lookup
 and global bootstrap are ownership-discovery/admin exceptions; subsequent queries
 use `owner_id`. Composite foreign keys prevent cross-owner associations. Revoked
-tokens are rejected on subsequent authentication requests.
+tokens are rejected on subsequent authentication requests, and so are expired ones.
+Token scopes (ADR-0034) are enforced in the same `identity()` dependency: it derives
+the needed scope from method and path (`capture` for `POST /api/v1/capture/*`, `read`
+for other safe methods, `write` for everything else) and answers 403 when a bearer
+token lacks it, so no route can skip the check. Sessions carry every scope.
 
 Web login (ADR-0016): `bag password set --username` stores an argon2id hash and
 signs out existing sessions. `POST /api/v1/session` opens a server-side session

@@ -125,6 +125,12 @@ button.link { background: none; color: var(--accent); padding: 0; border: 0; }
 button.danger { background: var(--danger); color: #fff; }
 button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+fieldset.access { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; min-width: 0; }
+fieldset.access legend { font-size: 14px; color: var(--muted); padding: 0 0 4px; }
+.choice { display: flex; gap: 8px; align-items: flex-start; color: var(--text); font-size: 15px; }
+.choice input { margin-top: 3px; }
+.choice > span { display: grid; gap: 2px; }
+.choice .hint { margin: 0; font-size: 13px; }
 .capture .actions > * { flex: 1 1 auto; text-align: center; justify-content: center; }
 .file-button {
   position: relative; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;

@@ -7,7 +7,6 @@ from typing import Any
 
 import psycopg
 import pytest
-from alembic import command
 from bag.cli import migration_config
 from bag.config import Settings
 from bag.db import connection
@@ -15,7 +14,7 @@ from bag.ids import uuid7
 from bag.storage import FileSystemStorage
 from bag.worker import Worker
 from fastapi.testclient import TestClient
-from helpers import build_pdf, drain
+from helpers import build_pdf, downgrade, drain, upgrade
 from test_search_fields import add_user, fields, found, patch, search, text, upload
 
 pytestmark = pytest.mark.integration
@@ -549,7 +548,7 @@ def test_migration_backfills_and_downgrades_search_head(
     tagged = text(client, headers, "Reisebericht")
     patch(client, headers, tagged, tags=["Urlaubstest"], title="Sommer", user_note="Notiz")
     named = upload(client, headers, "IMG_3109.webp")
-    command.downgrade(config, "0005_search_fields")
+    downgrade(settings, config, "0005_search_fields")
     try:
         with connection(settings) as conn:
             columns = conn.execute(
@@ -581,7 +580,7 @@ def test_migration_backfills_and_downgrades_search_head(
                 "SELECT 1 FROM item WHERE search_vector @@ plainto_tsquery('simple', 'urlaubstest')"
             ).fetchall()
     finally:
-        command.upgrade(config, "head")
+        upgrade(settings, config)
     # The upgrade fills the head of every existing item, tags included, and the indexes work.
     assert head_is_current(settings)
     assert found(client, headers, "ferie") == [tagged]

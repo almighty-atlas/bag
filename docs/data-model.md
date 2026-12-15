@@ -6,15 +6,15 @@ columns and `session` table, `0005_search_fields` the trigger-maintained weighte
 search vector, `0006_search_partial` the head vector and filename trigram index
 for prefix and substring search, `0007_search_followups` accent folding, URL words and
 the `search_names` substring keys, `0008_pinned` the Merkliste column, `0009_fold_text`
-the accent-free words of the extracted text and `0010_neutral_links` the link constraints
-(all below). All
+the accent-free words of the extracted text, `0010_neutral_links` the link constraints
+and `0011_token_scopes` token scopes and expiry (all below). All
 have server-generated UUIDv7 primary keys. Timestamps use `timestamptz`; API
 connections use UTC. `user` is the ownership root; every other table has `owner_id`.
 
 | Table | Purpose and constraints |
 | --- | --- |
 | `user` | Ownership root: ID, display name, creation time, unique nullable `username`, argon2id `password_hash` |
-| `api_token` | Owner, name, unique SHA-256 token hash, creation/use/revocation times |
+| `api_token` | Owner, name, unique SHA-256 token hash, scopes, optional expiry, creation/use/revocation times |
 | `session` | Owner, unique SHA-256 hash of the cookie token, creation, last-seen, expiry and revocation times |
 | `item` | Original content, source, kind, note, capture key, hash, status, timestamps, deletion marker and extraction fields |
 | `blob` | Item, role (`original`, or derived `snapshot` and `thumbnail`, one row per derived role), SHA-256, size, MIME and hash-derived path |
@@ -33,8 +33,10 @@ trimmed, 1–100 characters without control characters, unique per owner and
 case-sensitive; they are created on first use and never deleted yet. API edits
 write `created_by = user` and replace only user assignments.
 
-Token administration uses the existing `api_token` table, without migration. New
-tokens carry UUIDv7 IDs and names of 1–200 characters without ASCII control characters.
+Token administration uses the `api_token` table. Migration `0011_token_scopes` adds
+`scopes` (a non-empty subset of `capture`, `read`, `write`; default all three, so older
+tokens keep full access) and an optional `expires_at`, after which authentication
+rejects the token like a revoked one (ADR-0034). New tokens carry UUIDv7 IDs and names of 1–200 characters without ASCII control characters.
 Names need not be unique. Secrets contain 256 random bits and are stored only as
 SHA-256 hashes. `last_used_at` updates during authentication; `revoked_at` records
 the first revocation and is preserved on repeats. Revoked rows remain visible to

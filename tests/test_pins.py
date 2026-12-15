@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 
 import pytest
-from alembic import command
 from bag.cli import migration_config
 from bag.config import Settings
 from bag.db import connection
@@ -15,7 +14,7 @@ from bag.sessions import set_password
 from bag.storage import FileSystemStorage
 from bag.worker import Worker
 from fastapi.testclient import TestClient
-from helpers import drain
+from helpers import downgrade, drain, upgrade
 from test_search_fields import add_user, found, text
 
 pytestmark = pytest.mark.integration
@@ -200,7 +199,7 @@ def test_migration_0008_round_trip(
     config = migration_config()
     item = text(client, headers, "Vorher")
     pin(client, headers, item)
-    command.downgrade(config, "0007_search_followups")
+    downgrade(settings, config, "0007_search_followups")
     try:
         with connection(settings) as conn:
             column = conn.execute(
@@ -209,7 +208,7 @@ def test_migration_0008_round_trip(
             ).fetchone()
         assert column == {"n": 0}
     finally:
-        command.upgrade(config, "head")
+        upgrade(settings, config)
     assert pins(client, headers) == []
     pin(client, headers, item)
     assert pins(client, headers) == [item]

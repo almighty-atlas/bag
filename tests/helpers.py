@@ -2,6 +2,10 @@ import io
 import struct
 from typing import Any
 
+from alembic import command
+from alembic.config import Config
+from bag.config import Settings
+from bag.db import connection
 from bag.worker import Worker
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -85,3 +89,31 @@ def vp8(
     tag = (1 << 4) | (partition << 5)  # key frame, profile 0, shown
     dims = struct.pack("<HH", width | scale << 14, height)
     return tag.to_bytes(3, "little") + b"\x9d\x01\x2a" + dims + filler
+
+
+# Bearer authentication reads token scopes (migration 0011). Tests that exercise an older
+# migration through the API keep these two columns while downgraded, nothing else.
+_SCOPE_SHIM = (
+    "ALTER TABLE IF EXISTS api_token"
+    " ADD COLUMN IF NOT EXISTS scopes text[] NOT NULL DEFAULT '{capture,read,write}',"
+    " ADD COLUMN IF NOT EXISTS expires_at timestamptz"
+)
+
+
+def downgrade(settings: Settings, config: Config, revision: str) -> None:
+    """Downgrade, keeping bearer authentication usable for the test client."""
+    command.downgrade(config, revision)
+    with connection(settings) as conn:
+        conn.execute(_SCOPE_SHIM)
+
+
+def upgrade(settings: Settings, config: Config) -> None:
+    """Undo the downgrade shim and upgrade to head."""
+    with connection(settings) as conn:
+        revision = conn.execute("SELECT version_num FROM alembic_version").fetchone()
+        if revision is not None and revision["version_num"] < "0011":
+            conn.execute(
+                "ALTER TABLE IF EXISTS api_token DROP COLUMN IF EXISTS scopes,"
+                " DROP COLUMN IF EXISTS expires_at"
+            )
+    command.upgrade(config, "head")

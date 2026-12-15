@@ -106,6 +106,8 @@ export interface Session {
   display_name: string;
   via: "token" | "session";
   expires_at: string | null;
+  /** What the caller may do; older servers omit it, which means everything. */
+  scopes?: TokenScope[];
 }
 
 export interface CaptureResult {
@@ -197,18 +199,26 @@ export const api = {
     }),
 };
 
+/** What a token may do (ADR-0034): save, read, or change and delete. */
+export type TokenScope = "capture" | "read" | "write";
+
 export interface ApiToken {
   id: string;
   name: string;
   created_at: string;
   last_used_at: string | null;
   revoked_at: string | null;
+  scopes: TokenScope[];
+  expires_at: string | null;
 }
 
 export const tokens = {
   list: () => request<ApiToken[]>("/api/v1/tokens"),
-  create: (name: string) =>
-    request<ApiToken & { token: string }>("/api/v1/tokens", { method: "POST", body: JSON.stringify({ name }) }),
+  create: (name: string, scopes: TokenScope[], expiresAt: string | null = null) =>
+    request<ApiToken & { token: string }>("/api/v1/tokens", {
+      method: "POST",
+      body: JSON.stringify({ name, scopes, ...(expiresAt ? { expires_at: expiresAt } : {}) }),
+    }),
   revoke: (id: string) => request<void>(`/api/v1/tokens/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };
 
