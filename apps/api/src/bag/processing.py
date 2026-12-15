@@ -44,8 +44,11 @@ class Outcome:
     # Only enrichment columns; originals and notes are never touched.
     updates: dict[str, str | None] = field(default_factory=dict)
     metadata: dict[str, object] = field(default_factory=dict)
-    # Applied only where the column is still NULL, so user input always wins.
+    # Applied only where the column is still NULL and the user never set or cleared it
+    # (ADR-0031), so user input always wins.
     defaults: dict[str, str] = field(default_factory=dict)
+    # Where each default came from inside the processor, e.g. "og:title"; kept with it.
+    provenance: dict[str, str] = field(default_factory=dict)
     # Derived objects such as page snapshots; one row per role, replaced on rerun.
     blobs: list[SnapshotBlob] = field(default_factory=list)
 

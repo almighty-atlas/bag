@@ -225,10 +225,16 @@ def finish(
         if set(result.defaults) - DEFAULT_COLUMNS:
             raise ValueError("Processor may only default allowlisted columns")
         for column, value in result.defaults.items():
+            # Only into an empty column the user never set or cleared (ADR-0031); the value's
+            # source is recorded with it, so the UI can say where the title came from.
+            source = {"source": job.processor, "origin": result.provenance.get(column)}
             conn.execute(
-                f"UPDATE item SET {column} = coalesce({column}, %s), updated_at = now() "
-                "WHERE owner_id = %s AND id = %s",
-                (value, job.owner_id, job.item_id),
+                f"UPDATE item SET {column} = %s, metadata = metadata || jsonb_build_object("
+                "'fields', coalesce(metadata->'fields', '{}'::jsonb) || jsonb_build_object("
+                "%s::text, %s::jsonb || jsonb_build_object('at', now()))), updated_at = now() "
+                f"WHERE owner_id = %s AND id = %s AND {column} IS NULL "
+                f"AND coalesce(metadata #>> '{{fields,{column},source}}', '') <> 'user'",
+                (value, column, Jsonb(source), job.owner_id, job.item_id),
             )
         for snapshot in result.blobs:
             if snapshot.role not in DERIVED_ROLES:
