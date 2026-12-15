@@ -35,7 +35,8 @@ def link(client: TestClient, headers: dict[str, str], item: str, other: str) -> 
     assert response.status_code in (200, 201), response.text
     assert response.json()["id"] == other
     assert response.json()["linked_at"]
-    return response.status_code
+    status: int = response.status_code
+    return status
 
 
 def unlink(client: TestClient, headers: dict[str, str], item: str, other: str) -> None:

@@ -140,10 +140,11 @@ def test_authentication_owner_isolation_and_soft_deleted_replay(
     assert client.get(f"/api/v1/items/{saved['id']}", headers=other_headers).status_code == 404
     other = client.post("/api/v1/capture/text", json=payload, headers=other_headers).json()
     assert other["id"] != saved["id"] and other["duplicate_of"] is None
+    # A directional type, so the foreign key and not the related_to order check (ADR-0030) refuses.
     with pytest.raises(psycopg.errors.ForeignKeyViolation), connection(settings) as conn:
         conn.execute(
             "INSERT INTO relation (id, owner_id, source_item_id, target_item_id, "
-            "relation_type, created_by) VALUES (%s, %s, %s, %s, 'related_to', 'user')",
+            "relation_type, created_by) VALUES (%s, %s, %s, %s, 'references', 'user')",
             (uuid7(), other_owner, other["id"], saved["id"]),
         )
     with connection(settings) as conn:
