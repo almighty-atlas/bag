@@ -43,22 +43,41 @@ accounts, decisions). Each line points to the full entry below; tick it here and
       (`pg-dump.sh` 02:50 plus Backrest of `~/docker/bag/storage`), not
       `scripts/backup.sh`; a drill for that format is still open
       ([wave 1](#vision-wave-1--trust-built-2026-12-15)).
-- [ ] **OCR on the server:** the API image now installs `tesseract-ocr` with the `deu` and
-      `eng` data (Dockerfile, ADR-0040); rebuild it, then check worker memory and time on
-      real scans and phone photos.
-- [ ] **Dependabot:** review the grouped update PRs ([wave 1](#vision-wave-1--trust-built-2026-12-15)).
+- [ ] **OCR on the server:** the image on tiny02 has Tesseract since 2026-12-15; watch
+      worker memory and time on real scans and phone photos
+      (`ssh tiny02 'docker stats --no-stream bag-worker'`; limit 1500M).
+- [ ] **Dependabot:** 14 open update PRs (#55–#68), several of them major versions that
+      need a look before merging: PostgreSQL 17 → 19 (#55, needs a dump/restore or
+      `pg_upgrade`, not just a new image; tiny02 pins `postgres:17.12` in the homelab
+      anyway), TypeScript 7 (#65), Preact 11 (#63), Vitest 5 (#64), Node 26 (#60), mypy 2
+      (#67), pypdf 7 (#68) and the GitHub Actions majors (#56, #58, #59, #61). An agent can
+      take them one by one: check CI, read the changelog, fix what breaks
+      ([wave 1](#vision-wave-1--trust-built-2026-12-15)).
+- [ ] **Old branches:** 19 branches of merged PRs (#1–#27) are still on GitHub; delete them
+      (Settings → "Automatically delete head branches" prevents new ones). Three of them
+      (`docs/product-concept-v0-2`, `docs/shared-shelf-concept-20261028`,
+      `fix/bag-v02-mockup-assets`) hold commits that were squashed into main; check before
+      deleting.
 - [ ] **iPhone:** build the iOS Shortcut from the guide and share its iCloud link (C-08);
       try chips, facets, saved searches, the timeline heatmap and the PDF page view in the
       PWA ([wave 2](#vision-wave-2--reach-built-2026-12-15-except-c-02),
       [wave 3](#vision-wave-3--find-everything-again-built-2026-12-15)).
 - [ ] **Browser extension:** sign an unlisted build on AMO with your API key and use it
       daily (C-01).
-- [ ] **Wave 4 on the server** ([wave 4](#vision-wave-4--keep-what-matters-built-2026-12-15)):
-      keep `BAG_ARCHIVE_PAGES=same-site` (decided 2026-12-15), then run
-      `bag reprocess --kind url --scope all` once so existing links get an archive and a
-      link check; set up the mail folder, filter rule and `BAG_MAIL_*` (C-05); try
-      `bag import --from … --dry-run` with real exports from Pocket, Keep, bookmarks or
-      notes before the real import (C-09).
+- [ ] **Mail to the Bag (C-05):** set up the mail folder and its filter rule, then add
+      `BAG_MAIL_*` (host, user, allowed senders; the password as a Dockhand stack env) to
+      `stacks/tiny02/bag/compose.yaml` in the homelab repo and redeploy
+      ([wave 4](#vision-wave-4--keep-what-matters-built-2026-12-15)). Archives and link
+      checks for existing links already ran (`reprocess --scope all`, 2026-12-15).
+- [ ] **Imports (C-09):** try `bag import --from … --dry-run` with real exports from
+      Pocket, Keep, bookmarks or notes before the real import
+      (`ssh tiny02 'docker exec -i bag-api bag import --from …'`, the export file copied in).
+- [ ] **Try wave 5 on the devices:** a Wiedervorlage, `[[` mentions in a note, and
+      `bagc mcp` with a "Nur lesen" token in Claude Desktop or Claude Code
+      ([wave 5](#vision-wave-5--help-me-think-built-2026-12-15-except-a-01a-03)).
+- [ ] **Homelab notes:** write down the `bag-test` incident (a forgotten test stack with
+      the same Traefik host rule took over `bag.zeusu.de`), e.g. as a lessons-learned in
+      the homelab repo.
 - [ ] **Linux Shared Shelf (C-02, #39):** install the prototype `clients/dms-shelf` on the
       Niri/DMS machine and run its 17-step test plan (Phase 4).
 - [ ] **Decide:** Background Sync for the outbox once Android is in scope (V-03); inline
