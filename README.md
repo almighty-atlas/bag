@@ -402,6 +402,11 @@ files are parked by the service worker and uploaded when you press "In die
 Tasche", so you can add a thought first. Fetched pages can be previewed inside the
 item view in a sandboxed frame that blocks scripts and every network request.
 
+iOS has no web share target. The iOS Shortcut "In die Tasche" fills the gap: it saves from
+the share sheet of any app, or from the clipboard or dictation, with a capture-only token.
+[`clients/ios-shortcut/README.md`](clients/ios-shortcut/README.md) explains how to build it
+step by step; `tests/test_ios_shortcut.py` pins the requests it sends.
+
 For frontend development run `npm ci && npm run dev` in `apps/web` (Node 22); the
 dev server proxies `/api` to <http://127.0.0.1:8000>. With plain http on
 localhost set `BAG_COOKIE_SECURE=false`, otherwise the browser drops the cookie.

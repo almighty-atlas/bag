@@ -45,6 +45,14 @@ e2e test, V-02 backup and restore drill (ADR-0033). Still open, on the real serv
       `actions/upload-artifact` (v7) and `astral-sh/setup-uv` (v10). Watch for the npm
       tree-update failure seen in PR #27.
 
+## Vision wave 2 — reach (in progress)
+
+- [ ] **iOS Shortcut on a real iPhone (C-08, #35):** build "In die Tasche" from
+      `clients/ios-shortcut/README.md`, run the four first tests, correct action names
+      that differ, then export a shareable iCloud link and import questions for server and
+      token, and link it from the guide. The Android quick-settings tile from C-08 needs a
+      TWA, which does not exist yet.
+
 ## Phase 3A — Capture reliability and usable retrieval (first)
 
 - [ ] **Android POST Share Target** (deferred, see
