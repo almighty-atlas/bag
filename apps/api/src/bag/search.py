@@ -22,7 +22,7 @@ from bag.schemas import (
 
 SUMMARY_COLUMNS = (
     "id, kind, source, title, user_note, mime_type, original_filename, source_url, language, "
-    "processing_status, pinned_at, created_at, captured_at, updated_at, deleted_at, "
+    "processing_status, pinned_at, remind_at, created_at, captured_at, updated_at, deleted_at, "
     f"{TAGS_SQL}, "
     f"{COLLECTIONS_SQL}, {THUMBNAIL_AVAILABLE_SQL}, "
     # A saved link's page hints (ADR-0031), bounded for the feed card.

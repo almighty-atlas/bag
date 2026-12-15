@@ -270,6 +270,12 @@ h1 { overflow-wrap: anywhere; }
 .actions-menu .actions-list { flex-direction: column; align-items: stretch; }
 .actions-menu .actions-list > * { text-align: left; }
 .meta .pinned { color: var(--accent); font-weight: 600; }
+.meta .reminded { font-weight: 600; }
+.reminder-choices, .reminder-date { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
+.due-list { list-style: none; margin: 0; padding: 0; }
+.due-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; padding: 0.4rem 0; border-top: 1px solid var(--border); }
+.due-list li:first-child { border-top: none; }
+.due-actions { display: flex; gap: 1rem; }
 .link-notice { background: var(--warn-bg); border-color: var(--warn-edge); color: var(--warn-text); }
 .meta .link-state { color: var(--warn-text); font-weight: 600; }
 button.pin[aria-pressed="true"] { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
@@ -349,3 +355,10 @@ button.facet .count { color: var(--muted); }
 .mail-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.75rem; margin: 0 0 0.75rem; }
 .mail-card dt { color: var(--muted); }
 .mail-card dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Mentions (ADR-0046): suggestions below the field, links in a text, "Erwähnt in". */
+.mention-list { list-style: none; margin: -0.25rem 0 0.5rem; padding: 0.25rem 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); max-height: 16rem; overflow-y: auto; }
+.mention-list li { padding: 0.4rem 0.75rem; cursor: pointer; overflow-wrap: anywhere; }
+.mention-list li[aria-selected="true"] { background: var(--border); }
+a.mention { color: var(--accent); }
+.mentioned-in ul { margin: 0; padding-left: 1.2rem; }

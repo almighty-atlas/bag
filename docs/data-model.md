@@ -167,6 +167,16 @@ again keeps the first time and unpinning clears it. The partial index `item_pinn
 exported and imported with the item; exports without it import as not pinned. The migration
 only adds the column and the empty index (no rewrite); its downgrade drops both and every pin.
 
+`relation_type = 'mentions'` (ADR-0046) is a directed relation from an item whose original
+text or note holds `[[<id>|label]]` to the mentioned item, `created_by = 'user'`. The rows
+are recomputed from text and note on capture and on each note edit; no migration was needed.
+
+`item.remind_at` (ADR-0045, `0013_reminders`) is the Wiedervorlage: set, the item is due
+once that time has passed; "Erledigt" clears it. The partial index `item_reminder_idx`
+`(owner_id, remind_at, id) WHERE remind_at IS NOT NULL` serves the due and upcoming lists.
+Export, import, trash, restore and purge treat it like `pinned_at`; exports without it
+import without reminders.
+
 Neutral links (ADR-0030, `0010_neutral_links`) are `relation` rows with
 `relation_type = 'related_to'` and `created_by = 'user'`, stored once per unordered pair with the
 smaller item id as `source_item_id`: `CHECK (relation_type <> 'related_to' OR source_item_id <

@@ -55,6 +55,8 @@ export interface ItemSummary {
   thumbnail_available: boolean;
   /** Set while the item is on the Merkliste (ADR-0028). */
   pinned_at: string | null;
+  /** When the owner wants to see it again (Wiedervorlage, ADR-0045); due once passed. */
+  remind_at?: string | null;
   /** A saved link's page description and site name (ADR-0031); null for other kinds. */
   link_description?: string | null;
   link_site?: string | null;
@@ -106,6 +108,7 @@ export interface ItemDetail {
   processing_status: string;
   thumbnail_available: boolean;
   pinned_at: string | null;
+  remind_at?: string | null;
   link?: LinkPreview | null;
   field_sources?: Record<string, FieldSource>;
   /** Envelope of a stored e-mail (ADR-0044); html means the HTML body is the snapshot. */
@@ -399,6 +402,23 @@ export const api = {
   pins: (params: Record<string, string>) =>
     request<{ items: ItemSummary[]; next_offset: number | null }>(
       `/api/v1/pins?${new URLSearchParams(params)}`,
+    ),
+  mentionedIn: (id: string) =>
+    request<{ items: LinkedItem[]; next_offset: number | null }>(
+      `/api/v1/items/${encodeURIComponent(id)}/mentioned-in`,
+    ),
+  remind: (id: string, at: string) =>
+    request<ItemDetail>(`/api/v1/items/${encodeURIComponent(id)}/reminder`, {
+      method: "PUT",
+      body: JSON.stringify({ at }),
+    }),
+  unremind: (id: string) =>
+    request<ItemDetail>(`/api/v1/items/${encodeURIComponent(id)}/reminder`, {
+      method: "DELETE",
+    }),
+  reminders: (params: Record<string, string>) =>
+    request<{ items: ItemSummary[]; next_offset: number | null }>(
+      `/api/v1/reminders?${new URLSearchParams(params)}`,
     ),
   links: (id: string, params: Record<string, string> = {}) =>
     request<{ items: LinkedItem[]; next_offset: number | null }>(

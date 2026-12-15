@@ -94,12 +94,14 @@ def vp8(
     return tag.to_bytes(3, "little") + b"\x9d\x01\x2a" + dims + filler
 
 
-# Bearer authentication reads token scopes (migration 0011). Tests that exercise an older
-# migration through the API keep these two columns while downgraded, nothing else.
+# Bearer authentication reads token scopes (migration 0011) and item summaries read the
+# reminder (migration 0013). Tests that exercise an older migration through the API keep these
+# columns while downgraded, nothing else.
 _SCOPE_SHIM = (
     "ALTER TABLE IF EXISTS api_token"
     " ADD COLUMN IF NOT EXISTS scopes text[] NOT NULL DEFAULT '{capture,read,write}',"
-    " ADD COLUMN IF NOT EXISTS expires_at timestamptz"
+    " ADD COLUMN IF NOT EXISTS expires_at timestamptz;"
+    " ALTER TABLE IF EXISTS item ADD COLUMN IF NOT EXISTS remind_at timestamptz"
 )
 
 
@@ -119,4 +121,6 @@ def upgrade(settings: Settings, config: Config) -> None:
                 "ALTER TABLE IF EXISTS api_token DROP COLUMN IF EXISTS scopes,"
                 " DROP COLUMN IF EXISTS expires_at"
             )
+        if revision is not None and revision["version_num"] < "0013":
+            conn.execute("ALTER TABLE IF EXISTS item DROP COLUMN IF EXISTS remind_at")
     command.upgrade(config, "head")

@@ -13,6 +13,7 @@ from bag.config import Settings
 from bag.db import Row, connection
 from bag.ids import uuid7
 from bag.jobs import reprocess, schedule
+from bag.mentions import sync_mentions
 from bag.organize import COLLECTIONS_SQL, TAGS_SQL, set_item_named
 from bag.preview import THUMBNAIL_AVAILABLE_SQL
 from bag.schemas import (
@@ -147,6 +148,10 @@ def _capture(
                     payload.captured_at,
                 ),
             )
+            # Mentions in a new text or its note become links right away (ADR-0046).
+            sync_mentions(
+                conn, owner_id, item_id, [content if kind == "text" else None, payload.user_note]
+            )
             if blob is not None:
                 conn.execute(
                     "INSERT INTO blob (id, owner_id, item_id, role, storage_key, sha256, "
@@ -191,8 +196,8 @@ def get_item(settings: Settings, owner_id: UUID, item_id: UUID) -> ItemResponse:
     with connection(settings) as conn:
         row = conn.execute(
             "SELECT id, kind, source, title, content, user_note, mime_type, original_filename, "
-            "content_hash, source_url, extracted_text, language, "
-            f"processing_status, pinned_at, created_at, captured_at, updated_at, {TAGS_SQL}, "
+            "content_hash, source_url, extracted_text, language, processing_status, pinned_at, "
+            f"remind_at, created_at, captured_at, updated_at, {TAGS_SQL}, "
             f"{COLLECTIONS_SQL}, {THUMBNAIL_AVAILABLE_SQL}, metadata FROM item "
             "WHERE owner_id = %s AND id = %s AND deleted_at IS NULL",
             (owner_id, item_id),
@@ -275,11 +280,16 @@ def update_item(
     changes = payload.model_dump(exclude_unset=True)
     with connection(settings) as conn:
         row = conn.execute(
-            "SELECT id FROM item WHERE owner_id = %s AND id = %s AND deleted_at IS NULL FOR UPDATE",
+            "SELECT id, kind, content FROM item WHERE owner_id = %s AND id = %s "
+            "AND deleted_at IS NULL FOR UPDATE",
             (owner_id, item_id),
         ).fetchone()
         if row is None:
             raise HTTPException(404, "Item not found")
+        if "user_note" in changes:
+            # The note's mentions follow its text; a text item's own mentions stay (ADR-0046).
+            text = row["content"] if row["kind"] == "text" else None
+            sync_mentions(conn, owner_id, item_id, [text, changes["user_note"]])
         for kind in ("tag", "collection"):
             names = changes.pop(f"{kind}s", None)
             if names is not None:

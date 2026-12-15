@@ -311,6 +311,8 @@ class ItemResponse(BaseModel):
     thumbnail_available: bool
     # Set while the item is on the Merkliste (ADR-0028).
     pinned_at: datetime | None
+    # When the owner wants to see it again (Wiedervorlage, ADR-0045); due once it has passed.
+    remind_at: datetime | None = None
     # Page hints of a saved link and the source of each set field (ADR-0031).
     link: LinkPreview | None = None
     field_sources: dict[str, FieldSource] = Field(default_factory=dict)
@@ -344,6 +346,7 @@ class ItemSummary(BaseModel):
     # `gone`, `unreachable` or `changed` from the link watcher (ADR-0041); else null.
     link_status: str | None = None
     pinned_at: datetime | None
+    remind_at: datetime | None = None
     created_at: datetime
     captured_at: datetime
     updated_at: datetime
@@ -357,6 +360,21 @@ class ItemPage(BaseModel):
 
 class PinnedPage(BaseModel):
     """The Merkliste, newest pin first; paged by offset because it stays small."""
+
+    items: list[ItemSummary]
+    next_offset: int | None
+
+
+class ReminderRequest(BaseModel):
+    """Remind me at this time (ADR-0045): timezone-aware, at most ten years ahead."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    at: AwareDatetime
+
+
+class ReminderPage(BaseModel):
+    """Items with a reminder, soonest first; paged by offset because the list stays small."""
 
     items: list[ItemSummary]
     next_offset: int | None

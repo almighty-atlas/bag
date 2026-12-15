@@ -44,11 +44,13 @@ from bag.db import connection, ready
 from bag.download import download
 from bag.links import link, list_links, unlink
 from bag.logging import configure_logging
+from bag.mentions import list_mentioned_in
 from bag.organize import Kind, create_named, delete_named, list_named, rename_named
 from bag.pages import page_text
 from bag.pins import list_pinned, set_pinned
 from bag.preview import thumbnail as preview_thumbnail
 from bag.ratelimit import FailureLimiter
+from bag.reminders import list_reminders, set_reminder
 from bag.saved import create_saved, delete_saved, list_saved, update_saved
 from bag.schemas import (
     CaptureResponse,
@@ -65,6 +67,8 @@ from bag.schemas import (
     PageText,
     PinnedPage,
     ProcessingRunResponse,
+    ReminderPage,
+    ReminderRequest,
     SavedSearchCreate,
     SavedSearchResponse,
     SavedSearchUpdate,
@@ -519,6 +523,34 @@ def create_app(
     @app.delete("/api/v1/items/{item_id}/pin", response_model=ItemResponse)
     def unpin(item_id: UUID, actor: Annotated[Identity, Depends(identity)]) -> ItemResponse:
         return set_pinned(settings, actor.owner_id, item_id, False)
+
+    @app.get("/api/v1/items/{item_id}/mentioned-in", response_model=LinkPage)
+    def mentioned_in(
+        item_id: UUID,
+        actor: Annotated[Identity, Depends(identity)],
+        limit: Limit = 50,
+        offset: Annotated[int, Query(ge=0, le=10_000)] = 0,
+    ) -> LinkPage:
+        return list_mentioned_in(settings, actor.owner_id, item_id, limit=limit, offset=offset)
+
+    @app.get("/api/v1/reminders", response_model=ReminderPage)
+    def reminders(
+        actor: Annotated[Identity, Depends(identity)],
+        due: bool | None = None,
+        limit: Limit = 50,
+        offset: Annotated[int, Query(ge=0, le=10_000)] = 0,
+    ) -> ReminderPage:
+        return list_reminders(settings, actor.owner_id, due=due, limit=limit, offset=offset)
+
+    @app.put("/api/v1/items/{item_id}/reminder", response_model=ItemResponse)
+    def remind(
+        item_id: UUID, payload: ReminderRequest, actor: Annotated[Identity, Depends(identity)]
+    ) -> ItemResponse:
+        return set_reminder(settings, actor.owner_id, item_id, payload.at)
+
+    @app.delete("/api/v1/items/{item_id}/reminder", response_model=ItemResponse)
+    def unremind(item_id: UUID, actor: Annotated[Identity, Depends(identity)]) -> ItemResponse:
+        return set_reminder(settings, actor.owner_id, item_id, None)
 
     @app.get("/api/v1/items/{item_id}/links", response_model=LinkPage)
     def links(

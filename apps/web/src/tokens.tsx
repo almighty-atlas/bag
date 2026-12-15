@@ -18,6 +18,12 @@ export const ACCESS: { id: string; label: string; hint: string; scopes: TokenSco
     scopes: ["capture", "read"],
   },
   {
+    id: "readonly",
+    label: "Nur lesen",
+    hint: "Für KI-Assistenten über „bagc mcp“: suchen und lesen, nichts speichern, ändern oder löschen.",
+    scopes: ["read"],
+  },
+  {
     id: "all",
     label: "Voller Zugriff",
     hint: "Auch ändern, verknüpfen und löschen. Nur für Geräte, denen du ganz vertraust.",

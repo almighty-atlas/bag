@@ -31,11 +31,16 @@ Shelf is a view over persisted Bag items, not a second transport/store.
 A collected checklist of what agents cannot do (real devices, the production host, outside
 accounts, decisions). Each line points to the full entry below; tick it here and there.
 
-- [ ] **Push and merge** the branch `claude/keen-einstein-0ne4y9` (vision waves 1–4).
-- [ ] **Production host:** schedule backup and restore drill, run the first `bag fsck`
-      ([wave 1](#vision-wave-1--trust-built-2026-12-15)); after deploying, run
-      `bag reprocess` once so existing PDFs get page numbers (F-06) and existing images
-      and scans get OCR text (P-04).
+- [x] **Push and merge** vision waves 1–4 (PR #54, merged 2026-12-15).
+- [ ] **Push** the branch `claude/keen-einstein-0ne4y9` again for wave 5 and merge its PR.
+- [ ] **Production host (tiny02, homelab repo `stacks/tiny02/bag`):** deploy with the
+      homelab's `scripts/deploy-bag.sh` (tests, images on tiny01, tag PR, pre-deploy dump,
+      Dockhand, `bag migrate`); afterwards run `bag fsck` and `bag reprocess --scope all`
+      once in `bag-api` so existing PDFs get page numbers (F-06), images and scans OCR text
+      (P-04) and links an archive and a link check (P-01/P-02). Backups there are the
+      homelab's own (`pg-dump.sh` 02:50 plus Backrest of `~/docker/bag/storage`), not
+      `scripts/backup.sh`; a restore drill for that format is still open
+      ([wave 1](#vision-wave-1--trust-built-2026-12-15)).
 - [ ] **OCR on the server:** the API image now installs `tesseract-ocr` with the `deu` and
       `eng` data (Dockerfile, ADR-0040); rebuild it, then check worker memory and time on
       real scans and phone photos.
@@ -52,8 +57,8 @@ accounts, decisions). Each line points to the full entry below; tick it here and
       link check; set up the mail folder, filter rule and `BAG_MAIL_*` (C-05); try
       `bag import --from … --dry-run` with real exports from Pocket, Keep, bookmarks or
       notes before the real import (C-09).
-- [ ] **Linux Shared Shelf (C-02, #39):** approved 2026-12-15; validate on the Niri/DMS
-      machine (Phase 4).
+- [ ] **Linux Shared Shelf (C-02, #39):** install the prototype `clients/dms-shelf` on the
+      Niri/DMS machine and run its 17-step test plan (Phase 4).
 - [ ] **Decide:** Background Sync for the outbox once Android is in scope (V-03); inline
       PDF rendering on a page (F-06, ADR-0005); the CPU/RAM budget for a local model on
       the server (A-01/A-03). Vision §15 is otherwise answered (Open Source, 2026-12-15).
@@ -161,6 +166,24 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
 - [ ] **Link watcher, still open:** watch the first runs on the real Bag (log event
       `links_checked`); tune the batch and the change threshold if dynamic pages show as
       changed too often.
+
+## Vision wave 5 — help me think (approved 2026-12-15, in progress)
+
+- [x] **Wiedervorlage** (O-04, #49, [ADR-0045](docs/decisions/0045-reminders.md)):
+      `item.remind_at`, set and clear per item, `GET /api/v1/reminders?due=`, "Fällig" card on
+      top of the feed, reminder card in the item view, `ist:fällig` / `ist:wiedervorlage`.
+- [x] **Mentions** (O-01, #50, [ADR-0046](docs/decisions/0046-mentions.md)): `[[` in the
+      capture field and the note field suggests items and inserts `[[id|label]]`; a
+      directed `mentions` relation per mention, "Erwähnt in" in the item view, links in text.
+- [ ] **Mentions, still open:** resolve name-based wiki links from Obsidian/Markdown imports
+      (`[[Notiz]]`); try typing `[[` on the iPhone keyboard.
+- [x] **MCP server** (A-04, #51, [ADR-0047](docs/decisions/0047-mcp-server.md)): `bagc mcp`,
+      stdio, read-only tools `search_bag`, `get_item`, `list_links`, `recent_items`;
+      `save_to_bag` only with `--allow-capture` and the capture scope.
+- [ ] **MCP, still open:** connect Claude Desktop or Claude Code with a read-only token and
+      try real questions; audit log (V-05) and a remote endpoint need their own ADRs.
+- [ ] **Wiedervorlage, still open:** Web Push only with its own ADR (vendor push services);
+      try setting and finishing reminders on the iPhone.
 
 ## Phase 3A — Capture reliability and usable retrieval (first)
 
@@ -311,7 +334,9 @@ mandatory cloud providers or unwanted overwrite of user input.
 
 ## Phase 4 — Linux Shared Shelf: validate, then build minimal slice
 
-Approved by the owner on 2026-12-15 (vision C-02, #39).
+Approved by the owner on 2026-12-15 (vision C-02, #39). Prototype built: the DMS widget
+`clients/dms-shelf/BagShelf` over `bagc` ([ADR-0048](docs/decisions/0048-dms-shelf.md)); the
+owner runs the test plan in `clients/dms-shelf/README.md` and the results go here.
 
 - [ ] On Niri+DMS 2.0 validate popout, native drop/paste payloads,
       recent API items and supported OS open/copy/download. If DMS is

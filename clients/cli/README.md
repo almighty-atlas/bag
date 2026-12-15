@@ -60,6 +60,49 @@ the output); 2 usage or configuration error; 3 server not reachable after the re
 for f in ~/Downloads/Rechnung*.pdf; do bagc add "$f" --note Rechnung && mv "$f" ~/Archiv/; done
 ```
 
+## Clipboard and recent items
+
+`bagc add --clipboard` saves what the Wayland clipboard holds (needs `wl-paste` from
+wl-clipboard): copied files as files, an image as `Zwischenablage-<time>.png`, text as text,
+a single http(s) address as a link. `bagc recent [--limit N] [--json]` lists the last saved
+items. Both are what the DMS Bag Shelf (`clients/dms-shelf`) calls.
+
+## For AI assistants: `bagc mcp`
+
+`bagc mcp` makes the Bag available to an AI assistant that speaks the Model Context Protocol
+(Claude Desktop, Claude Code and others; [ADR-0047](../../docs/decisions/0047-mcp-server.md)).
+The assistant starts it and can then search the Bag, read items and follow their links.
+Nothing is changed. Use a token of its own, scope "Nur lesen" (read), with an expiry, so you
+can revoke it at any time:
+
+```sh
+BAG_TOKEN=<read-only token> bagc mcp      # try it: it waits for JSON-RPC on stdin
+```
+
+Claude Desktop (`claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "bag": {
+      "command": "bagc",
+      "args": ["mcp"],
+      "env": { "BAG_URL": "https://bag.example.org", "BAG_TOKEN": "<read-only token>" }
+    }
+  }
+}
+```
+
+Claude Code: `claude mcp add bag -e BAG_URL=https://bag.example.org -e BAG_TOKEN=<token> -- bagc mcp`.
+Without `BAG_URL`/`BAG_TOKEN` it uses what `bagc login` stored.
+
+Tools: `search_bag` (with the search language: `art:pdf`, `tag:x`, `site:host`, `jahr:2025`),
+`get_item` (up to 20,000 characters of text), `list_links` (links and "Erwähnt in") and
+`recent_items`. With `bagc mcp --allow-capture` and a token that also has the capture scope,
+`save_to_bag` saves a text or a link (source `mcp`). What the assistant reads goes to its
+provider; saved pages and mails may contain text meant to steer it, which the server marks
+as data, not instructions.
+
 ## Tests
 
 `tests/test_bagc.py` runs every command against the real app (through a small transport

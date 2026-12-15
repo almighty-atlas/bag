@@ -1,0 +1,15 @@
+{
+    "id": "bagShelf",
+    "name": "Bag Shelf",
+    "description": "Dateien, Links und Text per Ablegen, Einfügen oder Tippen in die Tasche (Bag of Holding) stecken und zuletzt Eingestecktes wieder herausholen.",
+    "version": "0.1.0",
+    "author": "Bag of Holding",
+    "type": "widget",
+    "capabilities": ["dankbar-widget"],
+    "component": "./BagShelf.qml",
+    "icon": "inventory_2",
+    "settings": "./Settings.qml",
+    "dependencies": ["bagc", "wl-paste"],
+    "requires_dms": ">=1.7.0",
+    "permissions": ["settings_read", "settings_write"]
+}

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiToken } from "./api";
 import { mount, settle, stubFetch, unmountAll } from "./test-ui";
-import { Tokens, expiryFromDate, scopeText } from "./tokens";
+import { ACCESS, Tokens, expiryFromDate, scopeText } from "./tokens";
 
 afterEach(() => {
   unmountAll();
@@ -98,6 +98,13 @@ describe("token helpers", () => {
   it("describes scopes in words", () => {
     expect(scopeText(["capture"])).toBe("einstecken");
     expect(scopeText(["capture", "read", "write"])).toBe("voller Zugriff");
+    expect(scopeText(["read"])).toBe("lesen");
+  });
+
+  it("offers a read-only preset for AI assistants (bagc mcp)", () => {
+    const preset = ACCESS.find((entry) => entry.id === "readonly")!;
+    expect(preset.scopes).toEqual(["read"]);
+    expect(preset.hint).toContain("bagc mcp");
   });
 
   it("treats an empty date as no expiry", () => {

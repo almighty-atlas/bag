@@ -1,4 +1,5 @@
 import type { ItemSummary } from "./api";
+import { plainMentions } from "./mention-text";
 
 export type FeedItem = ItemSummary & { snippet?: string };
 
@@ -17,13 +18,15 @@ const same = (a: string, b: string): boolean => a.split(/\s+/).join(" ").trim() 
  * the other. Search results show the server's match snippet instead of the static lines.
  */
 export function feedText(item: FeedItem): FeedText {
-  const excerpt = item.kind === "text" ? item.excerpt : null;
+  // Mentions (ADR-0046) show as their labels, not as [[id|label]].
+  const excerpt = item.kind === "text" && item.excerpt ? plainMentions(item.excerpt) : null;
+  const note = item.user_note ? plainMentions(item.user_note) : null;
   // A saved link shows its page's own description below the title (ADR-0031).
   const description = item.kind === "url" ? (item.link_description ?? null) : null;
-  const headline = item.title ?? excerpt ?? item.original_filename ?? item.source_url ?? item.user_note ?? item.kind;
+  const headline = item.title ?? excerpt ?? item.original_filename ?? item.source_url ?? note ?? item.kind;
   if (item.snippet !== undefined) return { headline, details: [item.snippet] };
   const details: string[] = [];
-  for (const line of [item.user_note, excerpt, description]) {
+  for (const line of [note, excerpt, description]) {
     if (line && !same(line, headline) && !details.some((shown) => same(shown, line))) details.push(line);
   }
   return { headline, details };

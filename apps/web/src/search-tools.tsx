@@ -36,6 +36,8 @@ const KIND_WORDS: Record<string, string> = {
 };
 const IS_WORDS: Record<string, string> = {
   pinned: "gemerkt",
+  reminder: "mit Wiedervorlage",
+  due: "fällig",
   link_broken: "Seite offline",
   link_changed: "Seite verändert",
 };

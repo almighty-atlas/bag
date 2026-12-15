@@ -216,6 +216,12 @@ clears it; both are idempotent and owner-scoped. `PUT`/`DELETE /api/v1/items/{id
 pin or unpin an item for the Merkliste (ADR-0028, `item.pinned_at`; pinning again keeps
 the first pin time), `GET /api/v1/pins` lists pinned, non-trashed items newest pin first
 (offset paging), and listing and search accept `pinned=true|false`.
+Mentions (`bag.mentions`, ADR-0046): `[[<id>|label]]` in a text item's original or any note
+becomes a directed `mentions` relation, recomputed with each capture and note edit;
+`GET /api/v1/items/{id}/mentioned-in` lists the mentioning items.
+`PUT`/`DELETE /api/v1/items/{id}/reminder` set or clear the Wiedervorlage (ADR-0045,
+`item.remind_at`), and `GET /api/v1/reminders?due=` lists items with a reminder, soonest
+first; the feed shows due ones on top.
 Search queries may carry filters as words (`art:pdf`, `tag:x`, `site:host`, `jahr:2025`,
 `vor:`/`nach:`, `ist:gemerkt`, `hat:notiz`; ADR-0038), parsed by `bag.query` into bound SQL
 conditions; anything not understood stays text. `GET /api/v1/search/facets` counts the hits
