@@ -65,8 +65,10 @@ in Node against an in-memory CacheStorage with multipart `POST /share` requests:
 consecutive and concurrent shares, a failing cache write, install/activate over
 old caches, and saving batches against a fake server that replays known keys
 (lost responses, network errors, partial failures, reopening). They do not cover
-the Preact components (no DOM test environment) and are not a browser or Android
-device test. Shares stashed by the previous worker version under `/shared/<n>`
+the Preact components and are not an Android device test. Browser tests
+(`apps/web/e2e/share.e2e.ts`) post the same multipart form to the real worker in Firefox,
+Chromium and WebKit and save, reload or discard the share through the app; the form part
+of an empty file field (no name, no bytes) is not stored as a file. Shares stashed by the previous worker version under `/shared/<n>`
 and `/shared/count` are not migrated and do not appear in the list.
 
 Compose starts PostgreSQL 17, `bag-api`, `bag-worker` and `bag-web`. API and worker
@@ -174,7 +176,8 @@ regardless of kind; the worker log records claim and outcome with job, item, own
 and processor IDs and the attempt number, never content or error details.
 
 `GET /api/v1/items/{id}/processing` lists runs with status, attempts, last error and
-timing for owned, live items. `GET /api/v1/items/{id}` includes `extracted_text` and
+timing for owned, live items, and for a skipped run its `skip_reason`: the processor's
+`metadata.<processor>.reason` when it is a lowercase token, never free text. `GET /api/v1/items/{id}` includes `extracted_text` and
 `language`.
 `POST /api/v1/items/{id}/reprocess` resets the runs of every registered processor
 and enqueues jobs, skipping processors with a queued or running job; a partial unique
@@ -341,8 +344,9 @@ invalid blob is `404` even when `If-None-Match` matches. Responses carry
 request per card, also for search pages). It applies the endpoint's row checks (role,
 `image/webp`, at most 256 KiB) but not the object, integrity or trash checks, so it
 is a hint: it can be `true` for a trashed item or a missing object, and clients must
-still handle `404`. The `thumbnail` processing run tells more (`skipped` runs carry
-`metadata.reason`, which the API does not expose). Rendering limits and the child process
+still handle `404`. The `thumbnail` processing run tells more: a `skipped` run's
+`skip_reason` (`too_large`, `unsupported_format`, `output_too_large`) is shown in the
+detail view as the reason for the missing preview. Rendering limits and the child process
 are described in ADR-0023; neither the original nor a stored thumbnail is ever
 decoded in the API process. That a thumbnail's pixels decode is established when it
 is written: the renderer decodes its own output in the child, and `bag import`

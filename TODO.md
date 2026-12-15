@@ -32,8 +32,9 @@ Shelf is a view over persisted Bag items, not a second transport/store.
       [Deferred platform checks](#deferred-platform-checks)): reproduce shared URL + title + text,
       plain text, image and file on a real Android browser/PWA. URL
       classification with extra title/text is fixed and covered by a vitest
-      test that runs the real `sw.js` on a multipart POST in Node; still open:
-      a real-device test and a test in an actual browser service worker.
+      test that runs the real `sw.js` on a multipart POST in Node, and by browser tests
+      (`apps/web/e2e/share.e2e.ts`) that post the share form to the real service worker in
+      Firefox, Chromium and WebKit; still open: a real-device test.
 - [x] **Prefix and substring search** ([ADR-0025](docs/decisions/0025-prefix-and-substring-search.md),
       migration `0006_search_partial`): `urlaub` finds the tag `Urlaubstest`, `31` and `109`
       find `IMG_3109.webp`; prefixes in title, filename, tags, note and URL, substrings of
@@ -96,8 +97,6 @@ now "actual clients" means CachyOS, macOS and iPhone; Android follows later.
         hidden/visible) on real macOS and Android browsers. A new thumbnail
         appearing without a reload is covered by the browser tests (Firefox,
         Chromium, WebKit); tab hidden/visible only by vitest with fake timers.
-      - Fallback wording cannot say why a skipped preview is missing: the
-        API does not expose the `skipped` reason.
 - [ ] **Thumbnail follow-ups:** measure worker memory on the production host
       against ADR-0023's 1 GiB child limit; decide on HEIC/AVIF and color
       profile handling if real captures need them.
@@ -168,7 +167,7 @@ independently of AI, semantic types, galleries or dragging gestures.
       item view, "Seitentext" as the match reason for page text.
 - [ ] **Link cards, still open:** check real pages from the CachyOS desktop and iPhone (only
       a local test server and unit fixtures were used); reprocess existing links on the real
-      Bag; decide whether the description should be searchable (needs a search-vector
+      Bag (`bag reprocess --kind url --scope all`); decide whether the description should be searchable (needs a search-vector
       migration) and whether a "use the page title again" action is wanted.
 
 **3D done when:** common saved links have helpful previews without
@@ -200,8 +199,8 @@ phone or another platform is at hand. Nothing here is verified yet.
 
 - [ ] **Android Share Target:** shared URL + title + text, plain text, image and
       file from a real Android browser/PWA; two shares in a row (one saved, one
-      discarded); an app update with unsaved shares; a test in an actual browser
-      service worker (today only the real `sw.js` in Node).
+      discarded); an app update with unsaved shares. The real service worker is
+      covered in desktop browsers, not the Android share sheet itself.
 - [ ] **Android UI:** image cards, detail preview and feed self-refresh (tab
       hidden/visible) in Chrome; paste by long press; sharing files from the
       installed PWA; Merkliste after a reload.

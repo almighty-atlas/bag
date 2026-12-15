@@ -54,15 +54,18 @@ def initialize(settings: Settings) -> str | None:
     return token
 
 
-def reprocess_items(settings: Settings, scope: Scope, owner_id: UUID | None) -> dict[str, int]:
-    """Schedule processing per live item in separate short transactions."""
+def reprocess_items(
+    settings: Settings, scope: Scope, owner_id: UUID | None, kind: str | None = None
+) -> dict[str, int]:
+    """Schedule processing per live item (optionally of one kind) in short transactions."""
     with connection(settings) as conn:
         owner_id = resolve_owner(conn, owner_id)
         ids = [
             row["id"]
             for row in conn.execute(
-                "SELECT id FROM item WHERE owner_id = %s AND deleted_at IS NULL ORDER BY id",
-                (owner_id,),
+                "SELECT id FROM item WHERE owner_id = %s AND deleted_at IS NULL "
+                "AND (%s::text IS NULL OR kind = %s) ORDER BY id",
+                (owner_id, kind, kind),
             ).fetchall()
         ]
     items = jobs = 0
@@ -98,6 +101,11 @@ def main() -> None:
         choices=("missing", "failed", "all"),
         default="missing",
         help="Processors without a run (default), failed runs, or every processor",
+    )
+    reprocess_parser.add_argument(
+        "--kind",
+        choices=("text", "url", "file"),
+        help="Only items of this kind, e.g. url to refresh link cards with --scope all",
     )
     purge_parser = commands.add_parser("purge", help="Hard-delete expired trashed items")
     purge_parser.add_argument("--owner", type=UUID, help="Limit to one owner")
@@ -185,7 +193,7 @@ def main() -> None:
             parser.exit(1, "Database operation failed; maintenance stopped.\n")
     elif args.command == "reprocess":
         try:
-            print(json.dumps(reprocess_items(Settings(), args.scope, args.owner)))
+            print(json.dumps(reprocess_items(Settings(), args.scope, args.owner, args.kind)))
         except TokenAdminError as exc:
             parser.exit(1, f"{exc}\n")
         except psycopg.Error:

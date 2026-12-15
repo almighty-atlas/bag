@@ -311,9 +311,16 @@ describe("detail view", () => {
     const cases: [string, string][] = [
       ["failed", PREVIEW_MESSAGES.failed],
       ["skipped", PREVIEW_MESSAGES.missing],
+      ["skipped:too_large", "Keine Vorschau: Das Bild ist dafür zu groß."],
+      ["skipped:unsupported_format", "Keine Vorschau: Dieses Bildformat wird dafür nicht unterstützt."],
+      // An unknown token keeps the general wording.
+      ["skipped:neu", PREVIEW_MESSAGES.missing],
     ];
-    for (const [status, message] of cases) {
-      const calls = open(image(A, { thumbnail_available: false }), [run("thumbnail", status)]);
+    for (const [case_, message] of cases) {
+      const [status, reason] = case_.split(":");
+      const calls = open(image(A, { thumbnail_available: false }), [
+        run("thumbnail", status!, { skip_reason: reason ?? null }),
+      ]);
       const root = await mount(<ItemView id={A} />);
       expect(imgs(root)).toHaveLength(0);
       expect(root.querySelector(".thumb")?.textContent).toContain(message);

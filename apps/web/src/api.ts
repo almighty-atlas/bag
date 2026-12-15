@@ -96,6 +96,8 @@ export interface ProcessingRun {
   last_error: string | null;
   started_at: string | null;
   finished_at: string | null;
+  /** Why a skipped run did nothing, as a stable token such as "too_large"; else null. */
+  skip_reason?: string | null;
 }
 
 export interface Session {

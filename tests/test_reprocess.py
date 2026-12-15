@@ -162,3 +162,30 @@ def test_bulk_reprocess_scopes_and_pre_migration_items(
             "SELECT count(*) AS n FROM item WHERE processing_status = 'queued'"
         ).fetchone() == {"n": 3}
     assert drain(Worker(settings, storage)) == 3 * len(PROCESSORS)
+
+
+def test_reprocess_kind_limits_scheduling_to_items_of_that_kind(
+    settings: Settings,
+    client: TestClient,
+    headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    storage = FileSystemStorage(settings.storage_path)
+    text = client.post("/api/v1/capture/text", json={"content": "bleibt"}, headers=headers)
+    link = client.post(
+        "/api/v1/capture/url", json={"url": "http://127.0.0.1:9/seite"}, headers=headers
+    )
+    assert text.status_code == link.status_code == 201
+    drain(Worker(settings, storage))
+
+    assert reprocess_items(settings, "all", None, "url") == {"items": 1, "jobs": len(PROCESSORS)}
+    with connection(settings) as conn:
+        queued = conn.execute("SELECT kind FROM item WHERE processing_status = 'queued'").fetchall()
+    assert queued == [{"kind": "url"}]
+    drain(Worker(settings, storage))
+
+    monkeypatch.setattr("sys.argv", ["bag", "reprocess", "--scope", "all", "--kind", "text"])
+    main()
+    assert json.loads(capsys.readouterr().out) == {"items": 1, "jobs": len(PROCESSORS)}
+    assert reprocess_items(settings, "missing", None, "file") == {"items": 0, "jobs": 0}

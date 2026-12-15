@@ -156,7 +156,8 @@ docker compose --env-file .env -f deploy/compose/compose.yaml run --rm bag-api b
 ```
 
 The command prints how many items and jobs were scheduled and requires `--owner UUID`
-when several users exist. Reprocessing never changes originals or notes.
+when several users exist. `--kind text|url|file` limits it to items of one kind.
+Reprocessing never changes originals or notes.
 
 ## Listing and search
 
@@ -260,7 +261,8 @@ Saved links get a card from the page's own Open Graph, JSON-LD, canonical and me
 and under the title where it came from. Nothing else is fetched for it, and images are not
 loaded. A title you change or clear is yours: reprocessing never fills it again. Links saved
 before this version get their card after `POST /api/v1/items/{id}/reprocess` (or
-"Erneut verarbeiten" in the item view). In the web UI the item view
+"Erneut verarbeiten" in the item view); for all of them at once, run
+`bag reprocess --kind url --scope all` on the server (this fetches every saved link again). In the web UI the item view
 has a "Verknüpft" section: "Verknüpfen…" searches and links several items at once, and
 "Lösen" removes a link with undo.
 
@@ -501,8 +503,12 @@ accents), pasting an image next to typed text, the ⋯ menu by keyboard and touc
 Merkliste with undo and on a second signed-in browser after a reload, partial filename
 hits, sideways overflow from 320 to 1280 px, the two-line excerpt clamp, a save whose
 answer is lost (warning, then saving again creates no duplicate), a save after the session
-ended elsewhere (visible error, text kept) and image previews that appear in the feed
-without a reload and in the detail view.
+ended elsewhere (visible error, text kept), image previews that appear in the feed
+without a reload and in the detail view, and the Web Share Target through the real
+service worker: a shared link with its title saved once, a shared text with a file that
+waits on the device across a reload, and a pending share discarded only after the
+confirmation. Playwright cannot open a share sheet, so these tests submit the same
+multipart form to `/share` that the operating system sends.
 With `E2E_KEEP=1` the stack stays up and the script prints `E2E_BASE_URL`, `E2E_USER` and
 `E2E_PASSWORD` for repeated runs (`npx playwright test` in `apps/web`). WebKit is not
 iOS: the installed PWA, safe areas, the iOS keyboard, photo picker, paste bubble, share
