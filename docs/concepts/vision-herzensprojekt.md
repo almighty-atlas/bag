@@ -624,7 +624,10 @@ Die verbindliche Reihenfolge bleibt TODO.md. Innerhalb der Grenzen würde ich so
 > F-06 (ADR-0039), F-03 und P-04 (OCR mit Tesseract, ADR-0040; vom Owner freigegeben).
 > **Welle 4 ist umgesetzt:** P-02 Link-Wächter (ADR-0041), C-09 Importe (ADR-0042),
 > P-01 Seitenarchive (ADR-0043) und C-05 E-Mail an die Tasche (ADR-0044). Offen sind nur
-> Owner-Schritte: Archiv-Umfang wählen, Postfach einrichten, Altbestand nachverarbeiten.
+> Owner-Schritte: Postfach einrichten, Altbestand nachverarbeiten (Archiv-Umfang:
+> `same-site`, vom Owner bestätigt).
+> **Freigegeben 2026-12-15:** C-02 (Linux Shared Shelf) und die ganze Welle 5, auch mit
+> lokalem Modell (A-01, A-03).
 
 ### Welle 1 — „Ich kann ihr blind vertrauen“ (jetzt möglich, ohne Freigaben)
 1. **Q-01** Export-Import-Rundreise im großen Maßstab · [#29](https://github.com/almighty-atlas/bag/issues/29)
@@ -686,16 +689,18 @@ Besitzer sichtbar.
 
 Diese Antworten würden die Reihenfolge am stärksten verändern:
 
-1. **Wofür nutzt du die Tasche heute am meisten?** Links, Dateien oder Gedanken? (Bestimmt, ob
-   Welle 3 oder Welle 4 zuerst kommt.)
+1. ~~**Wofür nutzt du die Tasche heute am meisten?**~~ Erledigt 2026-12-15: Welle 3 und
+   Welle 4 sind beide umgesetzt, die Reihenfolge ist damit entschieden.
 2. ~~**Fällt OCR für dich unter „KI“ und damit unter die Phase-6-Freigabe?**~~ Beantwortet
    2026-12-15: OCR ist freigegeben (ADR-0040).
-3. **Soll die Tasche je von anderen Menschen benutzt werden** (Familie, Open Source)? Dann
-   werden i18n (U-06), Installation (B-01) und Teilen (S-07) wichtiger.
-4. **Wie wichtig ist dir das iPhone gegenüber dem Linux-Desktop** für die nächsten Monate?
-   (C-08 vs. C-02.)
-5. **Darf ein lokales Modell auf deinem Server laufen** (CPU/RAM-Budget)? Das entscheidet, ob
-   A-01/C-06 realistisch sind.
+3. ~~**Soll die Tasche je von anderen Menschen benutzt werden**~~ Beantwortet 2026-12-15:
+   **Open Source** — andere installieren sie selbst. Damit werden Installation (B-01),
+   die englische Oberfläche (U-06) und Doku für Fremde wichtig; Teilen (S-07) bleibt
+   nachrangig, solange jede Installation einen Owner hat.
+4. ~~**Wie wichtig ist dir das iPhone gegenüber dem Linux-Desktop**~~ Erledigt 2026-12-15:
+   C-08 ist gebaut, C-02 ist freigegeben.
+5. **Darf ein lokales Modell auf deinem Server laufen?** Freigegeben 2026-12-15 (Welle 5
+   mit lokalem Modell, A-01/A-03). Offen ist nur das CPU/RAM-Budget des Servers.
 
 ---
 

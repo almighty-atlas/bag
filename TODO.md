@@ -47,14 +47,16 @@ accounts, decisions). Each line points to the full entry below; tick it here and
 - [ ] **Browser extension:** sign an unlisted build on AMO with your API key and use it
       daily (C-01).
 - [ ] **Wave 4 on the server** ([wave 4](#vision-wave-4--keep-what-matters-built-2026-12-15)):
-      choose `BAG_ARCHIVE_PAGES` (`same-site` default, `all` or `off`), then run
+      keep `BAG_ARCHIVE_PAGES=same-site` (decided 2026-12-15), then run
       `bag reprocess --kind url --scope all` once so existing links get an archive and a
       link check; set up the mail folder, filter rule and `BAG_MAIL_*` (C-05); try
       `bag import --from … --dry-run` with real exports from Pocket, Keep, bookmarks or
       notes before the real import (C-09).
-- [ ] **Linux Shared Shelf (C-02, #39):** approve it and test on the Niri/DMS machine.
+- [ ] **Linux Shared Shelf (C-02, #39):** approved 2026-12-15; validate on the Niri/DMS
+      machine (Phase 4).
 - [ ] **Decide:** Background Sync for the outbox once Android is in scope (V-03); inline
-      PDF rendering on a page (F-06, ADR-0005); vision §15 questions 1, 3, 4 and 5.
+      PDF rendering on a page (F-06, ADR-0005); the CPU/RAM budget for a local model on
+      the server (A-01/A-03). Vision §15 is otherwise answered (Open Source, 2026-12-15).
 - [ ] **Real-device checks** still listed in Phases 3A–5 below (smoke test, fast actions,
       mobile UX, Merkliste, links, link cards) and the deferred Android checks.
 
@@ -309,6 +311,8 @@ mandatory cloud providers or unwanted overwrite of user input.
 
 ## Phase 4 — Linux Shared Shelf: validate, then build minimal slice
 
+Approved by the owner on 2026-12-15 (vision C-02, #39).
+
 - [ ] On Niri+DMS 2.0 validate popout, native drop/paste payloads,
       recent API items and supported OS open/copy/download. If DMS is
       unsuitable, record the result and use GTK4/libadwaita fallback.
@@ -361,8 +365,10 @@ phone or another platform is at hand. Nothing here is verified yet.
       bidirectional writes come later.
 - [ ] **Text edits ADR:** determine if text remains immutable with
       notes or becomes explicitly versioned.
-- [ ] **AI/semantic retrieval (historical Phase 6):** only after
-      Phases 0–5 have stabilized and with separate approval.
+- [ ] **AI/semantic retrieval (historical Phase 6):** approved by the owner on 2026-12-15
+      as vision wave 5 (A-01 local semantic search, A-03 answers with sources, with a
+      local model on the server); build after O-04, O-01 and A-04, and size it to the
+      server's CPU/RAM budget.
 
 ## Excluded from the capture-first MVP
 
