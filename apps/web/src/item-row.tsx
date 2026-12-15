@@ -4,6 +4,7 @@ import { href, type FeedRoute } from "./app";
 import { feedText, linkSite, type FeedItem } from "./feed-text";
 import { itemStatusLabel, kindLabel, linkStatusLabel } from "./labels";
 import { matchReasons } from "./match-reasons";
+import { plainMentions } from "./mention-text";
 import { reminderLabel } from "./reminder";
 import { Thumbnail, previewState, thumbnailAlt } from "./thumbnail";
 
@@ -41,6 +42,7 @@ export function ItemRow({
   onPinned?: (pinnedAt: string | null) => void;
 }) {
   const text = feedText(row);
+  const excerpt = row.excerpt ? plainMentions(row.excerpt) : row.excerpt;
   const reasons = matchReasons(row.matched_fields, row.rank, row.kind);
   const site = linkSite(row);
   const linkState = linkStatusLabel(row.link_status);
@@ -88,12 +90,12 @@ export function ItemRow({
           </span>
         )}
         <span class="body">
-          <span class={text.headline === row.excerpt ? "title clamp" : "title"}>
+          <span class={text.headline === excerpt ? "title clamp" : "title"}>
             {text.headline}
           </span>
           {text.details.map((line) => (
             <span
-              class={line === row.excerpt ? "snippet clamp" : "snippet"}
+              class={line === excerpt ? "snippet clamp" : "snippet"}
               key={line}
             >
               {line}

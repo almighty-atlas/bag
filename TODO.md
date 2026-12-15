@@ -167,6 +167,11 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
 - [x] **Wiedervorlage** (O-04, #49, [ADR-0045](docs/decisions/0045-reminders.md)):
       `item.remind_at`, set and clear per item, `GET /api/v1/reminders?due=`, "Fällig" card on
       top of the feed, reminder card in the item view, `ist:fällig` / `ist:wiedervorlage`.
+- [x] **Mentions** (O-01, #50, [ADR-0046](docs/decisions/0046-mentions.md)): `[[` in the
+      capture field and the note field suggests items and inserts `[[id|label]]`; a
+      directed `mentions` relation per mention, "Erwähnt in" in the item view, links in text.
+- [ ] **Mentions, still open:** resolve name-based wiki links from Obsidian/Markdown imports
+      (`[[Notiz]]`); try typing `[[` on the iPhone keyboard.
 - [ ] **Wiedervorlage, still open:** Web Push only with its own ADR (vendor push services);
       try setting and finishing reminders on the iPhone.
 

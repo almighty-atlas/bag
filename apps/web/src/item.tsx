@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 
 import { ItemActions } from "./actions";
 import {
@@ -23,6 +23,7 @@ import {
 import { LinkCard, titleSource } from "./link-card";
 import { ItemLinks } from "./links";
 import { Notice } from "./notice";
+import { MentionSuggest, MentionText, MentionedIn } from "./mentions";
 import { PageView } from "./page-view";
 import { ReminderControl } from "./reminder";
 import { Thumbnail, previewState, thumbnailAlt } from "./thumbnail";
@@ -57,6 +58,7 @@ export function ItemView({
   const [runs, setRuns] = useState<ProcessingRun[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const noteField = useRef<HTMLTextAreaElement>(null);
   const [title, setTitle] = useState("");
   const [tags, setTags] = useState("");
   const [collections, setCollections] = useState("");
@@ -322,11 +324,22 @@ export function ItemView({
         <label>
           Gedanke
           <textarea
+            ref={noteField}
             rows={2}
             value={note}
             onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)}
           />
         </label>
+        <MentionSuggest
+          field={noteField}
+          value={note}
+          onChange={setNote}
+          exclude={id}
+        />
+        <p class="hint">
+          <code>[[</code> erwähnt einen anderen Eintrag; er zeigt dann „Erwähnt
+          in“.
+        </p>
         <label>
           Tags (durch Komma getrennt)
           <input
@@ -394,6 +407,7 @@ export function ItemView({
           setItem((old) => old && { ...old, remind_at: remindAt })
         }
       />
+      <MentionedIn id={id} />
       <ItemLinks id={id} />
       {preview !== null && (
         <section class="card">
@@ -414,7 +428,9 @@ export function ItemView({
       {item.content && item.kind === "text" && (
         <section class="card">
           <h2>Original</h2>
-          <pre class="original">{item.content}</pre>
+          <pre class="original">
+            <MentionText text={item.content} />
+          </pre>
         </section>
       )}
       {page !== null && <PageView id={id} page={page} query={query} />}

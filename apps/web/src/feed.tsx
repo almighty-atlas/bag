@@ -10,6 +10,7 @@ import { Notice, type NoticeState } from "./notice";
 import { OUTBOX_SAVED_EVENT, apiSenders, drop, refused, send, stash } from "./outbox";
 import { Outbox, PendingShares, DISCARD_CONFIRMATION } from "./pending";
 import { DueReminders } from "./reminder";
+import { MentionSuggest } from "./mentions";
 import { CaptureKeys, uploadFiles, type PendingFile } from "./retry";
 import { Facets, QueryChips, SavedSearches, timeZone } from "./search-tools";
 import type { ShareDraft } from "./share";
@@ -531,6 +532,7 @@ function Capture({ onSaved, share }: { onSaved: () => void; share: ShareInput | 
         rows={3}
         onInput={(e) => setText((e.target as HTMLTextAreaElement).value)}
       />
+      <MentionSuggest field={textArea} value={text} onChange={setText} />
       {multilineNote ? (
         <textarea
           aria-label="Ein Gedanke dazu (optional)"

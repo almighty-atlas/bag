@@ -278,6 +278,15 @@ curl --fail-with-body -sS -X DELETE "http://localhost:8000/api/v1/items/$ITEM_ID
 Listing and search also accept `pinned=true`. In the web UI use "Merken" in an entry's "⋯"
 menu or item view, and the "Merkliste" page in the menu.
 
+## Mentions
+
+Type `[[` in the capture field or in an item's note: a list of recent items opens, two
+letters search, and Enter or a tap inserts a mention such as `[[<id>|Stromvertrag]]`
+([ADR-0046](docs/decisions/0046-mentions.md)). The mentioned item then lists the text under
+"Erwähnt in", and the text shows the mention as a link. Mentions follow the note: delete the
+`[[…]]` and the reference is gone. `GET /api/v1/items/{id}/mentioned-in` lists the
+mentioning items.
+
 ## Wiedervorlage
 
 "Erinnere mich in 2 Wochen": give an item a reminder in its view ("Morgen", "In 1 Woche",

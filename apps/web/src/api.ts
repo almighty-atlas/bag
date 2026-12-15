@@ -403,6 +403,10 @@ export const api = {
     request<{ items: ItemSummary[]; next_offset: number | null }>(
       `/api/v1/pins?${new URLSearchParams(params)}`,
     ),
+  mentionedIn: (id: string) =>
+    request<{ items: LinkedItem[]; next_offset: number | null }>(
+      `/api/v1/items/${encodeURIComponent(id)}/mentioned-in`,
+    ),
   remind: (id: string, at: string) =>
     request<ItemDetail>(`/api/v1/items/${encodeURIComponent(id)}/reminder`, {
       method: "PUT",
