@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { ItemActions } from "./actions";
 import { ApiError, api, snapshotUrl, type ItemDetail, type ProcessingRun } from "./api";
 import { itemStatusLabel, kindLabel, languageLabel, processorLabel, runStatusLabel } from "./labels";
+import { LinkCard, titleSource } from "./link-card";
 import { ItemLinks } from "./links";
 import { Notice } from "./notice";
 import { Thumbnail, previewState, thumbnailAlt } from "./thumbnail";
@@ -132,6 +133,8 @@ export function ItemView({ id }: { id: string }) {
     }
   };
 
+  const titleHint = titleSource(item.field_sources?.title);
+
   const trash = async () => {
     await api.trash(id);
     location.hash = "#/";
@@ -150,11 +153,21 @@ export function ItemView({ id }: { id: string }) {
           <Thumbnail key={item.id} id={item.id} alt={thumbnailAlt(item)} state={imageState} variant="detail" />
         </div>
       )}
+      {item.kind === "url" && item.link && <LinkCard link={item.link} saved={item.content} />}
       <form class="card" onSubmit={save}>
         <label>
           Titel
-          <input value={title} onInput={(e) => setTitle((e.target as HTMLInputElement).value)} />
+          <input
+            value={title}
+            aria-describedby={titleHint ? "title-source" : undefined}
+            onInput={(e) => setTitle((e.target as HTMLInputElement).value)}
+          />
         </label>
+        {titleHint && (
+          <p class="hint" id="title-source">
+            {titleHint}
+          </p>
+        )}
         <label>
           Gedanke
           <textarea rows={2} value={note} onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)} />

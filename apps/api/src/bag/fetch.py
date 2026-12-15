@@ -268,6 +268,8 @@ class UrlFetcher:
             raise ProcessorError("Snapshot storage unavailable") from exc
         updates: dict[str, str | None] = {"mime_type": fetched.mime_type}
         defaults: dict[str, str] = {}
+        provenance: dict[str, str] = {}
+        page: dict[str, object] = {}
         if fetched.mime_type in {"text/html", "application/xhtml+xml", "text/plain"}:
             text = fetched.body.decode(fetched.charset or "utf-8", errors="replace")
             if fetched.mime_type == "text/plain":
@@ -277,9 +279,19 @@ class UrlFetcher:
                 parser.feed(text)
                 parser.close()
                 updates["extracted_text"] = clean_text(html.unescape("".join(parser.text)))
-                title = clean_text(" ".join(parser.title), 500)
-                if title:
-                    defaults["title"] = title
+                # Imported here: pagemeta builds on this module's clean_text.
+                from bag.pagemeta import page_metadata
+
+                page = page_metadata(text, fetched.url)
+                origins = page.get("origins")
+                if isinstance(page.get("title"), str) and isinstance(origins, dict):
+                    defaults["title"] = str(page["title"])
+                    provenance["title"] = str(origins["title"])
+                else:
+                    title = clean_text(" ".join(parser.title), 500)
+                    if title:
+                        defaults["title"] = title
+                        provenance["title"] = "html:title"
         return Outcome(
             "succeeded",
             updates,
@@ -289,7 +301,9 @@ class UrlFetcher:
                 "redirects": fetched.redirects,
                 "size_bytes": len(fetched.body),
                 "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                **({"page": page} if page else {}),
             },
             defaults=defaults,
+            provenance=provenance,
             blobs=[SnapshotBlob("snapshot", snapshot, fetched.mime_type)],
         )

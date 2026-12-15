@@ -154,8 +154,12 @@ user choice. `url_fetch` downloads `url` items under the SSRF policy of ADR-0015
 DNS first, every answer must be public, the socket is pinned to the checked
 address, redirects are re-checked, size and time are bounded. It stores the page
 as a `snapshot` blob, sets `mime_type` from the declared type, extracts HTML or
-plain text into `extracted_text` and fills an empty `title` from the HTML title.
-Outcomes may also carry `defaults` (applied only where NULL) and derived blobs
+plain text into `extracted_text`, reads the page's Open Graph, Twitter, canonical, meta
+and JSON-LD hints into `metadata.url_fetch.page` (ADR-0031, `pagemeta.py`; no further
+request, no image URLs) and fills an empty `title` from the preferred hint (`og:title`,
+JSON-LD, `twitter:title`, then `<title>`). Outcomes may also carry `defaults` (applied
+only where NULL and the user never set or cleared the field, with their source recorded
+in `metadata.fields`) and derived blobs
 (one row per role, replaced on rerun). `image_meta` reads width and height from
 PNG, GIF, JPEG and WebP headers into `metadata.image_meta` without decoding, and
 `pdf_text` extracts the text layer of PDF originals with pypdf up to 1 MiB and
@@ -479,10 +483,12 @@ See [TODO](../TODO.md) for actionable fixes and acceptance tests.
   or other real-device check has happened. The six concept mockups are design exploration, not built UI screenshots.
 - Neutral links (ADR-0030) have an API and an item-view UI. There is no link count on feed
   rows, no linking from the feed's "⋯" menu, no drag and drop and no link suggestion.
-- URL fetching extracts HTML title and page text, not Open Graph, JSON-LD
-  or canonical identity. General field provenance and explicit user-empty
-  overrides are not implemented; reprocessing NULL-only defaults may
-  repopulate a user-cleared title.
+- URL fetching reads Open Graph, Twitter, canonical, meta and JSON-LD hints from the
+  fetched page (ADR-0031, `pagemeta.py`) and keeps them in `metadata.url_fetch.page`;
+  nothing else is fetched and image URLs are dropped. `metadata.fields` records whether
+  the title came from the user (set or cleared) or from `url_fetch`, and processor
+  defaults never fill a field the user owns. The link description is shown but not
+  searchable, and titles edited before ADR-0031 carry no user marker.
 - Derived book/video entities, merkliste, galleries, CalDAV/CardDAV,
   click-to-load video players, and multi-capture feed grouping are not
   built. Their proposed schemas and semantics require separate ADRs

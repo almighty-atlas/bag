@@ -1,7 +1,7 @@
 import { ItemMenu } from "./actions";
 import type { MatchedField } from "./api";
 import { href, type FeedRoute } from "./app";
-import { feedText, type FeedItem } from "./feed-text";
+import { feedText, linkSite, type FeedItem } from "./feed-text";
 import { itemStatusLabel, kindLabel } from "./labels";
 import { matchReasons } from "./match-reasons";
 import { Thumbnail, previewState, thumbnailAlt } from "./thumbnail";
@@ -34,7 +34,8 @@ export function ItemRow({
   onPinned?: (pinnedAt: string | null) => void;
 }) {
   const text = feedText(row);
-  const reasons = matchReasons(row.matched_fields, row.rank);
+  const reasons = matchReasons(row.matched_fields, row.rank, row.kind);
+  const site = linkSite(row);
   const preview = previewState(row, { trashed: trashed || row.deleted_at !== null });
   const withThumb = preview !== "none" && preview !== "trashed";
   return (
@@ -67,6 +68,7 @@ export function ItemRow({
               </span>
             )}
             {new Date(row.captured_at).toLocaleString()} · {kindLabel(row.kind)}
+            {site && <> · {site}</>}
             {row.processing_status !== "ready" && <> · {itemStatusLabel(row.processing_status)}</>}
             {row.tags.map((tag) => (
               <a

@@ -19,10 +19,35 @@ export interface ItemSummary {
   thumbnail_available: boolean;
   /** Set while the item is on the Merkliste (ADR-0028). */
   pinned_at: string | null;
+  /** A saved link's page description and site name (ADR-0031); null for other kinds. */
+  link_description?: string | null;
+  link_site?: string | null;
   created_at: string;
   captured_at: string;
   updated_at: string;
   deleted_at: string | null;
+}
+
+/** Hints read from a saved page's own markup (ADR-0031); plain text, any field may be null. */
+export interface LinkPreview {
+  title: string | null;
+  description: string | null;
+  site_name: string | null;
+  page_type: string | null;
+  canonical_url: string | null;
+  author: string | null;
+  published: string | null;
+  /** Field -> hint it came from, e.g. "og:title". */
+  origins: Record<string, string>;
+  fetched_at: string | null;
+}
+
+/** Who last set an item field: "user", or the processor that filled it. */
+export interface FieldSource {
+  source: string;
+  origin: string | null;
+  at: string | null;
+  cleared: boolean;
 }
 
 export interface ItemDetail {
@@ -43,6 +68,8 @@ export interface ItemDetail {
   processing_status: string;
   thumbnail_available: boolean;
   pinned_at: string | null;
+  link?: LinkPreview | null;
+  field_sources?: Record<string, FieldSource>;
   created_at: string;
   captured_at: string;
   updated_at: string;

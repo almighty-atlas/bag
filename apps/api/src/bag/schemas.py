@@ -154,6 +154,30 @@ class CaptureResponse(BaseModel):
     duplicate_of: UUID | None = None
 
 
+class LinkPreview(BaseModel):
+    """Hints read from a saved page's own markup (ADR-0031); plain text, any field may be null."""
+
+    title: str | None = None
+    description: str | None = None
+    site_name: str | None = None
+    page_type: str | None = None
+    canonical_url: str | None = None
+    author: str | None = None
+    published: str | None = None
+    # Field -> the hint it came from, e.g. {"title": "og:title"}.
+    origins: dict[str, str] = Field(default_factory=dict)
+    fetched_at: str | None = None
+
+
+class FieldSource(BaseModel):
+    """Who last set an item field: "user", or the processor that filled it, and from what."""
+
+    source: str
+    origin: str | None = None
+    at: datetime | None = None
+    cleared: bool = False
+
+
 class ItemResponse(BaseModel):
     id: UUID
     kind: str
@@ -174,6 +198,9 @@ class ItemResponse(BaseModel):
     thumbnail_available: bool
     # Set while the item is on the Merkliste (ADR-0028).
     pinned_at: datetime | None
+    # Page hints of a saved link and the source of each set field (ADR-0031).
+    link: LinkPreview | None = None
+    field_sources: dict[str, FieldSource] = Field(default_factory=dict)
     created_at: datetime
     captured_at: datetime
     updated_at: datetime
@@ -194,6 +221,9 @@ class ItemSummary(BaseModel):
     collections: list[str]
     processing_status: str
     thumbnail_available: bool
+    # A saved link's page description and site name (ADR-0031); null for other kinds.
+    link_description: str | None = None
+    link_site: str | None = None
     pinned_at: datetime | None
     created_at: datetime
     captured_at: datetime
