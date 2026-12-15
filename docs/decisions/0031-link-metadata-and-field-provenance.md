@@ -57,7 +57,8 @@ Graph)", "Von dir gesetzt" or "Von dir geleert".
 ## Consequences
 
 Link cards come from the snapshot alone and work offline from external services. Existing links
-get their card after `POST /items/{id}/reprocess`; titles that users edited before this change
+get their card after `POST /items/{id}/reprocess`, or all at once with
+`bag reprocess --kind url --scope all`; titles that users edited before this change
 carry no `user` marker yet, so a title that was cleared earlier can still be filled once on
 reprocessing. A user cannot hand a title back to automation except by setting it again; a
 "reset to page title" action would be a follow-up. The description is shown but not searchable;
