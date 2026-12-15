@@ -489,11 +489,16 @@ viewport, touch and user agent for the phone layout. They run inside the officia
 Playwright image of the version pinned in `apps/web/package.json`, so the host needs only
 Docker and `npm ci` in `apps/web`. They cover saving and finding texts (also without
 accents), pasting an image next to typed text, the ⋯ menu by keyboard and touch, the
-Merkliste with undo, partial filename hits and sideways overflow from 320 to 1280 px.
+Merkliste with undo and on a second signed-in browser after a reload, partial filename
+hits, sideways overflow from 320 to 1280 px, the two-line excerpt clamp, a save whose
+answer is lost (warning, then saving again creates no duplicate), a save after the session
+ended elsewhere (visible error, text kept) and image previews that appear in the feed
+without a reload and in the detail view.
 With `E2E_KEEP=1` the stack stays up and the script prints `E2E_BASE_URL`, `E2E_USER` and
 `E2E_PASSWORD` for repeated runs (`npx playwright test` in `apps/web`). WebKit is not
 iOS: the installed PWA, safe areas, the iOS keyboard, photo picker, paste bubble, share
-sheet and VoiceOver still need a real iPhone. CI does not run the browser tests yet.
+sheet and VoiceOver still need a real iPhone. CI runs the browser tests too and keeps the
+Playwright traces of a failed run as a build artifact for a week.
 
 Behind a TLS-intercepting proxy (a company proxy or a sandboxed cloud session) the image
 builds fail when `uv` and `npm` download packages. Point `E2E_CA_CERT` at a PEM file with
