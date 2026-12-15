@@ -121,10 +121,12 @@ def test_purge_respects_retention_and_removes_rows_not_objects(
             "(SELECT id FROM job WHERE item_id = %s AND status = 'succeeded' LIMIT 1)",
             (text["id"],),
         )
+        # A different job than the one above: that one is already eight days old.
         conn.execute(
             "UPDATE job SET status = 'running', lease_expires_at = now() + interval '1 hour', "
             "updated_at = now() - interval '8 days' WHERE id = "
-            "(SELECT id FROM job WHERE item_id = %s AND status = 'succeeded' LIMIT 1)",
+            "(SELECT id FROM job WHERE item_id = %s AND status = 'succeeded' "
+            "AND updated_at > now() - interval '1 day' LIMIT 1)",
             (text["id"],),
         )
         total = conn.execute("SELECT count(*) AS n FROM job").fetchone()
