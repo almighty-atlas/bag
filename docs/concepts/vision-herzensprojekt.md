@@ -628,6 +628,10 @@ Die verbindliche Reihenfolge bleibt TODO.md. Innerhalb der Grenzen würde ich so
 > `same-site`, vom Owner bestätigt).
 > **Freigegeben 2026-12-15:** C-02 (Linux Shared Shelf) und die ganze Welle 5, auch mit
 > lokalem Modell (A-01, A-03).
+> **Welle 5 ist umgesetzt bis auf A-01/A-03:** O-04 Wiedervorlage (ADR-0045), O-01
+> Erwähnungen (ADR-0046), A-04 MCP-Server `bagc mcp` (ADR-0047); dazu der Prototyp der
+> Linux Shared Shelf für DMS (C-02, ADR-0048), den der Owner testet. A-01 und A-03 hat der
+> Owner zurückgestellt, bis entschieden ist, wo die Modelle laufen.
 
 ### Welle 1 — „Ich kann ihr blind vertrauen“ (jetzt möglich, ohne Freigaben)
 1. **Q-01** Export-Import-Rundreise im großen Maßstab · [#29](https://github.com/almighty-atlas/bag/issues/29)

@@ -32,14 +32,16 @@ A collected checklist of what agents cannot do (real devices, the production hos
 accounts, decisions). Each line points to the full entry below; tick it here and there.
 
 - [x] **Push and merge** vision waves 1–4 (PR #54, merged 2026-12-15).
-- [ ] **Push** the branch `claude/keen-einstein-0ne4y9` again for wave 5 and merge its PR.
-- [ ] **Production host (tiny02, homelab repo `stacks/tiny02/bag`):** deploy with the
-      homelab's `scripts/deploy-bag.sh` (tests, images on tiny01, tag PR, pre-deploy dump,
-      Dockhand, `bag migrate`); afterwards run `bag fsck` and `bag reprocess --scope all`
-      once in `bag-api` so existing PDFs get page numbers (F-06), images and scans OCR text
-      (P-04) and links an archive and a link check (P-01/P-02). Backups there are the
-      homelab's own (`pg-dump.sh` 02:50 plus Backrest of `~/docker/bag/storage`), not
-      `scripts/backup.sh`; a restore drill for that format is still open
+- [x] **Push and merge** wave 5 (PR #69, merged 2026-12-15).
+- [x] **Production host (tiny02, homelab repo `stacks/tiny02/bag`):** waves 1–5 deployed
+      with the homelab's `scripts/deploy-bag.sh` (tag `20261215-37e67cc`, 2026-12-15);
+      `bag fsck` (one unreferenced object, left to the nightly `bag gc`) and
+      `bag reprocess --scope all` ran. A forgotten test stack `bag-test` on tiny01 with
+      the same Traefik host rule took over `bag.zeusu.de` after the redeploy (502) and was
+      removed.
+- [ ] **Restore drill for the homelab backups:** backups on tiny02 are the homelab's own
+      (`pg-dump.sh` 02:50 plus Backrest of `~/docker/bag/storage`), not
+      `scripts/backup.sh`; a drill for that format is still open
       ([wave 1](#vision-wave-1--trust-built-2026-12-15)).
 - [ ] **OCR on the server:** the API image now installs `tesseract-ocr` with the `deu` and
       `eng` data (Dockerfile, ADR-0040); rebuild it, then check worker memory and time on
@@ -60,8 +62,8 @@ accounts, decisions). Each line points to the full entry below; tick it here and
 - [ ] **Linux Shared Shelf (C-02, #39):** install the prototype `clients/dms-shelf` on the
       Niri/DMS machine and run its 17-step test plan (Phase 4).
 - [ ] **Decide:** Background Sync for the outbox once Android is in scope (V-03); inline
-      PDF rendering on a page (F-06, ADR-0005); the CPU/RAM budget for a local model on
-      the server (A-01/A-03). Vision §15 is otherwise answered (Open Source, 2026-12-15).
+      PDF rendering on a page (F-06, ADR-0005); how to run models for A-01/A-03 (deferred by
+      the owner on 2026-12-15, see below). Vision §15 is otherwise answered (Open Source).
 - [ ] **Real-device checks** still listed in Phases 3A–5 below (smoke test, fast actions,
       mobile UX, Merkliste, links, link cards) and the deferred Android checks.
 
@@ -167,7 +169,7 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
       `links_checked`); tune the batch and the change threshold if dynamic pages show as
       changed too often.
 
-## Vision wave 5 — help me think (approved 2026-12-15, in progress)
+## Vision wave 5 — help me think (built 2026-12-15 except A-01/A-03)
 
 - [x] **Wiedervorlage** (O-04, #49, [ADR-0045](docs/decisions/0045-reminders.md)):
       `item.remind_at`, set and clear per item, `GET /api/v1/reminders?due=`, "Fällig" card on
@@ -391,9 +393,11 @@ phone or another platform is at hand. Nothing here is verified yet.
 - [ ] **Text edits ADR:** determine if text remains immutable with
       notes or becomes explicitly versioned.
 - [ ] **AI/semantic retrieval (historical Phase 6):** approved by the owner on 2026-12-15
-      as vision wave 5 (A-01 local semantic search, A-03 answers with sources, with a
-      local model on the server); build after O-04, O-01 and A-04, and size it to the
-      server's CPU/RAM budget.
+      as vision wave 5 (A-01 local semantic search, A-03 answers with sources), then
+      **deferred** the same day until the owner has chosen where models run. Known
+      options: the homelab's Ollama on tiny01 already serves `bge-m3` embeddings (for
+      Paperless, via a restricted Traefik route), and Bonsai 2 runs on the owner's desktop
+      when it is on. Do not build it before the owner picks one.
 
 ## Excluded from the capture-first MVP
 
