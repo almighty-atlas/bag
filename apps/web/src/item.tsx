@@ -1,11 +1,29 @@
 import { useEffect, useState } from "preact/hooks";
 
 import { ItemActions } from "./actions";
-import { ApiError, api, snapshotUrl, type ItemDetail, type ProcessingRun } from "./api";
-import { itemStatusLabel, kindLabel, languageLabel, processorLabel, runStatusLabel } from "./labels";
+import {
+  ApiError,
+  api,
+  archiveUrl,
+  contentUrl,
+  snapshotUrl,
+  type ItemDetail,
+  type ProcessingRun,
+} from "./api";
+import {
+  itemStatusLabel,
+  kindLabel,
+  languageLabel,
+  linkCheckNotice,
+  processorLabel,
+  recognisedLabel,
+  runStatusLabel,
+  sourceLabel,
+} from "./labels";
 import { LinkCard, titleSource } from "./link-card";
 import { ItemLinks } from "./links";
 import { Notice } from "./notice";
+import { PageView } from "./page-view";
 import { Thumbnail, previewState, thumbnailAlt } from "./thumbnail";
 
 /** A preview that is still being made is looked up again a few times, then left to a reload. */
@@ -15,7 +33,7 @@ export const PREVIEW_POLL_LIMIT = 15;
 /** Snapshot HTML with a policy that blocks every network load and script before the page's own head. */
 export function sandboxedDocument(html: string): string {
   const policy =
-    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:">';
+    "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:\">";
   const base = '<base target="_blank">';
   const headMatch = /<head[^>]*>/i.exec(html);
   if (headMatch) {
@@ -25,7 +43,15 @@ export function sandboxedDocument(html: string): string {
   return policy + base + html;
 }
 
-export function ItemView({ id }: { id: string }) {
+export function ItemView({
+  id,
+  page = null,
+  query = "",
+}: {
+  id: string;
+  page?: number | null;
+  query?: string;
+}) {
   const [item, setItem] = useState<ItemDetail | null>(null);
   const [runs, setRuns] = useState<ProcessingRun[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -37,23 +63,41 @@ export function ItemView({ id }: { id: string }) {
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
 
-  const loadPreview = async () => {
-    if (preview !== null) {
+  const [previewOf, setPreviewOf] = useState<"snapshot" | "archive">(
+    "snapshot",
+  );
+
+  /** Shows (or closes) the snapshot or the archive in the sandboxed preview. */
+  const loadPreview = async (of: "snapshot" | "archive" = "snapshot") => {
+    if (preview !== null && previewOf === of) {
       setPreview(null);
       return;
     }
     try {
-      const response = await fetch(snapshotUrl(id), { credentials: "same-origin" });
+      const response = await fetch(
+        of === "archive" ? archiveUrl(id) : snapshotUrl(id),
+        {
+          credentials: "same-origin",
+        },
+      );
       if (!response.ok) throw new Error(String(response.status));
       setPreview(sandboxedDocument(await response.text()));
+      setPreviewOf(of);
     } catch {
-      setError("Snapshot konnte nicht geladen werden.");
+      setError(
+        of === "archive"
+          ? "Archiv konnte nicht geladen werden."
+          : "Snapshot konnte nicht geladen werden.",
+      );
     }
   };
 
   const load = async () => {
     try {
-      const [detail, processing] = await Promise.all([api.item(id), api.processing(id)]);
+      const [detail, processing] = await Promise.all([
+        api.item(id),
+        api.processing(id),
+      ]);
       setItem(detail);
       setRuns(processing);
       setNote(detail.user_note ?? "");
@@ -90,8 +134,13 @@ export function ItemView({ id }: { id: string }) {
         .then(([detail, processing]) => {
           if (!current) return;
           setRuns(processing);
-          setItem((old) =>
-            old && { ...old, thumbnail_available: detail.thumbnail_available, processing_status: detail.processing_status },
+          setItem(
+            (old) =>
+              old && {
+                ...old,
+                thumbnail_available: detail.thumbnail_available,
+                processing_status: detail.processing_status,
+              },
           );
         })
         .catch(() => undefined);
@@ -122,13 +171,18 @@ export function ItemView({ id }: { id: string }) {
       };
       // Only send the language when the user changed it: a value marks a user choice.
       if (language !== (item.language ?? "")) {
-        patch.language = language === "de" || language === "en" ? language : null;
+        patch.language =
+          language === "de" || language === "en" ? language : null;
       }
       const updated = await api.update(id, patch);
       setItem(updated);
       setLanguage(updated.language ?? "");
     } catch (failure: unknown) {
-      setError(failure instanceof ApiError ? failure.message : "Speichern fehlgeschlagen.");
+      setError(
+        failure instanceof ApiError
+          ? failure.message
+          : "Speichern fehlgeschlagen.",
+      );
     } finally {
       setSaving(false);
     }
@@ -144,11 +198,18 @@ export function ItemView({ id }: { id: string }) {
   return (
     <article class="detail">
       <p class="meta">
-        {kindLabel(item.kind)} · erfasst {new Date(item.captured_at).toLocaleString()} ·{" "}
+        {kindLabel(item.kind)} · erfasst{" "}
+        {new Date(item.captured_at).toLocaleString()} ·{" "}
         {itemStatusLabel(item.processing_status)}
         {item.language && <> · Sprache {languageLabel(item.language)}</>}
+        {sourceLabel(item.source) && <> · {sourceLabel(item.source)}</>}
       </p>
-      <ItemActions item={item} onPinned={(pinnedAt) => setItem((old) => old && { ...old, pinned_at: pinnedAt })} />
+      <ItemActions
+        item={item}
+        onPinned={(pinnedAt) =>
+          setItem((old) => old && { ...old, pinned_at: pinnedAt })
+        }
+      />
       {imageState !== "none" && (
         <div class="detail-preview">
           <Thumbnail
@@ -161,7 +222,88 @@ export function ItemView({ id }: { id: string }) {
           />
         </div>
       )}
-      {item.kind === "url" && item.link && <LinkCard link={item.link} saved={item.content} />}
+      {item.kind === "url" && item.link && (
+        <LinkCard link={item.link} saved={item.content} />
+      )}
+      {item.mail && (
+        <section class="card mail-card">
+          <h2>E-Mail</h2>
+          <dl>
+            {item.mail.sender && (
+              <>
+                <dt>Von</dt>
+                <dd>
+                  {item.mail.sender_name
+                    ? `${item.mail.sender_name} <${item.mail.sender}>`
+                    : item.mail.sender}
+                </dd>
+              </>
+            )}
+            {item.mail.recipients.length > 0 && (
+              <>
+                <dt>An</dt>
+                <dd>{item.mail.recipients.join(", ")}</dd>
+              </>
+            )}
+            {item.mail.subject && (
+              <>
+                <dt>Betreff</dt>
+                <dd>{item.mail.subject}</dd>
+              </>
+            )}
+            {item.mail.date && (
+              <>
+                <dt>Gesendet</dt>
+                <dd>{new Date(item.mail.date).toLocaleString()}</dd>
+              </>
+            )}
+            {item.mail.attachments.length > 0 && (
+              <>
+                <dt>Anhänge</dt>
+                <dd>
+                  {item.mail.attachments.join(", ")} (als eigene, verknüpfte
+                  Einträge)
+                </dd>
+              </>
+            )}
+          </dl>
+          <div class="row">
+            {item.mail.html && (
+              <button
+                type="button"
+                onClick={() => void loadPreview("snapshot")}
+              >
+                {preview !== null && previewOf === "snapshot"
+                  ? "HTML-Ansicht schließen"
+                  : "HTML-Ansicht (ohne Bilder aus dem Netz)"}
+              </button>
+            )}
+            <a class="button" href={contentUrl(id)} download>
+              Original (.eml) herunterladen
+            </a>
+          </div>
+        </section>
+      )}
+      {item.kind === "url" && linkCheckNotice(item.link_check) && (
+        <section class="card link-notice" role="status">
+          <p>{linkCheckNotice(item.link_check)}</p>
+          {item.mime_type === "text/html" && preview === null && (
+            <button
+              type="button"
+              onClick={() =>
+                void loadPreview(item.archive ? "archive" : "snapshot")
+              }
+            >
+              Archivierte Fassung anzeigen
+            </button>
+          )}
+          {item.mime_type && item.mime_type !== "text/html" && (
+            <a class="button" href={snapshotUrl(id)} download>
+              Archivierte Fassung herunterladen
+            </a>
+          )}
+        </section>
+      )}
       <form class="card" onSubmit={save}>
         <label>
           Titel
@@ -178,22 +320,34 @@ export function ItemView({ id }: { id: string }) {
         )}
         <label>
           Gedanke
-          <textarea rows={2} value={note} onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)} />
+          <textarea
+            rows={2}
+            value={note}
+            onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)}
+          />
         </label>
         <label>
           Tags (durch Komma getrennt)
-          <input value={tags} onInput={(e) => setTags((e.target as HTMLInputElement).value)} />
+          <input
+            value={tags}
+            onInput={(e) => setTags((e.target as HTMLInputElement).value)}
+          />
         </label>
         <label>
           Sammlungen (durch Komma getrennt)
           <input
             value={collections}
-            onInput={(e) => setCollections((e.target as HTMLInputElement).value)}
+            onInput={(e) =>
+              setCollections((e.target as HTMLInputElement).value)
+            }
           />
         </label>
         <label>
           Sprache für die Suche
-          <select value={language} onChange={(e) => setLanguage((e.target as HTMLSelectElement).value)}>
+          <select
+            value={language}
+            onChange={(e) => setLanguage((e.target as HTMLSelectElement).value)}
+          >
             <option value="">automatisch erkennen</option>
             <option value="de">Deutsch</option>
             <option value="en">Englisch</option>
@@ -209,9 +363,23 @@ export function ItemView({ id }: { id: string }) {
             </a>
           )}
           {item.kind === "url" && item.mime_type === "text/html" && (
-            <button type="button" onClick={() => void loadPreview()}>
-              {preview === null ? "Vorschau anzeigen" : "Vorschau schließen"}
+            <button type="button" onClick={() => void loadPreview("snapshot")}>
+              {preview !== null && previewOf === "snapshot"
+                ? "Vorschau schließen"
+                : "Vorschau anzeigen"}
             </button>
+          )}
+          {item.kind === "url" && item.archive && (
+            <button type="button" onClick={() => void loadPreview("archive")}>
+              {preview !== null && previewOf === "archive"
+                ? "Archiv schließen"
+                : "Archiv ansehen"}
+            </button>
+          )}
+          {item.kind === "url" && item.archive && (
+            <a class="button" href={archiveUrl(id)} download>
+              Archiv herunterladen
+            </a>
           )}
           <button type="button" class="danger" onClick={() => void trash()}>
             In den Papierkorb
@@ -221,9 +389,18 @@ export function ItemView({ id }: { id: string }) {
       <ItemLinks id={id} />
       {preview !== null && (
         <section class="card">
-          <h2>Snapshot (ohne Skripte, ohne Netzwerk)</h2>
+          <h2>
+            {previewOf === "archive"
+              ? "Archiv mit Bildern und Stilen (ohne Skripte, ohne Netzwerk)"
+              : "Snapshot (ohne Skripte, ohne Netzwerk)"}
+          </h2>
           {/* No allow-* flags: scripts, forms, same-origin access and navigation are all off. */}
-          <iframe class="preview" sandbox="" srcdoc={preview} title="Gespeicherte Seite" />
+          <iframe
+            class="preview"
+            sandbox=""
+            srcdoc={preview}
+            title="Gespeicherte Seite"
+          />
         </section>
       )}
       {item.content && item.kind === "text" && (
@@ -232,9 +409,13 @@ export function ItemView({ id }: { id: string }) {
           <pre class="original">{item.content}</pre>
         </section>
       )}
-      {item.extracted_text && item.kind !== "text" && (
+      {page !== null && <PageView id={id} page={page} query={query} />}
+      {page === null && item.extracted_text && item.kind !== "text" && (
         <section class="card">
           <h2>Extrahierter Text</h2>
+          {recognisedLabel(item.recognised) && (
+            <p class="muted">{recognisedLabel(item.recognised)}</p>
+          )}
           <pre class="original">{item.extracted_text}</pre>
         </section>
       )}
@@ -256,7 +437,11 @@ export function ItemView({ id }: { id: string }) {
             ))}
           </tbody>
         </table>
-        <button type="button" class="link" onClick={() => void api.reprocess(id).then(setRuns)}>
+        <button
+          type="button"
+          class="link"
+          onClick={() => void api.reprocess(id).then(setRuns)}
+        >
           Erneut verarbeiten
         </button>
       </section>

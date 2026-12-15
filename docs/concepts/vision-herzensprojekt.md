@@ -615,40 +615,54 @@ Nutzer danach fragen:
 
 Die verbindliche Reihenfolge bleibt TODO.md. Innerhalb der Grenzen würde ich so priorisieren:
 
+> **Stand 2026-12-15:** Jede Aufgabe unten hat ein GitHub-Issue (Labels `vision`, `welle-1` … `welle-5`).
+> **Welle 1 ist umgesetzt:** S-06, Q-01, V-01 (ADR-0032), V-08 und V-02 (ADR-0033).
+> **Welle 2 ist umgesetzt bis auf C-02:** S-02 (ADR-0034), C-08 (Anleitung, Gerätetest offen),
+> V-03 (ADR-0035), C-03 `bagc` (ADR-0036) und C-01 (ADR-0037, signierter Build offen).
+> C-02 braucht eine Freigabe und echte Niri/DMS-Hardware und ist deshalb noch offen.
+> **Welle 3 ist umgesetzt:** F-09 (Golden Queries), F-01/F-08/F-02 (ADR-0038),
+> F-06 (ADR-0039), F-03 und P-04 (OCR mit Tesseract, ADR-0040; vom Owner freigegeben).
+> **Welle 4 ist umgesetzt:** P-02 Link-Wächter (ADR-0041), C-09 Importe (ADR-0042),
+> P-01 Seitenarchive (ADR-0043) und C-05 E-Mail an die Tasche (ADR-0044). Offen sind nur
+> Owner-Schritte: Postfach einrichten, Altbestand nachverarbeiten (Archiv-Umfang:
+> `same-site`, vom Owner bestätigt).
+> **Freigegeben 2026-12-15:** C-02 (Linux Shared Shelf) und die ganze Welle 5, auch mit
+> lokalem Modell (A-01, A-03).
+
 ### Welle 1 — „Ich kann ihr blind vertrauen“ (jetzt möglich, ohne Freigaben)
-1. **Q-01** Export-Import-Rundreise im großen Maßstab
-2. **V-01** `bag fsck` mit Bitrot-Prüfung
-3. **V-08** Neustart-Test für Worker und API
-4. **S-06** Lieferkette (Renovate, Audit in CI, gepinnte Digests)
-5. **V-02** Wiederherstellungsprobe als Skript (ADR für das Backup-Format)
+1. **Q-01** Export-Import-Rundreise im großen Maßstab · [#29](https://github.com/almighty-atlas/bag/issues/29)
+2. **V-01** `bag fsck` mit Bitrot-Prüfung · [#30](https://github.com/almighty-atlas/bag/issues/30)
+3. **V-08** Neustart-Test für Worker und API · [#31](https://github.com/almighty-atlas/bag/issues/31)
+4. **S-06** Lieferkette (Renovate, Audit in CI, gepinnte Digests) · [#32](https://github.com/almighty-atlas/bag/issues/32)
+5. **V-02** Wiederherstellungsprobe als Skript (ADR für das Backup-Format) · [#33](https://github.com/almighty-atlas/bag/issues/33)
 
 ### Welle 2 — „Sie ist überall in einer Bewegung erreichbar“
-6. **S-02** Token-Scopes (ADR), denn alles Folgende braucht sie
-7. **C-08** iOS-Kurzbefehl (das iPhone ist im aktuellen Geräte-Scope!)
-8. **C-01** Browser-Erweiterung
-9. **C-03** `bag`-CLI für Menschen
-10. **V-03** Offline-Ausgangskorb für alle Erfassungen (ADR)
-11. **C-02** Linux Shared Shelf, wie in Phase 4 geplant
+6. **S-02** Token-Scopes (ADR), denn alles Folgende braucht sie · [#34](https://github.com/almighty-atlas/bag/issues/34)
+7. **C-08** iOS-Kurzbefehl (das iPhone ist im aktuellen Geräte-Scope!) · [#35](https://github.com/almighty-atlas/bag/issues/35)
+8. **C-01** Browser-Erweiterung · [#36](https://github.com/almighty-atlas/bag/issues/36)
+9. **C-03** `bag`-CLI für Menschen · [#37](https://github.com/almighty-atlas/bag/issues/37)
+10. **V-03** Offline-Ausgangskorb für alle Erfassungen (ADR) · [#38](https://github.com/almighty-atlas/bag/issues/38)
+11. **C-02** Linux Shared Shelf, wie in Phase 4 geplant · [#39](https://github.com/almighty-atlas/bag/issues/39)
 
 ### Welle 3 — „Ich finde alles wieder, auch Ungefähres“
-12. **P-04** OCR (ADR, Freigabefrage klären)
-13. **F-06** Treffer mit Seitenzahl im PDF
-14. **F-01** Suchsprache + **F-08** Facetten + **F-02** gespeicherte Suchen
-15. **F-03** Zeitstrahl und „Heute vor einem Jahr“
-16. **F-09** Suchqualität messen
+12. **P-04** OCR (ADR, Freigabefrage klären) · [#40](https://github.com/almighty-atlas/bag/issues/40)
+13. **F-06** Treffer mit Seitenzahl im PDF · [#41](https://github.com/almighty-atlas/bag/issues/41)
+14. **F-01** Suchsprache + **F-08** Facetten + **F-02** gespeicherte Suchen · [#42](https://github.com/almighty-atlas/bag/issues/42)
+15. **F-03** Zeitstrahl und „Heute vor einem Jahr“ · [#43](https://github.com/almighty-atlas/bag/issues/43)
+16. **F-09** Suchqualität messen · [#44](https://github.com/almighty-atlas/bag/issues/44)
 
 ### Welle 4 — „Sie bewahrt die Welt, wie ich sie gesehen habe“
-17. **P-01** vollständige Seitenarchive (ADR, sicherheitskritisch)
-18. **P-02** Link-Wächter
-19. **C-09** Importe aus Pocket/Keep/Lesezeichen
-20. **C-05** E-Mail an die Tasche
+17. **P-01** vollständige Seitenarchive (ADR, sicherheitskritisch) · [#45](https://github.com/almighty-atlas/bag/issues/45)
+18. **P-02** Link-Wächter · [#46](https://github.com/almighty-atlas/bag/issues/46)
+19. **C-09** Importe aus Pocket/Keep/Lesezeichen · [#47](https://github.com/almighty-atlas/bag/issues/47)
+20. **C-05** E-Mail an die Tasche · [#48](https://github.com/almighty-atlas/bag/issues/48)
 
 ### Welle 5 — „Sie hilft mir denken“ (nach Freigabe)
-21. **O-04** Wiedervorlage
-22. **O-01** Rückverweise aus Notizen
-23. **A-04** MCP-Server (lesend)
-24. **A-01** lokale semantische Suche
-25. **A-03** Fragen an die Tasche mit Belegen
+21. **O-04** Wiedervorlage · [#49](https://github.com/almighty-atlas/bag/issues/49)
+22. **O-01** Rückverweise aus Notizen · [#50](https://github.com/almighty-atlas/bag/issues/50)
+23. **A-04** MCP-Server (lesend) · [#51](https://github.com/almighty-atlas/bag/issues/51)
+24. **A-01** lokale semantische Suche · [#52](https://github.com/almighty-atlas/bag/issues/52)
+25. **A-03** Fragen an die Tasche mit Belegen · [#53](https://github.com/almighty-atlas/bag/issues/53)
 
 ---
 
@@ -675,16 +689,18 @@ Besitzer sichtbar.
 
 Diese Antworten würden die Reihenfolge am stärksten verändern:
 
-1. **Wofür nutzt du die Tasche heute am meisten?** Links, Dateien oder Gedanken? (Bestimmt, ob
-   Welle 3 oder Welle 4 zuerst kommt.)
-2. **Fällt OCR für dich unter „KI“ und damit unter die Phase-6-Freigabe?** (P-04 ist der größte
-   Hebel fürs Wiederfinden.)
-3. **Soll die Tasche je von anderen Menschen benutzt werden** (Familie, Open Source)? Dann
-   werden i18n (U-06), Installation (B-01) und Teilen (S-07) wichtiger.
-4. **Wie wichtig ist dir das iPhone gegenüber dem Linux-Desktop** für die nächsten Monate?
-   (C-08 vs. C-02.)
-5. **Darf ein lokales Modell auf deinem Server laufen** (CPU/RAM-Budget)? Das entscheidet, ob
-   A-01/C-06 realistisch sind.
+1. ~~**Wofür nutzt du die Tasche heute am meisten?**~~ Erledigt 2026-12-15: Welle 3 und
+   Welle 4 sind beide umgesetzt, die Reihenfolge ist damit entschieden.
+2. ~~**Fällt OCR für dich unter „KI“ und damit unter die Phase-6-Freigabe?**~~ Beantwortet
+   2026-12-15: OCR ist freigegeben (ADR-0040).
+3. ~~**Soll die Tasche je von anderen Menschen benutzt werden**~~ Beantwortet 2026-12-15:
+   **Open Source** — andere installieren sie selbst. Damit werden Installation (B-01),
+   die englische Oberfläche (U-06) und Doku für Fremde wichtig; Teilen (S-07) bleibt
+   nachrangig, solange jede Installation einen Owner hat.
+4. ~~**Wie wichtig ist dir das iPhone gegenüber dem Linux-Desktop**~~ Erledigt 2026-12-15:
+   C-08 ist gebaut, C-02 ist freigegeben.
+5. **Darf ein lokales Modell auf deinem Server laufen?** Freigegeben 2026-12-15 (Welle 5
+   mit lokalem Modell, A-01/A-03). Offen ist nur das CPU/RAM-Budget des Servers.
 
 ---
 

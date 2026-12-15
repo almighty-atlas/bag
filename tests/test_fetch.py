@@ -215,7 +215,8 @@ def test_url_fetch_stores_snapshots_and_respects_policy(
     assert page["content"] == f"{server}/page"
     with connection(settings) as conn:
         blob = conn.execute(
-            "SELECT role, sha256, mime_type FROM blob WHERE item_id = %s", (ids["page"],)
+            "SELECT role, sha256, mime_type FROM blob WHERE item_id = %s AND role = 'snapshot'",
+            (ids["page"],),
         ).fetchall()
         assert blob == [
             {
@@ -275,8 +276,12 @@ def test_url_fetch_stores_snapshots_and_respects_policy(
     with connection(settings) as conn:
         meta = conn.execute("SELECT metadata FROM item WHERE id = %s", (ids["private"],)).fetchone()
         assert meta is not None and "not allowed" in meta["metadata"]["url_fetch"]["skipped"]
-        # page, latin, pdf, plain, redirect and the titled item each keep one snapshot.
-        assert conn.execute("SELECT count(*) AS n FROM blob").fetchone() == {"n": 6}
+        # page, latin, pdf, plain, redirect and the titled item each keep one snapshot; the
+        # four HTML pages also an archive (ADR-0043).
+        assert conn.execute(
+            "SELECT count(*) FILTER (WHERE role = 'snapshot') AS snapshots, "
+            "count(*) FILTER (WHERE role = 'archive') AS archives FROM blob"
+        ).fetchone() == {"snapshots": 6, "archives": 4}
 
     # Reprocessing replaces the snapshot row instead of adding one; disabled fetching skips.
     client.post(f"/api/v1/items/{ids['page']}/reprocess", headers=headers)
@@ -284,7 +289,7 @@ def test_url_fetch_stores_snapshots_and_respects_policy(
     with connection(settings) as conn:
         assert conn.execute(
             "SELECT count(*) AS n FROM blob WHERE item_id = %s", (ids["page"],)
-        ).fetchone() == {"n": 1}
+        ).fetchone() == {"n": 2}
     client.post(f"/api/v1/items/{ids['page']}/reprocess", headers=headers)
     drain(Worker(settings, FileSystemStorage(settings.storage_path)))
     assert run("page")["status"] == "skipped"

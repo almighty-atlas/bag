@@ -21,8 +21,12 @@ from bag.schemas import (
     FileCapture,
     ItemResponse,
     ItemUpdate,
+    LinkCheck,
     LinkPreview,
+    MailInfo,
+    PageArchive,
     ProcessingRunResponse,
+    RecognisedText,
     TextCapture,
     UrlCapture,
 )
@@ -215,7 +219,53 @@ def provenance(kind: str, metadata: dict[str, Any]) -> dict[str, Any]:
             link = LinkPreview.model_validate({**page, "fetched_at": fetch.get("fetched_at")})
         except ValidationError:
             link = None
-    return {"link": link, "field_sources": fields}
+    check = None
+    raw = metadata.get("link_check")
+    if kind == "url" and isinstance(raw, dict):
+        try:
+            check = LinkCheck.model_validate(
+                {**raw, "since": raw.get("since") or raw.get("failing_since")}
+            )
+        except ValidationError:
+            check = None
+    archive = None
+    stored = fetch.get("archive") if isinstance(fetch, dict) else None
+    if kind == "url" and isinstance(stored, dict) and "size_bytes" in stored:
+        try:
+            archive = PageArchive.model_validate(stored)
+        except ValidationError:
+            archive = None
+    mail = None
+    envelope = metadata.get("mail_text")
+    if isinstance(envelope, dict) and "html" in envelope:
+        try:
+            mail = MailInfo.model_validate(envelope)
+        except ValidationError:
+            mail = None
+    return {
+        "link": link,
+        "field_sources": fields,
+        "recognised": recognised_text(metadata),
+        "link_check": check,
+        "archive": archive,
+        "mail": mail,
+    }
+
+
+def recognised_text(metadata: dict[str, Any]) -> RecognisedText | None:
+    """Whether the extracted text came from OCR (ADR-0040): whole image or some PDF pages."""
+    image = metadata.get("ocr")
+    if isinstance(image, dict) and isinstance(image.get("words"), int):
+        confidence = image.get("confidence")
+        return RecognisedText(
+            pages=None,
+            confidence=float(confidence) if isinstance(confidence, int | float) else None,
+        )
+    pdf = metadata.get("pdf_text")
+    pages = pdf.get("ocr_pages") if isinstance(pdf, dict) else None
+    if isinstance(pages, list) and pages and all(isinstance(page, int) for page in pages):
+        return RecognisedText(pages=pages[:100], confidence=None)
+    return None
 
 
 def update_item(

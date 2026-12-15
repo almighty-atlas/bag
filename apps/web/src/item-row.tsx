@@ -2,11 +2,17 @@ import { ItemMenu } from "./actions";
 import type { MatchedField } from "./api";
 import { href, type FeedRoute } from "./app";
 import { feedText, linkSite, type FeedItem } from "./feed-text";
-import { itemStatusLabel, kindLabel } from "./labels";
+import { itemStatusLabel, kindLabel, linkStatusLabel } from "./labels";
 import { matchReasons } from "./match-reasons";
 import { Thumbnail, previewState, thumbnailAlt } from "./thumbnail";
 
-export type Row = FeedItem & { matched_fields?: MatchedField[]; rank?: number; pinned_at: string | null };
+export type Row = FeedItem & {
+  matched_fields?: MatchedField[];
+  rank?: number;
+  /** For a PDF found in its text: the first page with a query word (ADR-0039). */
+  page?: number | null;
+  pinned_at: string | null;
+};
 
 export const KIND_ICON: Record<string, string> = {
   text: "📝",
@@ -36,7 +42,10 @@ export function ItemRow({
   const text = feedText(row);
   const reasons = matchReasons(row.matched_fields, row.rank, row.kind);
   const site = linkSite(row);
-  const preview = previewState(row, { trashed: trashed || row.deleted_at !== null });
+  const linkState = linkStatusLabel(row.link_status);
+  const preview = previewState(row, {
+    trashed: trashed || row.deleted_at !== null,
+  });
   const withThumb = preview !== "none" && preview !== "trashed";
   return (
     <li class={trashed ? "item-row" : "item-row with-menu"}>
@@ -45,22 +54,56 @@ export function ItemRow({
           Wiederherstellen
         </button>
       )}
-      <a href={trashed ? undefined : href({ name: "item", id: row.id })} class={withThumb ? "item with-thumb" : "item"}>
+      <a
+        href={
+          trashed
+            ? undefined
+            : href(
+                row.page
+                  ? {
+                      name: "item",
+                      id: row.id,
+                      page: row.page,
+                      query: route.query,
+                    }
+                  : { name: "item", id: row.id },
+              )
+        }
+        class={withThumb ? "item with-thumb" : "item"}
+      >
         {withThumb ? (
-          <Thumbnail key={row.id} id={row.id} alt={thumbnailAlt(row)} state={preview} variant="card" />
+          <Thumbnail
+            key={row.id}
+            id={row.id}
+            alt={thumbnailAlt(row)}
+            state={preview}
+            variant="card"
+          />
         ) : (
           <span class="icon" aria-hidden="true">
-            {KIND_ICON[row.kind] ?? "❔"}
+            {row.mime_type === "message/rfc822"
+              ? "✉️"
+              : (KIND_ICON[row.kind] ?? "❔")}
           </span>
         )}
         <span class="body">
-          <span class={text.headline === row.excerpt ? "title clamp" : "title"}>{text.headline}</span>
+          <span class={text.headline === row.excerpt ? "title clamp" : "title"}>
+            {text.headline}
+          </span>
           {text.details.map((line) => (
-            <span class={line === row.excerpt ? "snippet clamp" : "snippet"} key={line}>
+            <span
+              class={line === row.excerpt ? "snippet clamp" : "snippet"}
+              key={line}
+            >
               {line}
             </span>
           ))}
-          {reasons && <span class="reasons">{reasons}</span>}
+          {reasons && (
+            <span class="reasons">
+              {reasons}
+              {row.page ? <> · Seite {row.page}</> : null}
+            </span>
+          )}
           <span class="meta">
             {row.pinned_at && (
               <span class="pinned">
@@ -69,7 +112,15 @@ export function ItemRow({
             )}
             {new Date(row.captured_at).toLocaleString()} · {kindLabel(row.kind)}
             {site && <> · {site}</>}
-            {row.processing_status !== "ready" && <> · {itemStatusLabel(row.processing_status)}</>}
+            {linkState && (
+              <>
+                {" "}
+                · <span class="link-state">{linkState}</span>
+              </>
+            )}
+            {row.processing_status !== "ready" && (
+              <> · {itemStatusLabel(row.processing_status)}</>
+            )}
             {row.tags.map((tag) => (
               <a
                 class="tag"
@@ -83,7 +134,13 @@ export function ItemRow({
           </span>
         </span>
       </a>
-      {!trashed && <ItemMenu item={row} label={text.headline} {...(onPinned ? { onPinned } : {})} />}
+      {!trashed && (
+        <ItemMenu
+          item={row}
+          label={text.headline}
+          {...(onPinned ? { onPinned } : {})}
+        />
+      )}
     </li>
   );
 }

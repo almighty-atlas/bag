@@ -1,11 +1,12 @@
 import argparse
 import getpass
+import imaplib
 import json
 import secrets
 import sys
 import threading
 from dataclasses import asdict
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID
 
@@ -19,9 +20,16 @@ from bag.auth import token_hash
 from bag.config import Settings
 from bag.db import connection
 from bag.export import ExportError, export_bag
+from bag.fsck import FsckReport
+from bag.fsck import check as fsck_check
 from bag.ids import uuid7
 from bag.importer import import_bag
 from bag.jobs import Scope, reprocess
+from bag.legacy import FORMATS as LEGACY_FORMATS
+from bag.legacy import LegacyImportError, import_legacy
+from bag.linkcheck import check_links
+from bag.mail import MailLoop, fetch_mail
+from bag.mail import enabled as mail_enabled
 from bag.maintenance import MaintenanceLoop, collect_garbage, purge_items
 from bag.sessions import set_password
 from bag.storage import FileSystemStorage, StorageError
@@ -90,6 +98,15 @@ def main() -> None:
         action_parser.add_argument("--owner", type=UUID, help="Required if multiple owners exist")
         if action == "create":
             action_parser.add_argument("--name", required=True)
+            action_parser.add_argument(
+                "--scope",
+                action="append",
+                choices=("capture", "read", "write"),
+                help="Repeat for several; default all. capture alone suits shortcuts and scripts",
+            )
+            action_parser.add_argument(
+                "--expires-days", type=int, help="Token stops working after this many days"
+            )
         elif action == "recover":
             action_parser.add_argument("--name", default="recovery")
         elif action == "revoke":
@@ -116,6 +133,32 @@ def main() -> None:
     gc_parser = commands.add_parser("gc", help="Remove unreferenced storage objects")
     gc_parser.add_argument("--min-age-hours", type=float, default=1.0)
     gc_parser.add_argument("--dry-run", action="store_true")
+    fsck_parser = commands.add_parser(
+        "fsck",
+        help="Check stored objects, queue and search index; exit 0 ok, 1 warning, 2 critical",
+    )
+    fsck_parser.add_argument(
+        "--sample",
+        type=float,
+        default=1.0,
+        help="Share of objects to re-hash, e.g. 0.1; other checks always cover everything",
+    )
+    fsck_parser.add_argument(
+        "--sample-offset",
+        type=float,
+        help="Start of the sample window in [0, 1); default moves with the date",
+    )
+    fsck_parser.add_argument("--owner", type=UUID, help="Limit to one owner (skips orphans)")
+    fsck_parser.add_argument("--min-age-hours", type=float, default=1.0)
+    fsck_parser.add_argument("--json", action="store_true", help="Print the report as JSON")
+    mail_parser = commands.add_parser(
+        "mail-fetch", help="Read the mail folder now (also runs in the worker)"
+    )
+    mail_parser.add_argument("--owner", type=UUID, help="Required if multiple owners exist")
+    links_parser = commands.add_parser(
+        "check-links", help="Check due saved links now (link watcher; also runs in maintenance)"
+    )
+    links_parser.add_argument("--limit", type=int, help="At most this many links this run")
     password_parser = commands.add_parser("password", help="Web login administration")
     password_actions = password_parser.add_subparsers(dest="action", required=True)
     set_parser = password_actions.add_parser("set", help="Set username and password")
@@ -127,9 +170,22 @@ def main() -> None:
     export_parser = commands.add_parser("export", help="Write originals and JSONL metadata")
     export_parser.add_argument("directory", type=Path, help="Empty or missing target directory")
     export_parser.add_argument("--owner", type=UUID, help="Required if multiple owners exist")
-    import_parser = commands.add_parser("import", help="Read an export directory back in")
-    import_parser.add_argument("directory", type=Path, help="Directory written by bag export")
+    import_parser = commands.add_parser(
+        "import", help="Read a Bag export back in, or an old export with --from FORMAT"
+    )
+    import_parser.add_argument(
+        "directory", type=Path, help="Directory written by bag export, or the old export"
+    )
     import_parser.add_argument("--owner", type=UUID, help="Required if multiple owners exist")
+    import_parser.add_argument(
+        "--from",
+        dest="source_format",
+        choices=sorted(LEGACY_FORMATS),
+        help="Import an export of another app (ADR-0042) instead of a Bag export",
+    )
+    import_parser.add_argument(
+        "--dry-run", action="store_true", help="With --from: only count what would be imported"
+    )
     args = parser.parse_args()
     if args.command == "password":
         try:
@@ -151,6 +207,29 @@ def main() -> None:
             parser.exit(1, f"{exc}\n")
         except psycopg.Error:
             parser.exit(1, "Database operation failed; the password was not changed.\n")
+    elif args.command == "import" and args.source_format:
+        try:
+            settings = Settings()
+            print(
+                json.dumps(
+                    import_legacy(
+                        settings,
+                        FileSystemStorage(settings.storage_path),
+                        args.source_format,
+                        args.directory,
+                        args.owner,
+                        dry_run=args.dry_run,
+                    )
+                )
+            )
+        except (LegacyImportError, TokenAdminError) as exc:
+            parser.exit(1, f"{exc}\n")
+        except OSError:
+            parser.exit(1, "The export could not be read.\n")
+        except psycopg.Error:
+            parser.exit(1, "Database operation failed; the import stopped (rerun to continue).\n")
+    elif args.command == "import" and args.dry_run:
+        parser.exit(1, "--dry-run needs --from.\n")
     elif args.command in ("export", "import"):
         try:
             settings = Settings()
@@ -191,6 +270,54 @@ def main() -> None:
             parser.exit(1, "Storage operation failed; rerun after checking the volume.\n")
         except psycopg.Error:
             parser.exit(1, "Database operation failed; maintenance stopped.\n")
+    elif args.command == "fsck":
+        if not 0 < args.sample <= 1:
+            parser.exit(3, "Sample must be greater than 0 and at most 1.\n")
+        if args.min_age_hours < 0:
+            parser.exit(3, "Minimum age must not be negative.\n")
+        try:
+            settings = Settings()
+            report = fsck_check(
+                settings,
+                FileSystemStorage(settings.storage_path),
+                sample=args.sample,
+                sample_offset=args.sample_offset,
+                owner_id=args.owner,
+                min_age=timedelta(hours=args.min_age_hours),
+            )
+        except (OSError, StorageError):
+            parser.exit(3, "Storage could not be read; the check did not complete.\n")
+        except psycopg.Error:
+            parser.exit(3, "Database operation failed; the check did not complete.\n")
+        print(json.dumps(report.as_dict(), indent=2) if args.json else describe(report))
+        sys.exit(report.exit_code)
+    elif args.command == "mail-fetch":
+        settings = Settings()
+        if not mail_enabled(settings):
+            parser.exit(
+                1,
+                "Mail is not configured: set BAG_MAIL_IMAP_HOST, BAG_MAIL_IMAP_USER, "
+                "BAG_MAIL_IMAP_PASSWORD and BAG_MAIL_ALLOWED_SENDERS.\n",
+            )
+        try:
+            print(
+                json.dumps(
+                    fetch_mail(settings, FileSystemStorage(settings.storage_path), args.owner)
+                )
+            )
+        except TokenAdminError as exc:
+            parser.exit(1, f"{exc}\n")
+        except (imaplib.IMAP4.error, OSError):
+            parser.exit(1, "The mail server could not be reached or refused the login.\n")
+        except psycopg.Error:
+            parser.exit(1, "Database operation failed; the mail run stopped.\n")
+    elif args.command == "check-links":
+        if args.limit is not None and not 1 <= args.limit <= 1000:
+            parser.exit(1, "Limit must be between 1 and 1000.\n")
+        try:
+            print(json.dumps(check_links(Settings(), limit=args.limit)))
+        except psycopg.Error:
+            parser.exit(1, "Database operation failed; the check stopped.\n")
     elif args.command == "reprocess":
         try:
             print(json.dumps(reprocess_items(Settings(), args.scope, args.owner, args.kind)))
@@ -212,6 +339,20 @@ def main() -> None:
             elif args.action == "revoke":
                 revoke_token(settings, args.token_id, args.owner)
                 print("Token revoked.")
+            elif args.action == "create":
+                expires = None
+                if args.expires_days is not None:
+                    if args.expires_days < 1:
+                        parser.exit(1, "Expiry must be at least one day.\n")
+                    expires = datetime.now(UTC) + timedelta(days=args.expires_days)
+                info, secret = create_token(
+                    settings,
+                    args.name,
+                    args.owner,
+                    scopes=args.scope or ("capture", "read", "write"),
+                    expires_at=expires,
+                )
+                print(json.dumps({**asdict(info), "token": secret.get_secret_value()}, default=str))
             else:
                 info, secret = create_token(settings, args.name, args.owner)
                 print(json.dumps({**asdict(info), "token": secret.get_secret_value()}, default=str))
@@ -232,6 +373,19 @@ def main() -> None:
         run_worker(Settings())
 
 
+def describe(report: FsckReport) -> str:
+    """A short, human-readable fsck report; examples are storage keys or item IDs."""
+    checked = report.checked
+    lines = [
+        f"fsck: {report.status} ({checked['objects']} objects, {checked['objects_hashed']} "
+        f"re-hashed at sample {report.sample:g}, {checked['items']} items)"
+    ]
+    for finding in report.findings:
+        lines.append(f"{finding.severity}: {finding.check} ({finding.count}) {finding.message}")
+        lines.extend(f"  {example}" for example in finding.examples)
+    return "\n".join(lines)
+
+
 def run_worker(settings: Settings) -> None:
     stop = threading.Event()
     storage = FileSystemStorage(settings.storage_path)
@@ -240,6 +394,9 @@ def run_worker(settings: Settings) -> None:
     if settings.maintenance_interval_hours > 0:
         loop = MaintenanceLoop(settings, storage)
         threads.append(threading.Thread(target=loop.run_forever, args=(stop,), daemon=True))
+    if mail_enabled(settings) and settings.mail_poll_minutes > 0:
+        mail = MailLoop(settings, storage)
+        threads.append(threading.Thread(target=mail.run_forever, args=(stop,), daemon=True))
     for thread in threads:
         thread.start()
     try:

@@ -1,3 +1,4 @@
+from datetime import date as Date
 from datetime import datetime
 from typing import Literal
 from urllib.parse import urlsplit
@@ -78,6 +79,56 @@ class NameCreate(BaseModel):
         return valid_name(value)
 
 
+def valid_query(value: str) -> str:
+    value = value.strip()
+    if not value or len(value) > 500:
+        raise ValueError("Query must be 1–500 characters")
+    if "\x00" in value:
+        raise ValueError("Query must not contain NUL")
+    return value
+
+
+class SavedSearchCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    query: str
+
+    @field_validator("name")
+    @classmethod
+    def checked_name(cls, value: str) -> str:
+        return valid_name(value)
+
+    @field_validator("query")
+    @classmethod
+    def checked_query(cls, value: str) -> str:
+        return valid_query(value)
+
+
+class SavedSearchUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = None
+    query: str | None = None
+
+    @field_validator("name")
+    @classmethod
+    def checked_name(cls, value: str | None) -> str | None:
+        return None if value is None else valid_name(value)
+
+    @field_validator("query")
+    @classmethod
+    def checked_query(cls, value: str | None) -> str | None:
+        return None if value is None else valid_query(value)
+
+
+class SavedSearchResponse(BaseModel):
+    id: UUID
+    name: str
+    query: str
+    created_at: datetime
+
+
 class NamedResponse(BaseModel):
     id: UUID
     name: str
@@ -122,12 +173,23 @@ class SessionResponse(BaseModel):
     display_name: str
     via: Literal["token", "session"]
     expires_at: datetime | None
+    scopes: list[str] = ["capture", "read", "write"]
+
+
+TokenScopeName = Literal["capture", "read", "write"]
+
+
+def _all_scopes() -> list[TokenScopeName]:
+    return ["capture", "read", "write"]
 
 
 class TokenCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str
+    # Omitted: every scope, as before scopes existed (ADR-0034).
+    scopes: list[TokenScopeName] = Field(default_factory=_all_scopes, min_length=1, max_length=3)
+    expires_at: AwareDatetime | None = None
 
     @field_validator("name")
     @classmethod
@@ -141,6 +203,8 @@ class TokenResponse(BaseModel):
     created_at: datetime
     last_used_at: datetime | None
     revoked_at: datetime | None
+    scopes: list[str]
+    expires_at: datetime | None
 
 
 class TokenCreated(TokenResponse):
@@ -178,6 +242,55 @@ class FieldSource(BaseModel):
     cleared: bool = False
 
 
+class LinkCheck(BaseModel):
+    """The link watcher's last look at a saved page (ADR-0041)."""
+
+    # ok, changed, gone, unreachable, failing (not yet unreachable) or skipped.
+    status: str
+    checked_at: datetime
+    # Since when the page has shown this status (for failing: since the first failure).
+    since: datetime | None = None
+    http_status: int | None = None
+    # Word overlap 0–1 with the saved text; below 0.5 counts as changed.
+    similarity: float | None = None
+    final_url: str | None = None
+
+
+class MailInfo(BaseModel):
+    """A stored e-mail's envelope (ADR-0044), from its `mail_text` run."""
+
+    sender: str | None = None
+    sender_name: str | None = None
+    recipients: list[str] = Field(default_factory=list)
+    subject: str | None = None
+    date: datetime | None = None
+    attachments: list[str] = Field(default_factory=list)
+    # Whether an HTML body is kept as the sandboxed snapshot (/items/{id}/snapshot).
+    html: bool = False
+
+
+class PageArchive(BaseModel):
+    """The standalone archive of a saved page (ADR-0043), at /items/{id}/archive."""
+
+    size_bytes: int
+    # Images, stylesheets and fonts inlined; left out because of the site scope, the
+    # limits, or because they failed or were of another type.
+    resources: int
+    foreign: int = 0
+    over_limit: int = 0
+    failed: int = 0
+    scope: str
+
+
+class RecognisedText(BaseModel):
+    """The extracted text, or some PDF pages of it, was recognised by OCR (ADR-0040)."""
+
+    # 1-based PDF pages read by OCR; null when the whole text comes from an image.
+    pages: list[int] | None
+    # Mean word confidence 0–100 of an image's text.
+    confidence: float | None
+
+
 class ItemResponse(BaseModel):
     id: UUID
     kind: str
@@ -201,6 +314,10 @@ class ItemResponse(BaseModel):
     # Page hints of a saved link and the source of each set field (ADR-0031).
     link: LinkPreview | None = None
     field_sources: dict[str, FieldSource] = Field(default_factory=dict)
+    recognised: RecognisedText | None = None
+    link_check: LinkCheck | None = None
+    archive: PageArchive | None = None
+    mail: MailInfo | None = None
     created_at: datetime
     captured_at: datetime
     updated_at: datetime
@@ -224,6 +341,8 @@ class ItemSummary(BaseModel):
     # A saved link's page description and site name (ADR-0031); null for other kinds.
     link_description: str | None = None
     link_site: str | None = None
+    # `gone`, `unreachable` or `changed` from the link watcher (ADR-0041); else null.
+    link_status: str | None = None
     pinned_at: datetime | None
     created_at: datetime
     captured_at: datetime
@@ -265,11 +384,82 @@ class SearchResult(ItemSummary):
     # Fields that contain at least one query word, in display order; empty when a result
     # was found by exclusion only. Never a guess: each entry was checked against the query.
     matched_fields: list[MatchedField]
+    # For a PDF that matched in its text: the first page (from 1) holding a query word, whose
+    # text the snippet then comes from (ADR-0039); else None.
+    page: int | None = None
+
+
+class QueryFilter(BaseModel):
+    # A filter the query language understood (ADR-0038): `name` is kind, mime, tag,
+    # collection, site, after, before, year, is or has; `token` is the words as typed.
+    name: str
+    value: str
+    negated: bool
+    token: str
+
+
+class TimelineDay(BaseModel):
+    date: Date
+    count: int
+
+
+class TimelineYear(BaseModel):
+    year: int
+    count: int
+
+
+class Timeline(BaseModel):
+    # Live items per local day of one year, and per year overall (vision F-03).
+    year: int
+    time_zone: str
+    days: list[TimelineDay]
+    years: list[TimelineYear]
+
+
+class OnThisDayYear(BaseModel):
+    year: int
+    date: Date
+    items: list[ItemSummary]
+    # More items were captured that day than are listed.
+    more: bool
+
+
+class OnThisDay(BaseModel):
+    date: Date
+    years: list[OnThisDayYear]
+
+
+class PageText(BaseModel):
+    page: int
+    # Pages in the PDF, and pages whose text was extracted (fewer when truncated).
+    pages: int
+    extracted_pages: int
+    text: str
 
 
 class SearchPage(BaseModel):
     results: list[SearchResult]
     next_offset: int | None
+    # The full-text part of the query and the filters taken out of it.
+    text: str = ""
+    filters: list[QueryFilter] = []
+
+
+class Facet(BaseModel):
+    value: str
+    count: int
+    # The query word that narrows the search to this value, e.g. `art:pdf`.
+    token: str
+
+
+class SearchFacets(BaseModel):
+    # Counted over at most `FACET_CAP` hits, newest first; `capped` says the limit was reached.
+    total: int
+    capped: bool
+    kind: list[Facet]
+    year: list[Facet]
+    tag: list[Facet]
+    site: list[Facet]
 
 
 class ProcessingRunResponse(BaseModel):

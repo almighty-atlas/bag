@@ -21,6 +21,12 @@ sizes). Files are written first and meta last, so a batch without meta was never
 acknowledged; if writing fails, the partial batch is removed and the request fails
 rather than redirecting. Batches never share a key, so later or concurrent shares
 cannot overwrite earlier ones. The worker redirects to `#/share?batch=<id>`.
+The capture form uses the same store as its offline outbox (ADR-0035, `outbox.ts`):
+each text save and each picked file becomes a batch whose meta carries `form`
+(content as typed and note), is sent through the same batch save and is removed only
+after the server confirms it. Unanswered batches wait and are resent when the app opens,
+on `online`, every 30 seconds and on request; a refusal is stored as
+`/shared/<batch>/refused` with the server's reason and stops automatic resends.
 The app opens that batch in the capture form: a valid HTTP(S) `url` field,
 otherwise the only distinct link found in title/text, becomes the content and is
 saved as a URL item; the remaining title and text, minus that link, prefill the
@@ -95,7 +101,11 @@ revoked credentials. The CLI never prints SQL or connection errors containing se
 Bearer authentication hashes a token to resolve its owner. This credential lookup
 and global bootstrap are ownership-discovery/admin exceptions; subsequent queries
 use `owner_id`. Composite foreign keys prevent cross-owner associations. Revoked
-tokens are rejected on subsequent authentication requests.
+tokens are rejected on subsequent authentication requests, and so are expired ones.
+Token scopes (ADR-0034) are enforced in the same `identity()` dependency: it derives
+the needed scope from method and path (`capture` for `POST /api/v1/capture/*`, `read`
+for other safe methods, `write` for everything else) and answers 403 when a bearer
+token lacks it, so no route can skip the check. Sessions carry every scope.
 
 Web login (ADR-0016): `bag password set --username` stores an argon2id hash and
 signs out existing sessions. `POST /api/v1/session` opens a server-side session
@@ -145,7 +155,7 @@ exponential backoff from `BAG_JOB_RETRY_SECONDS`, capped at one hour, until
 Unexpected exceptions record only the exception class. Deterministic database limits
 such as the search vector size fail the run permanently instead of retrying.
 
-Seven registered processors exist: `mime_detect`, `text_extract`, `language`, `url_fetch`, `image_meta`, `pdf_text` and `thumbnail`. `mime_detect` re-verifies files from stored bytes (signature
+Nine registered processors exist: `mime_detect`, `text_extract`, `language`, `url_fetch`, `image_meta`, `pdf_text`, `thumbnail`, `ocr` and `mail_text`. `mime_detect` re-verifies files from stored bytes (signature
 library plus a strict UTF-8 plain-text check), sets `mime_type` and re-derives file
 kinds; text items are `text/plain` and URLs are skipped. `text_extract` copies text
 originals and decodes UTF-8 text files up to 1 MiB into `extracted_text`, noting
@@ -169,7 +179,10 @@ PNG, GIF, JPEG and WebP headers into `metadata.image_meta` without decoding, and
 `bag reprocess` after a PDF or page fetch also detects its language. `thumbnail`
 decodes PNG, JPEG, WebP and GIF originals in a resource-limited child process and
 stores a re-encoded, metadata-free WebP of at most 512 px as a `thumbnail` blob
-(ADR-0023, see Thumbnails below). Because
+(ADR-0023, see Thumbnails below). `ocr` recognises the words in the same image types with
+Tesseract (`deu+eng`) in a limited child process (`bag.ocr`, ADR-0040) and stores them as
+`extracted_text` with `metadata.ocr`; `pdf_text` uses the same child to recognise up to 30
+pages without a text layer per PDF (`metadata.pdf_text.ocr_pages`, `ocr_skipped`). Because
 `search_vector` is maintained by database triggers (ADR-0022), so extraction and
 language immediately make items searchable with the right stemmer. Every capture enqueues all processors
 regardless of kind; the worker log records claim and outcome with job, item, owner
@@ -203,6 +216,35 @@ clears it; both are idempotent and owner-scoped. `PUT`/`DELETE /api/v1/items/{id
 pin or unpin an item for the Merkliste (ADR-0028, `item.pinned_at`; pinning again keeps
 the first pin time), `GET /api/v1/pins` lists pinned, non-trashed items newest pin first
 (offset paging), and listing and search accept `pinned=true|false`.
+Search queries may carry filters as words (`art:pdf`, `tag:x`, `site:host`, `jahr:2025`,
+`vor:`/`nach:`, `ist:gemerkt`, `hat:notiz`; ADR-0038), parsed by `bag.query` into bound SQL
+conditions; anything not understood stays text. `GET /api/v1/search/facets` counts the hits
+by kind, year, tag and site, and `/api/v1/searches` stores named queries per user.
+Mail (`bag.mail`, ADR-0044): a `MailLoop` thread in the worker (and `bag mail-fetch`) reads
+unseen messages of one IMAP folder over verified TLS, stores those from allowed senders as
+file items (`message/rfc822`, source `mail`) with attachments as linked file items, and
+marks them seen after commit. `sniff_mime` recognises stored messages; the `mail_text`
+processor (`bag.mailparse`) fills `extracted_text`, the default title, the language and
+`metadata.mail_text`, and keeps an HTML body as the sandboxed `snapshot`.
+For HTML pages `url_fetch` also stores an `archive` blob (`bag.archive`, ADR-0043): the
+page re-serialised without active content, with images, stylesheets and fonts fetched
+through the same `UrlFetcher` (scope `BAG_ARCHIVE_PAGES`, count, byte and time limits),
+checked by their bytes and inlined as `data:` URIs, under a CSP meta that allows nothing
+else. It is served like the snapshot (`/items/{id}/archive`, attachment, sandbox).
+`bag import --from FORMAT` (`bag.legacy`, ADR-0042) reads bookmark, read-later and note-app
+exports into `Entry` values and captures each through the normal capture functions, with a
+UUIDv5 client capture ID per format and source key, `import:<format>` as source and the
+original date as `captured_at`; attachments become linked file items.
+The link watcher (`bag.linkcheck`, ADR-0041) runs in the worker's maintenance loop and
+as `bag check-links`: due saved links are fetched again through the same `UrlFetcher`,
+one per host and run, and the verdict (`ok`, `changed`, `gone`, `unreachable`, `failing`,
+`skipped`) is written to `metadata.link_check` without touching the snapshot, the text
+or `updated_at`. Summaries expose it as `link_status`, the detail as `link_check`, and
+`ist:offline` / `ist:verändert` filter on it.
+`pdf_text` records where each page starts in the extracted text (`metadata.pdf_text.page_starts`),
+so a PDF hit names its first matching page and `/api/v1/items/{id}/pages/{n}` serves a
+page's text (ADR-0039). `/api/v1/timeline` counts captures per local day and year, and
+`/api/v1/timeline/on-this-day` lists earlier years' items of today's date (vision F-03).
 `PUT`/`DELETE /api/v1/items/{id}/links/{other}` link and unlink two live items (ADR-0030,
 `links.py`): one `related_to` row per unordered pair, `201` for a new link and `200` for an
 existing one from either side, `204` on unlink, `422` for a self-link and `404` for unknown,
@@ -219,6 +261,19 @@ while re-checking references, so it waits for in-flight captures and can never
 remove an object a capture is publishing. Both run as explicit commands and, per
 ADR-0019, on a schedule inside the worker (`BAG_MAINTENANCE_INTERVAL_HOURS`,
 default daily, `0` disables) in a second thread that readiness also watches.
+
+`bag fsck` (ADR-0032, `fsck.py`) is a read-only integrity check: every referenced object
+must exist, a deterministic sample (by hash prefix) is re-hashed against its SHA-256 and
+size, old unreferenced objects and `.upload-*` leftovers, long-expired running jobs, pending
+runs without an active job and live items with text but an empty search vector are
+reported. Exit codes 0/1/2 mean ok/warning/critical, 3 that the check could not complete.
+It never changes data; the maintenance loop runs it after purge and gc with
+`BAG_FSCK_SAMPLE` (default 0.1) and logs the outcome.
+
+Backups (ADR-0033) are the database dump plus the storage archive, taken together by
+`scripts/backup.sh` while API and worker are stopped, with row counts and SHA-256 sums;
+`scripts/restore-drill.sh` restores one into a disposable Compose project and checks it with
+`bag fsck`, the counts and hashed downloads. Both run in CI through `scripts/e2e.sh --backup`.
 
 `bag export <dir>` snapshots one owner's tables in a repeatable-read transaction
 into JSONL files plus a manifest, then copies every referenced original through the

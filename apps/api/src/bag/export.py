@@ -94,6 +94,11 @@ def export_bag(
             "metadata, created_at FROM relation WHERE owner_id = %s ORDER BY id",
             owner,
         )
+        saved = _rows(
+            conn,
+            "SELECT id, name, query, created_at FROM saved_search WHERE owner_id = %s ORDER BY id",
+            owner,
+        )
         runs = _rows(
             conn,
             "SELECT id, item_id, processor, status, attempts, last_error, started_at, "
@@ -107,6 +112,7 @@ def export_bag(
         "collections": _write_jsonl(target / "collections.jsonl", collections),
         "relations": _write_jsonl(target / "relations.jsonl", relations),
         "processing_runs": _write_jsonl(target / "processing_runs.jsonl", runs),
+        "saved_searches": _write_jsonl(target / "saved_searches.jsonl", saved),
     }
     copied = 0
     for blob in blobs:

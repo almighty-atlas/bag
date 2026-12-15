@@ -108,7 +108,10 @@ the title. Per input:
   `text/plain`. `text_extract` decodes such text files up to 1 MiB (truncation is
   noted in `metadata`) and skips every other format. `pdf_text` extracts the text
   layer of PDFs (unparseable files fail permanently, encrypted ones are skipped)
-  and `image_meta` records image dimensions; no OCR exists. `thumbnail` renders
+  and recognises pages without a text layer by local OCR (ADR-0040), and
+  `image_meta` records image dimensions. `ocr` recognises the words in PNG, JPEG,
+  WebP and GIF images with Tesseract in a limited child process and stores them as
+  `extracted_text`; without Tesseract it is `skipped` (`unavailable`). `thumbnail` renders
   PNG, JPEG, WebP and GIF originals into a re-encoded WebP `thumbnail` blob
   (ADR-0023): other formats and images over the limits are `skipped` with a
   reason in the run metadata, corrupt images fail permanently, and none of this
@@ -117,8 +120,21 @@ the title. Per input:
   host, refuses non-public addresses, connects to the checked address, follows at
   most five re-checked redirects and reads up to `BAG_FETCH_MAX_BYTES`. The body
   becomes a `snapshot` blob; HTML and plain text fill `extracted_text` and, if the
-  item has no title yet, `title`. Refused or disabled fetches are `skipped` with a
+  item has no title yet, `title`. For HTML it also builds an `archive` blob with
+  the page's images, styles and fonts inlined and active content removed (ADR-0043).
+  Refused or disabled fetches are `skipped` with a
   reason in `metadata.url_fetch`; HTTP errors, oversize bodies and loops fail.
+  Later, the link watcher (ADR-0041) fetches saved links again about monthly and
+  records `gone`, `unreachable` or `changed` in `metadata.link_check`, never touching
+  the snapshot or text.
+- Mail (ADR-0044): the worker stores allowed messages from an IMAP folder as file
+  items; `mime_detect` recognises `message/rfc822`, `text_extract` skips it and
+  `mail_text` writes envelope and body to `extracted_text`, the subject as default
+  title, and an HTML body as the sandboxed `snapshot`. Attachments are captured as
+  file items of their own and linked to the mail.
+- Imports from other apps (`bag import --from`, ADR-0042) use these same capture
+  paths with `source = import:<format>`, the original date as `captured_at` and a
+  derived client capture ID.
 - Language: for the same plain text, `language` sets `de` or `en` from function-word
   counts when the evidence is clear, so German and English stemming apply in the
   search vector; short, mixed or non-text items keep the `simple` configuration.

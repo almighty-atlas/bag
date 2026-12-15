@@ -23,7 +23,8 @@ function server(initial: Item[]) {
     const url = new URL(String(input), "https://bag.test");
     const respond = (body: unknown) =>
       new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
-    if (url.pathname === "/api/v1/tags" || url.pathname === "/api/v1/collections") return respond([]);
+    if (["/api/v1/tags", "/api/v1/collections", "/api/v1/searches"].includes(url.pathname)) return respond([]);
+    if (url.pathname === "/api/v1/search/facets") return respond({ total: 0, capped: false, kind: [], year: [], tag: [], site: [] });
     if (url.pathname === "/api/v1/items") {
       state.listCalls += 1;
       return respond({ items: state.items, next_cursor: null });

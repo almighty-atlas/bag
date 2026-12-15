@@ -15,6 +15,13 @@ class JsonFormatter(logging.Formatter):
             "attempt",
             "purged",
             "removed",
+            "status",
+            "check",
+            "count",
+            "checked",
+            "gone",
+            "changed",
+            "unreachable",
         ):
             value = getattr(record, key, None)
             if value is not None:

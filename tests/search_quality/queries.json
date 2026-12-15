@@ -1,0 +1,335 @@
+{
+  "about": "Golden queries: what a person types and which items (keys from corpus.json) must be among the first ten. `why` names the search feature the query exercises.",
+  "queries": [
+    {
+      "q": "Steuerbescheid 2025",
+      "relevant": [
+        "steuerbescheid-2025"
+      ],
+      "why": "exact file name without extension"
+    },
+    {
+      "q": "steuer",
+      "relevant": [
+        "steuerbescheid-2025",
+        "steuer-belege",
+        "elster-link"
+      ],
+      "why": "tag, compound words, note"
+    },
+    {
+      "q": "Erstattung",
+      "relevant": [
+        "steuerbescheid-2025"
+      ],
+      "why": "word in extracted PDF text"
+    },
+    {
+      "q": "rechnung",
+      "relevant": [
+        "rechnung-heizung",
+        "rechnung-zahnarzt",
+        "rechnungen-ordner"
+      ],
+      "why": "German stemming and file names"
+    },
+    {
+      "q": "Rechnungen",
+      "relevant": [
+        "rechnungen-ordner",
+        "rechnung-heizung",
+        "rechnung-zahnarzt"
+      ],
+      "why": "plural finds singular"
+    },
+    {
+      "q": "heizung",
+      "relevant": [
+        "rechnung-heizung",
+        "vermieter-mail"
+      ],
+      "why": "word inside a file name and text"
+    },
+    {
+      "q": "kaffee-sorten",
+      "relevant": [
+        "kaffee-sorten"
+      ],
+      "why": "hyphen in query, underscore in file name"
+    },
+    {
+      "q": "sorten",
+      "relevant": [
+        "kaffee-sorten"
+      ],
+      "why": "part of a file name"
+    },
+    {
+      "q": "cafe",
+      "relevant": [
+        "cafe-empfehlung",
+        "kaffee-sorten"
+      ],
+      "why": "accent folding in text and note"
+    },
+    {
+      "q": "Café",
+      "relevant": [
+        "cafe-empfehlung",
+        "kaffee-sorten"
+      ],
+      "why": "accent as typed"
+    },
+    {
+      "q": "espresso",
+      "relevant": [
+        "espresso-rezept"
+      ],
+      "why": "title"
+    },
+    {
+      "q": "Sauerteig",
+      "relevant": [
+        "brot-rezept"
+      ],
+      "why": "prefix of a compound in the title"
+    },
+    {
+      "q": "rezept mehl",
+      "relevant": [
+        "brot-rezept",
+        "pfannkuchen"
+      ],
+      "why": "tag plus text word"
+    },
+    {
+      "q": "wayland",
+      "relevant": [
+        "wayland-notes"
+      ],
+      "why": "URL word and note"
+    },
+    {
+      "q": "niri",
+      "relevant": [
+        "niri-config",
+        "wayland-notes"
+      ],
+      "why": "title and note"
+    },
+    {
+      "q": "vacuum",
+      "relevant": [
+        "postgres-vacuum"
+      ],
+      "why": "English text"
+    },
+    {
+      "q": "postgresql backup",
+      "relevant": [
+        "postgres-backup"
+      ],
+      "why": "URL host and path words"
+    },
+    {
+      "q": "pg_dump",
+      "relevant": [
+        "postgres-backup"
+      ],
+      "why": "underscore in a note"
+    },
+    {
+      "q": "docker",
+      "relevant": [
+        "docker-compose"
+      ],
+      "why": "tag and text"
+    },
+    {
+      "q": "Packliste",
+      "relevant": [
+        "urlaub-packliste"
+      ],
+      "why": "title"
+    },
+    {
+      "q": "urlaub",
+      "relevant": [
+        "urlaub-packliste"
+      ],
+      "why": "compound Sommerurlaub and text"
+    },
+    {
+      "q": "Muenchen",
+      "relevant": [
+        "bahn-ticket"
+      ],
+      "why": "file name and PDF text"
+    },
+    {
+      "q": "München",
+      "relevant": [
+        "bahn-ticket"
+      ],
+      "why": "umlaut against ue spelling"
+    },
+    {
+      "q": "Lissabon hotel",
+      "relevant": [
+        "hotel-buchung"
+      ],
+      "why": "compound Hotelbuchung"
+    },
+    {
+      "q": "Geschenk Mama",
+      "relevant": [
+        "geburtstag-ideen"
+      ],
+      "why": "compound Geschenkideen"
+    },
+    {
+      "q": "router",
+      "relevant": [
+        "wlan-router"
+      ],
+      "why": "hyphenated compound in text"
+    },
+    {
+      "q": "schlauch",
+      "relevant": [
+        "fahrrad-reparatur"
+      ],
+      "why": "URL path and compound note"
+    },
+    {
+      "q": "plant a tree",
+      "relevant": [
+        "book-quote"
+      ],
+      "why": "English phrase words"
+    },
+    {
+      "q": "ranking recall",
+      "relevant": [
+        "meeting-notes"
+      ],
+      "why": "English text, two words"
+    },
+    {
+      "q": "tomatoes",
+      "relevant": [
+        "garden-plan"
+      ],
+      "why": "English plural"
+    },
+    {
+      "q": "impfpass",
+      "relevant": [
+        "impfpass"
+      ],
+      "why": "image file name and note"
+    },
+    {
+      "q": "tetanus",
+      "relevant": [
+        "impfpass"
+      ],
+      "why": "note of an image"
+    },
+    {
+      "q": "Kaution",
+      "relevant": [
+        "mietvertrag"
+      ],
+      "why": "PDF text"
+    },
+    {
+      "q": "Nebenkosten",
+      "relevant": [
+        "nebenkosten",
+        "mietvertrag"
+      ],
+      "why": "compound and PDF text"
+    },
+    {
+      "q": "TÜV",
+      "relevant": [
+        "auto-tuev"
+      ],
+      "why": "umlaut abbreviation"
+    },
+    {
+      "q": "tuev",
+      "relevant": [
+        "auto-tuev"
+      ],
+      "why": "umlaut typed as ue"
+    },
+    {
+      "q": "halbmarathon",
+      "relevant": [
+        "laufen-plan"
+      ],
+      "why": "single word in text"
+    },
+    {
+      "q": "gedächtnis",
+      "relevant": [
+        "podcast-link"
+      ],
+      "why": "note with umlaut, URL with ae"
+    },
+    {
+      "q": "Zettelkasten",
+      "relevant": [
+        "zettelkasten"
+      ],
+      "why": "exact title"
+    },
+    {
+      "q": "passwort",
+      "relevant": [
+        "passwort-manager"
+      ],
+      "why": "hyphenated compound"
+    },
+    {
+      "q": "Bücher Keller",
+      "relevant": [
+        "keller-umzug"
+      ],
+      "why": "two words with umlaut"
+    },
+    {
+      "q": "rechnug",
+      "relevant": [
+        "rechnung-heizung",
+        "rechnung-zahnarzt",
+        "rechnungen-ordner"
+      ],
+      "why": "typo: no fuzzy search yet, a known miss"
+    },
+    {
+      "q": "zahnreinigung",
+      "relevant": [
+        "rechnung-zahnarzt"
+      ],
+      "why": "PDF text"
+    },
+    {
+      "q": "steuererklärung",
+      "relevant": [
+        "steuer-belege",
+        "elster-link"
+      ],
+      "why": "text and URL note with umlaut"
+    },
+    {
+      "q": "Garden plan 2026",
+      "relevant": [
+        "garden-plan"
+      ],
+      "why": "exact title against a keyword-stuffed note"
+    }
+  ]
+}

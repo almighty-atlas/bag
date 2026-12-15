@@ -43,7 +43,9 @@ export async function waitUntilFound(page: Page, query: string, text: string): P
     .poll(
       async () => {
         const response = await page.request.get(`/api/v1/search?q=${encodeURIComponent(query)}`);
-        return JSON.stringify(await response.json()).includes(text);
+        // Only the results: the response also repeats the query (`text`, `filters`).
+        const body = (await response.json()) as { results?: unknown };
+        return JSON.stringify(body.results ?? []).includes(text);
       },
       { timeout: 15_000, message: `search "${query}" finds "${text}"` },
     )
@@ -109,4 +111,31 @@ export async function idsFound(page: Page, word: string): Promise<string[]> {
   const response = await page.request.get(`/api/v1/search?q=${encodeURIComponent(word)}`);
   const body = (await response.json()) as { results: { id: string }[] };
   return body.results.map((result) => result.id);
+}
+
+/** A minimal PDF with one Helvetica text line per page (ASCII only), with a correct xref table. */
+export function pdf(pages: string[]): Buffer {
+  const objects: string[] = [];
+  const pageIds = pages.map((_, index) => 4 + index * 2);
+  objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+  objects[2] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pages.length} >>`;
+  objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
+  pages.forEach((text, index) => {
+    const stream = `BT /F1 12 Tf 10 50 Td (${text.replace(/[\\()]/g, "\\$&")}) Tj ET`;
+    objects[4 + index * 2] =
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 100] " +
+      `/Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + index * 2} 0 R >>`;
+    objects[5 + index * 2] = `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`;
+  });
+  let body = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  for (let id = 1; id < objects.length; id += 1) {
+    offsets[id] = body.length;
+    body += `${id} 0 obj\n${objects[id]}\nendobj\n`;
+  }
+  const xref = body.length;
+  body += `xref\n0 ${objects.length}\n0000000000 65535 f \n`;
+  for (let id = 1; id < objects.length; id += 1) body += `${String(offsets[id]).padStart(10, "0")} 00000 n \n`;
+  body += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(body, "latin1");
 }

@@ -1,0 +1,67 @@
+# bagc – Bag of Holding from the terminal
+
+`bagc` saves text, links and files into a Bag of Holding server and gets them back. It
+speaks only the public HTTP API, needs nothing but Python 3.11+ (standard library only)
+and is separate from the server's admin tool `bag` (ADR-0036).
+
+## Install
+
+```sh
+pipx install ./clients/cli          # from a checkout of this repository
+bagc --version
+```
+
+## Sign in
+
+Create a token first: in the web app on the **Token** page, or on the server with
+`bag token create --name laptop-cli --scope capture --scope read`. Choose the scopes the
+client needs: `capture` to save, `read` for `find` and `get` (ADR-0034).
+
+```sh
+bagc login --url https://bag.example.org   # asks for the token, checks it, stores it
+bagc whoami                                # account, scopes, expiry
+```
+
+The URL goes to `~/.config/bag/client.toml`. The token goes to the desktop keyring through
+`secret-tool` (libsecret: GNOME Keyring, KeePassXC) when that is installed, otherwise to
+`~/.config/bag/token` with mode 0600; `bagc` refuses that file if others can read it.
+`bagc login --file` forces the file. For scripts, `BAG_TOKEN` (and optionally `BAG_URL`)
+in the environment take precedence. `bagc logout` forgets the stored token.
+
+## Use
+
+```sh
+echo "Idee unterm Duschen" | bagc add            # text from standard input
+bagc add -t "Rückruf Steuerbüro" --note dringend  # text as argument, with a note
+bagc add https://example.org/artikel rechnung.pdf # links and files, several at once
+bagc add scan.pdf --captured-at 2025-03-01T10:00:00+01:00
+bagc find steuer 2025                            # id, kind, title per line
+bagc find steuer --kind pdf --json               # full results as JSON
+bagc get ID -o rechnung.pdf                      # the original file
+bagc get ID -O                                   # … under its original name
+bagc get ID                                      # text of a note, URL of a link
+bagc open ID                                     # the item in the web app
+```
+
+Every saved item has the source `cli`. `--json` on `add` and `find` prints
+machine-readable output.
+
+**Retries.** Each `add` sends an `Idempotency-Key` and retries up to three times (after 1,
+2 and 4 seconds) on network errors, 408 and 5xx, always with the same key. The server
+therefore stores each item at most once, even when an answer was lost. Refusals (4xx) are
+not retried.
+
+**Exit codes.** 0 success; 1 the server refused (some `add` inputs may have been saved; see
+the output); 2 usage or configuration error; 3 server not reachable after the retries.
+
+**Example: file every invoice from the download folder.**
+
+```sh
+for f in ~/Downloads/Rechnung*.pdf; do bagc add "$f" --note Rechnung && mv "$f" ~/Archiv/; done
+```
+
+## Tests
+
+`tests/test_bagc.py` runs every command against the real app (through a small transport
+adapter) including lost answers and retries; `scripts/e2e.sh` runs `bagc` against the full
+stack.

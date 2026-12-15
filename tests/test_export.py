@@ -61,6 +61,7 @@ def test_export_writes_originals_and_metadata(
         "collections": 1,
         "relations": 1,
         "processing_runs": 3 * len(PROCESSORS),
+        "saved_searches": 0,
         "objects": 1,
     }
     manifest = json.loads((target / "manifest.json").read_text())
@@ -130,6 +131,12 @@ def test_import_round_trip_is_idempotent_and_verifies_objects(
         headers=headers,
     )
     client.delete(f"/api/v1/items/{text['id']}", headers=headers)
+    saved = client.post(
+        "/api/v1/searches",
+        json={"name": "Bücher als PDF", "query": 'bücher art:pdf tag:"lesen"'},
+        headers=headers,
+    )
+    assert saved.status_code == 201, saved.text
     before = {
         table: rows(settings, table)
         for table in (
@@ -141,6 +148,7 @@ def test_import_round_trip_is_idempotent_and_verifies_objects(
             "item_collection",
             "relation",
             "processing_run",
+            "saved_search",
         )
     }
     target = tmp_path / "export"
@@ -158,6 +166,7 @@ def test_import_round_trip_is_idempotent_and_verifies_objects(
             "item",
             "tag",
             "collection",
+            "saved_search",
         ):
             conn.execute(f"DELETE FROM {table}")
     for path in list(settings.storage_path.rglob("*")):
@@ -171,6 +180,7 @@ def test_import_round_trip_is_idempotent_and_verifies_objects(
         "collections": 1,
         "relations": 0,
         "processing_runs": 2 * len(PROCESSORS),
+        "saved_searches": 1,
         "objects": 1,
         "invalid_thumbnails": 0,
     }

@@ -3,9 +3,11 @@ import { useEffect, useState } from "preact/hooks";
 import { ApiError, api, type Session } from "./api";
 import { Feed } from "./feed";
 import { ItemView } from "./item";
+import { TimelinePage } from "./timeline";
 import { Login } from "./login";
 import { Nav } from "./nav";
 import { Organize } from "./organize";
+import { apiSenders, startSender } from "./outbox";
 import { Pins } from "./pins";
 import { SHARE_FIELDS, shareDraft, sharePayload, type SharePayload } from "./share";
 import { batchDraft, loadBatch, type ShareBatch } from "./share-store";
@@ -24,10 +26,12 @@ export const EMPTY_FILTERS: Filters = { kind: "", tag: "", collection: "", from:
 /** Hash routes keep the static build free of server-side rewrites. */
 export type Route =
   | { name: "feed"; query: string; trashed: boolean; filters: Filters }
-  | { name: "item"; id: string }
+  // `page` opens the text of that PDF page (ADR-0039), `query` marks its words there.
+  | { name: "item"; id: string; page?: number; query?: string }
   | { name: "organize" }
   | { name: "pins" }
   | { name: "tokens" }
+  | { name: "timeline"; year: number | null }
   // A stored pending share (batch), or the legacy GET form that carries its fields in the URL.
   | { name: "share"; batch: string | null; payload: SharePayload };
 
@@ -42,8 +46,16 @@ export function parseRoute(hash: string): Route {
   const [path = "", search = ""] = hash.replace(/^#/, "").split("?");
   const params = new URLSearchParams(search);
   const itemMatch = /^\/items\/([0-9a-f-]{36})$/.exec(path);
-  if (itemMatch?.[1] !== undefined) return { name: "item", id: itemMatch[1] };
+  if (itemMatch?.[1] !== undefined) {
+    const page = Number(params.get("seite"));
+    if (!Number.isInteger(page) || page < 1 || page > 100_000) return { name: "item", id: itemMatch[1] };
+    return { name: "item", id: itemMatch[1], page, query: params.get("q") ?? "" };
+  }
   if (path === "/tokens") return { name: "tokens" };
+  if (path === "/zeitstrahl") {
+    const year = Number(params.get("jahr"));
+    return { name: "timeline", year: Number.isInteger(year) && year >= 1900 && year <= 9998 ? year : null };
+  }
   if (path === "/organize") return { name: "organize" };
   if (path === "/merkliste") return { name: "pins" };
   if (path === "/share") {
@@ -75,8 +87,14 @@ export function sharedRoute(pathname: string, search: string): string | null {
 }
 
 export function href(route: Route): string {
-  if (route.name === "item") return `#/items/${route.id}`;
+  if (route.name === "item") {
+    if (!route.page) return `#/items/${route.id}`;
+    const params = new URLSearchParams({ seite: String(route.page) });
+    if (route.query) params.set("q", route.query);
+    return `#/items/${route.id}?${params}`;
+  }
   if (route.name === "tokens") return "#/tokens";
+  if (route.name === "timeline") return route.year ? `#/zeitstrahl?jahr=${route.year}` : "#/zeitstrahl";
   if (route.name === "organize") return "#/organize";
   if (route.name === "pins") return "#/merkliste";
   if (route.name === "share") {
@@ -123,6 +141,10 @@ export function App() {
       });
   }, []);
 
+  // Captures waiting in the outbox go out once signed in, when back online and every 30 s.
+  const signedIn = Boolean(session);
+  useEffect(() => (signedIn ? startSender(apiSenders) : undefined), [signedIn]);
+
   if (session === undefined) return <main class="centered">Lade…</main>;
   if (session === null) return <Login onLogin={setSession} />;
 
@@ -140,10 +162,11 @@ export function App() {
         <Nav route={route} user={session.username ?? session.display_name} onSignOut={signOut} />
       </header>
       <main>
-        {route.name === "item" && <ItemView id={route.id} />}
+        {route.name === "item" && <ItemView key={route.id} id={route.id} page={route.page ?? null} query={route.query ?? ""} />}
         {route.name === "tokens" && <Tokens />}
         {route.name === "organize" && <Organize />}
         {route.name === "pins" && <Pins />}
+        {route.name === "timeline" && <TimelinePage year={route.year} />}
         {route.name === "feed" && <Feed route={route} share={null} />}
         {route.name === "share" && <SharePage batch={route.batch} payload={route.payload} />}
       </main>

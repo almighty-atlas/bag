@@ -10,7 +10,6 @@ from uuid import UUID
 
 import psycopg
 import pytest
-from alembic import command
 from bag.auth import token_hash
 from bag.cli import migration_config
 from bag.config import Settings
@@ -21,7 +20,7 @@ from bag.importer import import_bag
 from bag.storage import FileSystemStorage
 from bag.worker import Worker
 from fastapi.testclient import TestClient
-from helpers import PDF, drain
+from helpers import PDF, downgrade, drain, upgrade
 
 pytestmark = pytest.mark.integration
 
@@ -425,7 +424,7 @@ def test_existing_items_are_backfilled_by_the_migration(
     with connection(settings) as conn:
         conn.execute("UPDATE item SET deleted_at = now() WHERE id = %s", (other,))
 
-    command.downgrade(config, "0004_sessions")
+    downgrade(settings, config, "0004_sessions")
     try:
         with connection(settings) as conn:
             # Before the migration the vector knew neither filenames nor tags.
@@ -446,7 +445,7 @@ def test_existing_items_are_backfilled_by_the_migration(
                 (legacy, kept),
             )
     finally:
-        command.upgrade(config, "head")
+        upgrade(settings, config)
 
     # 'archiv' is a whole word of the tag and the prefix of the legacy note 'archiviert'.
     assert found(client, headers, "archiv") == [kept, str(legacy)]
@@ -471,8 +470,8 @@ def test_migration_round_trip_keeps_search_working(
     item = upload(client, headers, "rechnung.pdf")
     patch(client, headers, item, tags=["Steuer"])
     config = migration_config()
-    command.downgrade(config, "base")
-    command.upgrade(config, "head")
+    downgrade(settings, config, "base")
+    upgrade(settings, config)
     with connection(settings) as conn:
         conn.execute('TRUNCATE TABLE "user" CASCADE')
     fresh = add_user(settings, "fresh")
@@ -774,11 +773,11 @@ def test_migration_installs_and_removes_every_search_trigger(settings: Settings)
         return {row["tgname"] for row in rows} | ({"functions"} if functions["n"] else set())
 
     assert installed() == names | {"functions"}
-    command.downgrade(config, "0004_sessions")
+    downgrade(settings, config, "0004_sessions")
     try:
         assert installed() == set()
     finally:
-        command.upgrade(config, "head")
+        upgrade(settings, config)
     assert installed() == names | {"functions"}
 
 

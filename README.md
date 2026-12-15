@@ -95,7 +95,8 @@ small search vector and builds two indexes) for prefix and substring search and 
 for accent folding, URL words and substrings in titles and tags, plus `0008_pinned` (adds
 the Merkliste column, no rewrite) and `0009_fold_text` (rebuilds every search vector for
 accent folding of the extracted text) and `0010_neutral_links` (link constraints; it
-deletes imported self-links and reverse-order duplicate links, never an item), each in one
+deletes imported self-links and reverse-order duplicate links, never an item) and
+`0011_token_scopes` (token scopes and expiry; old tokens keep full access), each in one
 transaction (`0006`, `0007` and `0009` also need `VACUUM ANALYZE item` afterwards), so back up first, stop or idle the API and worker, and run
 `bag migrate` before starting the new containers; until then `/ready` reports
 `not_ready` on purpose. Tokens and data are preserved:
@@ -114,8 +115,10 @@ Every capture schedules the processors in the same transaction as the item:
 `language` sets `de` or `en` when the text clearly reads as German or English
 (which selects the stemmer for search), `url_fetch` archives saved links,
 `image_meta` records image dimensions from the file header and `pdf_text` makes
-the text layer of PDFs searchable (scanned PDFs without text stay as they are; no
-OCR). `thumbnail` re-encodes PNG, JPEG, WebP and GIF images into a small WebP
+the text layer of PDFs searchable; scanned pages without a text layer are recognised
+by local OCR (Tesseract, German and English, ADR-0040), and so are words in PNG, JPEG,
+WebP and GIF images (processor `ocr`). Without `tesseract` installed these steps are
+skipped. `thumbnail` re-encodes PNG, JPEG, WebP and GIF images into a small WebP
 without metadata, served only by `GET /api/v1/items/{id}/thumbnail` (needs the
 same token or session as every other route; originals still download as
 attachments). Other binaries are stored unchanged and skipped by extraction. The worker
@@ -189,6 +192,43 @@ Both endpoints accept `kind`, `status`, `from` and `to` (timezone-aware capture
 times), `tag`, `collection` and `trashed=true`. Listings omit `content` and `extracted_text`; fetch the
 item by ID for those. Snippets are plain text that clients must escape before
 rendering as HTML.
+
+### Filters in the query
+
+Filters can also be typed into the query itself (ADR-0038). A word `key:value` that is
+understood becomes a filter, a leading `-` excludes, values with spaces go in quotes; every
+other word, including a `key:value` that is not understood (a URL, `12:30`), stays text:
+
+| Word | Meaning |
+| --- | --- |
+| `art:text`, `art:link`, `art:bild`, `art:dokument`, `art:datei`, `art:pdf` | kind (`kind:` works too) |
+| `tag:steuer`, `tag:"Umzug 2026"`, `sammlung:Reise` | tag or collection, case ignored |
+| `site:elster.de` | links on that host or a subdomain (`www.` ignored) |
+| `jahr:2025`, `jahr:2025-03`, `nach:2025-06`, `vor:2026-01-15` | capture date: year, month or day |
+| `ist:gemerkt`, `hat:notiz`, `hat:tag`, `hat:sammlung`, `hat:link` | pinned, has a note, tags, collections, links |
+| `art:mail` | stored e-mails (ADR-0044) |
+| `ist:offline`, `ist:verändert` | saved links the link watcher found gone or strongly changed |
+
+Dates are read in the IANA time zone given as `tz` (the web UI sends the browser's), else
+UTC. A query of filters only lists the matching items newest first. The response repeats
+the text part as `text` and the recognised filters as `filters`, so clients can show them.
+`GET /api/v1/search/facets?q=…` counts the hits (whole-word and partial) by kind, year, the
+ten most frequent tags and sites; each entry carries the `token` that narrows to it. Saved
+searches live at `/api/v1/searches` (list, create with `name` and `query`, `PATCH`,
+`DELETE`), are unique by name per user and are part of the export.
+
+A PDF that matched in its text names the first page holding a query word as `page`, and
+its snippet comes from that page (ADR-0039); `GET /api/v1/items/{id}/pages/{n}` returns the
+text of one page. PDFs extracted before this feature get page numbers after `bag reprocess`.
+
+### Timeline
+
+`GET /api/v1/timeline?year=2025&tz=Europe/Berlin` counts live items per local day of a year
+(default: the current one) and per year overall; `GET /api/v1/timeline/on-this-day?tz=…`
+lists up to five items per earlier year that were captured on today's day and month. The
+web UI's "Zeitstrahl" shows the year as a heatmap, the months and "Heute vor einem Jahr";
+a day or month opens as the search `am:2025-03-14` or `am:2025-03` (`am:` is the same
+period filter as `jahr:`).
 
 ## Editing title, note and language
 
@@ -323,8 +363,28 @@ title fills an empty `title`, and HTML or plain text becomes searchable
 `GET /api/v1/items/{id}/snapshot` (always an attachment, never rendered by the
 API). A refused destination is reported as `skipped` in the `url_fetch` run, not
 as an error. Set `BAG_FETCH_URLS=false` to keep the worker
-offline; the only outbound request Bag ever makes is this GET to the saved URL's
-own host.
+offline; the only outbound requests Bag ever makes are this GET to the saved URL's
+own host, the page's images, styles and fonts for its archive (below), and, rarely, the
+same GET again from the link watcher.
+
+Every saved HTML page also gets a standalone archive (ADR-0043): one HTML file with its
+images, stylesheets and fonts inlined, scripts, frames and event handlers removed and a
+policy inside that blocks every load. "Archiv ansehen" shows it in the sandboxed preview;
+`GET /api/v1/items/{id}/archive` downloads it. By default only resources from the page's
+own site are fetched (`BAG_ARCHIVE_PAGES=same-site`); `all` also fetches from CDNs and
+other hosts, which then see the request; `off` makes no archive. At most
+`BAG_ARCHIVE_MAX_RESOURCES` (80) resources and `BAG_ARCHIVE_MAX_BYTES` (20 MiB) per page.
+Run `bag reprocess --kind url --scope all` to archive links saved earlier.
+
+The link watcher (ADR-0041) runs with the worker's daily maintenance: links not
+checked for `BAG_LINK_CHECK_DAYS` (30) are fetched again, at most
+`BAG_LINK_CHECK_BATCH` (40) per day, one per host with a pause between. A page that
+answers 404/410 is marked "Seite offline" at once, one that failed three checks in a
+row as unreachable, and one whose words overlap the saved text by less than half as
+"Seite verändert". The saved snapshot and text are never replaced; the item shows
+"Archivierte Fassung anzeigen". `ist:offline` and `ist:verändert` find such links;
+`bag check-links [--limit N]` checks due links at once; `BAG_LINK_CHECK_DAYS=0` turns
+the watcher off.
 
 ## Try file capture
 
@@ -401,6 +461,19 @@ files are parked by the service worker and uploaded when you press "In die
 Tasche", so you can add a thought first. Fetched pages can be previewed inside the
 item view in a sandboxed frame that blocks scripts and every network request.
 
+Without a connection nothing typed or picked in the capture form is lost (ADR-0035):
+each save is first stored on the device, in the same browser storage as pending shares,
+and sent from there. If the server does not answer, the form is cleared and the feed shows
+"n warten auf Verbindung". Waiting captures are sent when the app opens, when the browser
+comes back online, every 30 seconds and on "Jetzt senden". A resend reuses the capture ID,
+so it never stores twice. A capture the server refuses keeps its reason in that list.
+Waiting and refused captures go away only when you discard them, after a confirmation.
+
+iOS has no web share target. The iOS Shortcut "In die Tasche" fills the gap: it saves from
+the share sheet of any app, or from the clipboard or dictation, with a capture-only token.
+[`clients/ios-shortcut/README.md`](clients/ios-shortcut/README.md) explains how to build it
+step by step; `tests/test_ios_shortcut.py` pins the requests it sends.
+
 For frontend development run `npm ci && npm run dev` in `apps/web` (Node 22); the
 dev server proxies `/api` to <http://127.0.0.1:8000>. With plain http on
 localhost set `BAG_COOKIE_SECURE=false`, otherwise the browser drops the cookie.
@@ -425,6 +498,27 @@ plain-http development setup set `BAG_COOKIE_SECURE=false`; in production keep t
 default and terminate TLS at the reverse proxy. Setting a new password signs out
 all sessions.
 
+## Browser extension
+
+`apps/extension` is a Manifest V3 extension for Chromium-based browsers and Firefox
+(ADR-0037). Its context menu, toolbar button and Alt+Shift+B save the page, a link, the
+selection (as a quote, linked to its page) or an image, with a token from the **Token**
+page. Build it with `npm ci && npm run build` in `apps/extension` and load `dist/` unpacked;
+see [`apps/extension/README.md`](apps/extension/README.md).
+
+## Command-line client
+
+`bagc` saves text, links and files and finds them again from the terminal, using only the
+public API and a token (ADR-0036). It is a separate, dependency-free package:
+
+```sh
+pipx install ./clients/cli
+bagc login --url https://bag.example.org
+echo "Idee" | bagc add && bagc add rechnung.pdf && bagc find rechnung
+```
+
+Details, token storage and exit codes: [`clients/cli/README.md`](clients/cli/README.md).
+
 ## Token administration and recovery
 
 Run these commands on the server, using access to the Compose deployment. They do
@@ -434,6 +528,10 @@ not require an existing bearer token. After updating the image with `up -d --bui
 # Create a separate token for a client; plaintext appears once in the JSON output.
 docker compose --env-file .env -f deploy/compose/compose.yaml run --rm bag-api \
   bag token create --name laptop
+
+# A token that may only save (phone shortcut, browser extension, scripts), valid 90 days.
+docker compose --env-file .env -f deploy/compose/compose.yaml run --rm bag-api \
+  bag token create --name iphone --scope capture --expires-days 90
 
 # List IDs, names and creation/use/revocation timestamps, never secrets or hashes.
 docker compose --env-file .env -f deploy/compose/compose.yaml run --rm bag-api \
@@ -459,8 +557,20 @@ another. Re-running `bag init` does not recover a token.
 The sole MVP user is selected automatically. If multiple users exist, all four
 commands require `--owner UUID`; a mismatched owner cannot revoke another user's
 token. With no user, run `bag init` first. These are privileged server administration
-commands, not public recovery endpoints or client-side database access. Web token
-management comes with the future web UI. Existing deployments need no new migration.
+commands, not public recovery endpoints or client-side database access. Signed in
+with a password, the web UI manages tokens too (**Token** page).
+
+### Token scopes and expiry
+
+Each token carries scopes (ADR-0034): `capture` may only save
+(`POST /api/v1/capture/*`), `read` may also search, list and download, `write` may
+change, link, trash and restore. Without `--scope`, a token gets all three; repeat
+`--scope` to narrow it. The web form preselects "Nur einstecken" (capture only), the
+right choice for a phone shortcut, the browser extension or a script. A token without
+the needed scope gets 403 naming the missing scope; `GET /api/v1/session` shows a
+token's scopes. `--expires-days N` (or the date in the web form) makes a token stop
+working after that time, like a revoked one. Tokens created before migration
+`0011_token_scopes` keep all scopes and never expire.
 
 ## Development and checks
 
@@ -515,6 +625,15 @@ iOS: the installed PWA, safe areas, the iOS keyboard, photo picker, paste bubble
 sheet and VoiceOver still need a real iPhone. CI runs the browser tests too and keeps the
 Playwright traces of a failed run as a build artifact for a week.
 
+`sh scripts/e2e.sh --restart` (CI runs it together with `--browser` and `--backup`) proves recovery with
+real processes (vision V-08, ADR-0008): with a five-second job lease it captures 20 images
+and PDFs while the worker is down, leaves five jobs "running" under a dead worker's lease,
+kills the restarted worker with SIGKILL while it holds a job, kills the API and then the
+database in the middle of 30 captures each with fixed `Idempotency-Key`s, restarts
+everything and retries every capture with its key. It then requires exactly one item per
+key, every capture acknowledged before a kill still present, every job finished (the dead
+leases taken over), no second thumbnail, text from every PDF and a clean `bag fsck`.
+
 Behind a TLS-intercepting proxy (a company proxy or a sandboxed cloud session) the image
 builds fail when `uv` and `npm` download packages. Point `E2E_CA_CERT` at a PEM file with
 the proxy's CA: the script then derives each base image with that CA trusted, builds
@@ -527,12 +646,43 @@ dockerd > /tmp/dockerd.log 2>&1 &
 E2E_CA_CERT=/root/.ccr/ca-bundle.crt sh scripts/e2e.sh --browser
 ```
 
+`tests/test_export_scale.py` proves that an export survives a move to an empty Bag: it
+generates items of every kind (shared originals, page snapshots, thumbnails, trash,
+Merkliste, tags with provenance, collections, both link shapes, awkward Unicode) with SQL,
+exports, empties the database and storage, imports, and compares every exported table row
+by row (including the search columns), every object by hash and a few searches; a second
+import must change nothing. CI uses 500 items; run the large variant locally with
+`BAG_ROUNDTRIP_ITEMS=10000 uv run pytest tests/test_export_scale.py`. Membership rows of
+tags and collections are exported without their own ID and timestamp (ADR-0014), so the
+test ignores those two columns.
+
+### Supply chain
+
+`.github/dependabot.yml` asks for weekly version updates of the Python lock (uv), the web
+app (npm), the GitHub Actions, the Dockerfile base images and the Compose PostgreSQL
+image, grouped per ecosystem for minor and patch updates. Actions are pinned to a commit
+SHA (with the version as a comment) and images to a digest (`name:tag@sha256:…`), so a
+moved tag cannot change a build; Dependabot updates both. CI fails on known
+vulnerabilities in runtime dependencies (`pip-audit` against the exported lock,
+`npm audit --omit=dev --audit-level=high`) and only reports those in development
+dependencies. Nothing is merged automatically. Run the same audits locally:
+
+```sh
+uv export --frozen --no-dev --no-emit-project --format requirements-txt -o /tmp/req.txt
+uvx pip-audit --strict --disable-pip --require-hashes -r /tmp/req.txt
+(cd apps/web && npm audit --omit=dev --audit-level=high)
+```
+
 `scripts/search_bench.py` times searches and a large tag rename on a synthetic Bag in a
 disposable database whose name ends in `_bench` or `_test` (ADR-0026):
 
 ```sh
 uv run python scripts/search_bench.py postgresql://bag:bag-local-dev@127.0.0.1:5432/bag_bench --items 30000
 ```
+
+`tests/test_search_quality.py` measures search quality on golden queries (Recall@10 and
+MRR on an invented corpus) and fails when any query finds its relevant items worse than
+`tests/search_quality/baseline.json`; see [`tests/search_quality/README.md`](tests/search_quality/README.md).
 
 For host-based development, with PostgreSQL running and `.env` configured, run the
 API and, in a second terminal, the worker:
@@ -549,7 +699,7 @@ uv run bag worker
 `bag export <dir>` writes a complete, offline-readable copy of one user's Bag into
 an empty directory: `manifest.json`, `items.jsonl` (including trashed items and
 text originals), `blobs.jsonl`, `tags.jsonl`, `collections.jsonl`,
-`relations.jsonl`, `processing_runs.jsonl` and `objects/<sha256>` for every stored
+`relations.jsonl`, `processing_runs.jsonl`, `saved_searches.jsonl` and `objects/<sha256>` for every stored
 original. Every object is verified against its hash while copying; a corrupt
 original aborts the export. With Compose, export into a mounted host directory:
 
@@ -576,6 +726,80 @@ docker compose --env-file .env -f deploy/compose/compose.yaml run --rm \
   -v "$PWD/export:/export" bag-api bag import /export/2026-09-26
 ```
 
+## Mail to the Bag
+
+Forward a mail, and it lands in the Bag ([ADR-0044](docs/decisions/0044-mail-to-the-bag.md)).
+The worker reads one IMAP folder over TLS every five minutes; point a forwarding address or
+a server-side filter rule at that folder. Only mail from the addresses in
+`BAG_MAIL_ALLOWED_SENDERS` is stored; nothing is read until that list, host, user and
+password are set. Use an app password for a mailbox that is only for this.
+
+```sh
+BAG_MAIL_IMAP_HOST=imap.example.org
+BAG_MAIL_IMAP_USER=bag@example.org
+BAG_MAIL_IMAP_PASSWORD=app-password
+BAG_MAIL_IMAP_FOLDER=Bag
+BAG_MAIL_ALLOWED_SENDERS=me@example.org, me@work.example
+```
+
+Each mail becomes an item with the original `.eml`, its subject as title and its sending
+date as capture time; sender, subject and body are searchable, and `art:mail` finds mail
+items. Attachments, and mails forwarded as attachments, become their own items, linked to
+the mail. The HTML view shows the mail in the sandboxed preview without loading remote
+images. Mail is marked read afterwards, never deleted. `bag mail-fetch` reads the folder
+at once and prints counts (stored, rejected senders, too large).
+
+## Import from other apps
+
+`bag import --from FORMAT PATH` brings in collections from other apps, once
+([ADR-0042](docs/decisions/0042-legacy-imports.md)). Every entry becomes an ordinary item
+with its original date as capture time, its title, tags and folder (as a collection), and
+`import:<format>` as source; attachments become their own items, linked to their note.
+Running the same import again creates nothing twice. `--dry-run` only counts.
+
+| `--from` | What to export and pass |
+| --- | --- |
+| `bookmarks` | Firefox, Chrome, Edge or Safari: "Export bookmarks to HTML" |
+| `pocket` | Pocket's export (`part_000000.csv`, or the older `ril_export.html`) |
+| `raindrop` | Raindrop.io: Settings → Backups → CSV |
+| `instapaper` | Instapaper: Settings → Export → CSV |
+| `keep` | Google Takeout with Keep; pass the `Takeout/Keep` folder |
+| `evernote` | Evernote: export a notebook as `.enex` |
+| `markdown`, `obsidian`, `apple-notes` | a folder of `.md`, `.txt` or `.html` notes (Obsidian vault, Apple Notes exported with an export tool) |
+| `telegram` | Telegram Desktop: export "Saved Messages" as JSON; pass the folder with `result.json` |
+
+```sh
+docker compose --env-file .env -f deploy/compose/compose.yaml run --rm \
+  -v "$PWD/old:/old:ro" bag-api bag import --from pocket /old/part_000000.csv --dry-run
+docker compose --env-file .env -f deploy/compose/compose.yaml run --rm \
+  -v "$PWD/old:/old:ro" bag-api bag import --from pocket /old/part_000000.csv
+```
+
+The result lists how many entries were read, created, already present, attachments,
+invalid (with the first 20 named, e.g. a `javascript:` bookmark) and too large. Imported
+links are fetched one after the other by the worker, which takes a while for thousands of
+bookmarks.
+
+## Integrity check
+
+`bag fsck` checks that every stored original, snapshot and thumbnail is still on disk and
+still matches its SHA-256 ("bit rot"), and reports stuck processing, items missing from the
+search index, unreferenced objects and leftovers of interrupted uploads. It only reports;
+it never deletes or repairs anything. The exit code is 0 for ok, 1 for warnings, 2 for
+critical damage (missing or corrupt objects: restore them from a backup) and 3 if the check
+could not run, so cron or monitoring can act on it:
+
+```sh
+docker compose --env-file .env -f deploy/compose/compose.yaml run --rm bag-api bag fsck
+# re-hash only a tenth of the objects (the window moves daily), machine-readable report
+docker compose --env-file .env -f deploy/compose/compose.yaml run --rm bag-api \
+  bag fsck --sample 0.1 --json
+```
+
+The worker runs the same check after its daily purge and gc with `BAG_FSCK_SAMPLE=0.1`, so
+every object is re-hashed at least every ten days; look for `fsck_completed` and
+`fsck_finding` in the worker log. See [ADR-0032](docs/decisions/0032-integrity-check.md).
+
 ## Deployment and backup
 
 Configuration is documented in [`.env.example`](.env.example). Replace development
@@ -598,15 +822,35 @@ docker compose --env-file .env -f deploy/compose/compose.yaml run --rm --no-deps
 docker compose --env-file .env -f deploy/compose/compose.yaml up -d bag-api bag-worker
 ```
 
-Restore into an empty replacement database with `pg_restore`, and extract the matching
-archive into an empty replacement storage volume, owned by UID 10001. Preserve paths
-and bytes; verify downloads before switching services. Neither component alone is a
+`scripts/backup.sh` does exactly this and adds what a restore needs to be checked
+(ADR-0033): it writes `<root>/bag-backup-<UTC timestamp>/` with `bag.dump`,
+`bag-storage.tar`, `counts.json` (rows per table, stored objects, schema revision) and
+`SHA256SUMS`, readable only by its owner, and restarts API and worker even if a step fails.
+`scripts/restore-drill.sh` proves that a backup restores: it checks the checksums, restores
+into a disposable Compose project with its own name, ports and volumes (your Bag is not
+touched), runs `bag migrate` and a full `bag fsck`, compares the row counts and downloads
+three random originals through the API, comparing their SHA-256, then removes everything.
+Run both from the repository root on the server, e.g. the backup nightly and the drill
+monthly from cron or a systemd timer:
+
+```sh
+sh scripts/backup.sh /srv/backups/bag
+sh scripts/restore-drill.sh "$(cat /srv/backups/bag/LATEST)"
+```
+
+The scripts never delete old backups and do not copy them off the machine; use your backup
+tool for retention, encryption and the off-site copy (for example `restic backup` of the
+backup root). CI runs backup and drill against the e2e stack (`scripts/e2e.sh --backup`).
+
+To restore by hand, restore into an empty replacement database with `pg_restore`, and
+extract the matching archive into an empty replacement storage volume, owned by UID 10001.
+Preserve paths and bytes; verify downloads before switching services. Neither component alone is a
 complete backup. `docker compose down` preserves data; `down -v` destroys volumes.
 For updates: back up, build, explicitly run `bag migrate`, then recreate API/worker
 with the quickstart commands. Tokens remain valid across restarts; use the server-side
 recovery command above if the plaintext credential was lost. Stopping the worker
 during a backup is safe: a job interrupted mid-run is retried after its lease expires,
-and queued jobs wait.
+and queued jobs wait (`scripts/e2e.sh --restart` tests this with SIGKILL).
 
 ## Planned stack
 

@@ -14,6 +14,7 @@ dependencies = [
   "argon2-cffi>=23.1,<26",
   "pypdf>=6.21.4,<7",
   "pillow>=12.0,<14",
+  "pypdfium2>=5.15.2,<6",
 ]
 
 [project.scripts]
@@ -39,12 +40,18 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["apps/api/src", "tests"]
+files = ["apps/api/src", "clients/cli/src", "tests"]
+mypy_path = ["clients/cli/src"]
 
 [[tool.mypy.overrides]]
 module = "filetype.*"
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+module = "pypdfium2.*"
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["clients/cli/src"]
 markers = ["integration: requires a disposable PostgreSQL 17 database"]

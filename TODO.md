@@ -26,6 +26,142 @@ Shelf is a view over persisted Bag items, not a second transport/store.
   [Deferred platform checks](#deferred-platform-checks) and do not block 3A/3B
   for now.
 
+## For the owner later — things only you can do
+
+A collected checklist of what agents cannot do (real devices, the production host, outside
+accounts, decisions). Each line points to the full entry below; tick it here and there.
+
+- [ ] **Push and merge** the branch `claude/keen-einstein-0ne4y9` (vision waves 1–4).
+- [ ] **Production host:** schedule backup and restore drill, run the first `bag fsck`
+      ([wave 1](#vision-wave-1--trust-built-2026-12-15)); after deploying, run
+      `bag reprocess` once so existing PDFs get page numbers (F-06) and existing images
+      and scans get OCR text (P-04).
+- [ ] **OCR on the server:** the API image now installs `tesseract-ocr` with the `deu` and
+      `eng` data (Dockerfile, ADR-0040); rebuild it, then check worker memory and time on
+      real scans and phone photos.
+- [ ] **Dependabot:** review the grouped update PRs ([wave 1](#vision-wave-1--trust-built-2026-12-15)).
+- [ ] **iPhone:** build the iOS Shortcut from the guide and share its iCloud link (C-08);
+      try chips, facets, saved searches, the timeline heatmap and the PDF page view in the
+      PWA ([wave 2](#vision-wave-2--reach-built-2026-12-15-except-c-02),
+      [wave 3](#vision-wave-3--find-everything-again-built-2026-12-15)).
+- [ ] **Browser extension:** sign an unlisted build on AMO with your API key and use it
+      daily (C-01).
+- [ ] **Wave 4 on the server** ([wave 4](#vision-wave-4--keep-what-matters-built-2026-12-15)):
+      keep `BAG_ARCHIVE_PAGES=same-site` (decided 2026-12-15), then run
+      `bag reprocess --kind url --scope all` once so existing links get an archive and a
+      link check; set up the mail folder, filter rule and `BAG_MAIL_*` (C-05); try
+      `bag import --from … --dry-run` with real exports from Pocket, Keep, bookmarks or
+      notes before the real import (C-09).
+- [ ] **Linux Shared Shelf (C-02, #39):** approved 2026-12-15; validate on the Niri/DMS
+      machine (Phase 4).
+- [ ] **Decide:** Background Sync for the outbox once Android is in scope (V-03); inline
+      PDF rendering on a page (F-06, ADR-0005); the CPU/RAM budget for a local model on
+      the server (A-01/A-03). Vision §15 is otherwise answered (Open Source, 2026-12-15).
+- [ ] **Real-device checks** still listed in Phases 3A–5 below (smoke test, fast actions,
+      mobile UX, Merkliste, links, link cards) and the deferred Android checks.
+
+## Vision wave 1 — trust (built 2026-12-15)
+
+The [vision](docs/concepts/vision-herzensprojekt.md) §13 order is tracked as GitHub issues
+#29–#53 (labels `vision`, `welle-1` … `welle-5`). Wave 1 is built and tested: S-06 supply
+chain, Q-01 export round trip at scale, V-01 `bag fsck` (ADR-0032), V-08 kill-and-restart
+e2e test, V-02 backup and restore drill (ADR-0033). Still open, on the real server:
+
+- [ ] **Schedule backup and drill on the production host:** `scripts/backup.sh` nightly and
+      `scripts/restore-drill.sh "$(cat <root>/LATEST)"` monthly (cron or systemd timer, run
+      from the repository checkout), plus an off-site copy of the backup root with the
+      backup tool of choice (restic/borg). Only the owner can do this (no SSH from agents).
+- [ ] **First full integrity check on the real Bag:** run `bag fsck` once with the default
+      `--sample 1`, then watch `fsck_completed`/`fsck_finding` in the worker log after the
+      nightly maintenance runs (`BAG_FSCK_SAMPLE=0.1`).
+- [ ] **Dependabot follow-up:** review the first grouped version-update PRs; major updates
+      are pending for `actions/checkout` (v7), `actions/setup-node` (v7),
+      `actions/upload-artifact` (v7) and `astral-sh/setup-uv` (v10). Watch for the npm
+      tree-update failure seen in PR #27.
+
+## Vision wave 2 — reach (built 2026-12-15, except C-02)
+
+Built and tested: S-02 token scopes (ADR-0034), C-08 iOS Shortcut guide, V-03 offline
+outbox (ADR-0035), C-03 `bagc` (ADR-0036), C-01 browser extension (ADR-0037). C-02, the
+Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
+
+
+- [ ] **iOS Shortcut on a real iPhone (C-08, #35):** build "In die Tasche" from
+      `clients/ios-shortcut/README.md`, run the four first tests, correct action names
+      that differ, then export a shareable iCloud link and import questions for server and
+      token, and link it from the guide. The Android quick-settings tile from C-08 needs a
+      TWA, which does not exist yet.
+- [ ] **Signed browser extension (C-01, ADR-0037):** Firefox keeps an unpacked extension
+      only until restart. Sign an unlisted build on AMO (needs the owner's AMO API key,
+      outside this repository), optionally publish to the Chrome Web Store, and try the
+      extension daily on the owner's browsers, including the image permission prompt.
+- [ ] **Outbox without an open tab (V-03, ADR-0035):** waiting form captures are sent
+      only while the app is open. Background Sync would close the gap in Chromium; Safari
+      has no equivalent. Decide once the PWA is used on Android.
+
+## Vision wave 3 — find everything again (built 2026-12-15)
+
+- [x] **Search language, facets, saved searches** (F-01/F-08/F-02, #42,
+      [ADR-0038](docs/decisions/0038-search-language.md), migration `0012_saved_searches`):
+      `art:`, `tag:`, `sammlung:`, `site:`, `jahr:`/`vor:`/`nach:` in the browser's time
+      zone, `ist:gemerkt`, `hat:notiz|tag|sammlung|link`, `-` to exclude; chips in the web
+      UI, facets by kind, year, tag and site, saved searches in the export.
+- [x] **PDF hits name their page** (F-06, #41, [ADR-0039](docs/decisions/0039-pdf-pages.md)):
+      page offsets from `pdf_text`, `page` and a page snippet in search results, page text
+      view in the web UI.
+- [x] **Timeline and "Heute vor einem Jahr"** (F-03, #43): day counts per year and per
+      year overall, heatmap with month list in the web UI, days and months open as
+      `am:` searches, earlier years' items of today's date.
+- [x] **OCR for images and scanned PDF pages** (P-04, #40,
+      [ADR-0040](docs/decisions/0040-ocr.md)): Tesseract `deu+eng` in a limited child
+      process, processor `ocr` for images, scanned pages in `pdf_text` (30 pages, 180 s per
+      run), `recognised` on the item detail and a hint in the web UI.
+- [ ] **OCR, still open:** run `bag reprocess` on the real Bag; try receipts and letters
+      photographed with the iPhone; decide whether PDFs with more than 30 scanned pages
+      need higher limits; handwriting is out of scope.
+- [ ] **Timeline, still open:** try the heatmap on a phone (cells are 18 px on touch screens;
+      the month list is the larger target).
+- [ ] **PDF pages, still open:** existing PDFs need `bag reprocess` for page numbers;
+      rendering the PDF itself on that page would need inline PDFs (ADR-0005).
+- [ ] **Search language, still open:** try the chips, facets and saved searches on a
+      phone; decide whether facet counts need SQL aggregation beyond 5,000 hits.
+- [ ] **Known search misses** from the golden queries (F-09, `tests/search_quality`):
+      compound parts inside body text ("Hotelbuchung" for `hotel`), `tuev` for "TÜV",
+      typo tolerance. Each fix shows up as a better baseline.
+
+## Vision wave 4 — keep what matters (built 2026-12-15)
+
+- [x] **Link watcher** (P-02, #46, [ADR-0041](docs/decisions/0041-link-watcher.md)):
+      due links are fetched again in the daily maintenance (30 days, 40 per run, one per
+      host), marked gone, unreachable or changed in `metadata.link_check`, badges in the
+      feed, a notice with "Archivierte Fassung anzeigen", `ist:offline` / `ist:verändert`,
+      `bag check-links`.
+- [x] **Standalone page archives** (P-01, #45, [ADR-0043](docs/decisions/0043-page-archives.md)):
+      `archive` blob beside the snapshot with images, styles and fonts inlined through the
+      SSRF-guarded fetcher, active content removed, CSP inside; "Archiv ansehen" in the
+      sandboxed preview; scope `same-site` by default.
+- [ ] **Page archives, still open:** decide `BAG_ARCHIVE_PAGES` (`same-site` vs `all`);
+      run `bag reprocess --kind url --scope all` on the real Bag and watch storage; a
+      screenshot or PDF of the page would need a browser engine (later, if ever); pages
+      built by JavaScript need the extension to send the rendered DOM.
+- [x] **Imports from other apps** (C-09, #47, [ADR-0042](docs/decisions/0042-legacy-imports.md)):
+      `bag import --from` bookmarks, Pocket, Raindrop, Instapaper, Keep, Evernote,
+      Markdown/Obsidian/Apple Notes folders and Telegram; original dates, tags, folders,
+      linked attachments, idempotent reruns, `--dry-run`.
+- [ ] **Imports, still open:** try them with your real exports (formats change; send a
+      sample of anything that is refused); decide whether a web upload for imports is
+      wanted.
+- [x] **Mail to the Bag** (C-05, #48, [ADR-0044](docs/decisions/0044-mail-to-the-bag.md)):
+      IMAP folder over TLS read by the worker every 5 minutes (`bag mail-fetch` by hand),
+      sender allowlist, `.eml` original, attachments as linked items, `mail_text`
+      processor, sandboxed HTML view, `art:mail`.
+- [ ] **Mail, still open:** create the mailbox or folder and its forwarding or filter
+      rule, set `BAG_MAIL_*` with an app password, run `bag mail-fetch` once and forward
+      a real invoice and booking; tested here only against a fake IMAP server.
+- [ ] **Link watcher, still open:** watch the first runs on the real Bag (log event
+      `links_checked`); tune the batch and the change threshold if dynamic pages show as
+      changed too often.
+
 ## Phase 3A — Capture reliability and usable retrieval (first)
 
 - [ ] **Android POST Share Target** (deferred, see
@@ -175,6 +311,8 @@ mandatory cloud providers or unwanted overwrite of user input.
 
 ## Phase 4 — Linux Shared Shelf: validate, then build minimal slice
 
+Approved by the owner on 2026-12-15 (vision C-02, #39).
+
 - [ ] On Niri+DMS 2.0 validate popout, native drop/paste payloads,
       recent API items and supported OS open/copy/download. If DMS is
       unsuitable, record the result and use GTK4/libadwaita fallback.
@@ -227,8 +365,10 @@ phone or another platform is at hand. Nothing here is verified yet.
       bidirectional writes come later.
 - [ ] **Text edits ADR:** determine if text remains immutable with
       notes or becomes explicitly versioned.
-- [ ] **AI/semantic retrieval (historical Phase 6):** only after
-      Phases 0–5 have stabilized and with separate approval.
+- [ ] **AI/semantic retrieval (historical Phase 6):** approved by the owner on 2026-12-15
+      as vision wave 5 (A-01 local semantic search, A-03 answers with sources, with a
+      local model on the server); build after O-04, O-01 and A-04, and size it to the
+      server's CPU/RAM budget.
 
 ## Excluded from the capture-first MVP
 

@@ -8,6 +8,8 @@ import psycopg
 
 from bag.config import Settings
 from bag.db import Row, connection
+from bag.fsck import check as fsck_check
+from bag.linkcheck import check_links
 from bag.storage import FileSystemStorage, StoredObject
 
 logger = logging.getLogger("bag.maintenance")
@@ -138,7 +140,7 @@ def collect_garbage(
 
 
 class MaintenanceLoop:
-    """Runs purge and garbage collection inside the worker on a fixed interval."""
+    """Runs purge, garbage collection and a sampled fsck inside the worker."""
 
     def __init__(self, settings: Settings, storage: FileSystemStorage) -> None:
         self.settings = settings
@@ -152,6 +154,28 @@ class MaintenanceLoop:
             "maintenance_completed",
             extra={"purged": result["purged"], "removed": result["removed"]},
         )
+        # The link watcher (P-02) is network I/O and may fail; it never stops maintenance.
+        try:
+            checked = check_links(self.settings)
+        except Exception:  # noqa: BLE001
+            logger.error("link_check_failed")
+        else:
+            result["links_checked"] = checked["checked"]
+        if self.settings.fsck_sample > 0:
+            # Status and per-check counts are logged, never content; a failed check
+            # never stops maintenance.
+            try:
+                report = fsck_check(self.settings, self.storage, sample=self.settings.fsck_sample)
+            except Exception:  # noqa: BLE001
+                logger.error("fsck_failed")
+            else:
+                result["fsck_exit_code"] = report.exit_code
+                log = logger.info if report.status == "ok" else logger.warning
+                log("fsck_completed", extra={"status": report.status})
+                for finding in report.findings:
+                    logger.warning(
+                        "fsck_finding", extra={"check": finding.check, "count": finding.count}
+                    )
         return result
 
     def run_forever(self, stop: threading.Event) -> None:

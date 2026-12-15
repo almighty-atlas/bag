@@ -9,7 +9,16 @@ from bag.db import connection
 from bag.excerpt import SOURCE_CHARS, make_excerpt
 from bag.organize import COLLECTIONS_SQL, TAGS_SQL
 from bag.preview import THUMBNAIL_AVAILABLE_SQL
-from bag.schemas import ItemPage, ItemSummary, SearchPage, SearchResult
+from bag.query import SITE_SQL, ParsedQuery, filter_sql, parse, zone
+from bag.schemas import (
+    Facet,
+    ItemPage,
+    ItemSummary,
+    QueryFilter,
+    SearchFacets,
+    SearchPage,
+    SearchResult,
+)
 
 SUMMARY_COLUMNS = (
     "id, kind, source, title, user_note, mime_type, original_filename, source_url, language, "
@@ -20,6 +29,10 @@ SUMMARY_COLUMNS = (
     "CASE WHEN kind = 'url' THEN left(metadata #>> '{url_fetch,page,description}', 300) "
     "END AS link_description, "
     "CASE WHEN kind = 'url' THEN metadata #>> '{url_fetch,page,site_name}' END AS link_site, "
+    # The link watcher's verdict when it is worth a badge (P-02, ADR-0041).
+    "CASE WHEN kind = 'url' AND metadata #>> '{link_check,status}' IN "
+    "('gone', 'unreachable', 'changed') THEN metadata #>> '{link_check,status}' END "
+    "AS link_status, "
     # Only a bounded prefix of text originals leaves the database; see bag.excerpt.
     f"CASE WHEN kind = 'text' THEN substr(content, 1, {SOURCE_CHARS}) END AS excerpt_source"
 )
@@ -415,15 +428,8 @@ def _whole_word_sql(clauses: list[str]) -> str:
     )
 
 
-def _partial_sql(
-    clauses: list[str], whole: list[str], words: list[str] | None, likes: list[str]
-) -> str:
-    # A prefix hit is a row whose head vector has every word as a prefix, which needs nothing but
-    # the small head index and vector, or, if several words may split between the fields and the
-    # extracted text or the query has operators, a row with any word as a head prefix whose large
-    # vector satisfies the whole query. Whole-word hits are excluded through their own, short
-    # list instead of testing every candidate's large vector again; the list is short because this
-    # statement only runs when the whole-word hits did not fill the page.
+def _partial_condition(words: list[str] | None, likes: list[str]) -> tuple[str, str]:
+    """The prefix condition, and the whole partial-match condition (prefix or substring)."""
     if words is not None and len(words) == 1:
         prefix = "item.search_head @@ q.head_q"
     else:
@@ -439,9 +445,20 @@ def _partial_sql(
             )
             + ")"
         )
-    where = " AND ".join(
-        [*clauses, f"({' OR '.join(arms)})", "item.id NOT IN (SELECT id FROM whole_hit)"]
-    )
+    return prefix, f"({' OR '.join(arms)})"
+
+
+def _partial_sql(
+    clauses: list[str], whole: list[str], words: list[str] | None, likes: list[str]
+) -> str:
+    # A prefix hit is a row whose head vector has every word as a prefix, which needs nothing but
+    # the small head index and vector, or, if several words may split between the fields and the
+    # extracted text or the query has operators, a row with any word as a head prefix whose large
+    # vector satisfies the whole query. Whole-word hits are excluded through their own, short
+    # list instead of testing every candidate's large vector again; the list is short because this
+    # statement only runs when the whole-word hits did not fill the page.
+    prefix, partial = _partial_condition(words, likes)
+    where = " AND ".join([*clauses, partial, "item.id NOT IN (SELECT id FROM whole_hit)"])
     # Prefix hits by the same field tiers as whole-word hits, then substring-only hits, each in
     # the order of the head rank; the score stays below 1.
     prefix_score = (
@@ -468,6 +485,19 @@ def _partial_sql(
     )
 
 
+def _filtered_sql(clauses: list[str]) -> str:
+    # A query of filters only lists its items newest first, like the feed.
+    return (
+        f"SELECT {SUMMARY_COLUMNS}, 0::float AS rank, '' AS snippet, "
+        f"ARRAY[]::text[] AS matched_fields FROM item WHERE {' AND '.join(clauses)} "
+        "ORDER BY id DESC LIMIT %(limit)s OFFSET %(offset)s"
+    )
+
+
+def has_words(text: str) -> bool:
+    return any(c.isalnum() for c in text)
+
+
 def search_items(
     settings: Settings,
     owner_id: UUID,
@@ -475,6 +505,7 @@ def search_items(
     q: str,
     limit: int,
     offset: int,
+    tz: str | None = None,
     kind: str | None = None,
     status: str | None = None,
     captured_from: datetime | None = None,
@@ -495,20 +526,23 @@ def search_items(
         collection=collection,
         pinned=pinned,
     )
-    words = _plain_words(q)
+    parsed = parse(q, tz)
+    clauses += filter_sql(parsed.filters, params)
+    text = parsed.text if parsed.filters else q
+    echo = _echo(parsed)
+    if parsed.filters and not has_words(text):
+        params.update({"limit": limit + 1, "offset": offset})
+        with connection(settings) as conn:
+            rows = conn.execute(_filtered_sql(clauses), params).fetchall()
+        return SearchPage(
+            results=[SearchResult.model_validate(summary_row(row)) for row in rows[:limit]],
+            next_offset=offset + limit if len(rows) > limit else None,
+            **echo,
+        )
+    words = _plain_words(text)
     likes = substring_patterns(words)
-    params.update(
-        {
-            "q": q,
-            "q_split": _JOINERS.sub(" ", q),
-            "limit": limit + 1,
-            "offset": offset,
-            "options": HEADLINE_OPTIONS,
-            "rank_cap": RANK_CAP,
-            "likes": likes,
-            **{f"like_{i}": pattern for i, pattern in enumerate(likes)},
-        }
-    )
+    params.update(_text_params(text, likes))
+    params.update({"limit": limit + 1, "offset": offset})
     whole = [*clauses, "item.search_vector @@ q.full_q"]
     with connection(settings) as conn:
         rows = conn.execute(_whole_word_sql(whole), params).fetchall()
@@ -526,7 +560,8 @@ def search_items(
                 skip = offset - (counted["n"] if counted else 0)
             params.update({"limit": needed, "offset": skip})
             rows += conn.execute(_partial_sql(clauses, whole, words, likes), params).fetchall()
-    needles = _needles(q)
+        _with_pages(conn, rows[:limit], params)
+    needles = _needles(text)
     results = [
         SearchResult.model_validate(_with_name_snippet(summary_row(row), needles))
         for row in rows[:limit]
@@ -534,4 +569,172 @@ def search_items(
     return SearchPage(
         results=results,
         next_offset=offset + limit if len(rows) > limit else None,
+        **echo,
+    )
+
+
+# The first page of a PDF hit whose own text holds a query word, with a snippet from that page
+# (ADR-0039). Pages are cut from the extracted text at the offsets pdf_text recorded; only the
+# few hits of one result page that matched in the text are looked at.
+PAGE_SQL = (
+    f"WITH {QUERIES_CTE} SELECT item.id, page.n AS page, ts_headline("
+    "CASE item.language WHEN 'de' THEN 'german'::regconfig "
+    "WHEN 'en' THEN 'english'::regconfig ELSE 'simple'::regconfig END, "
+    "page.body, q.full_q, %(options)s) AS snippet "
+    "FROM item CROSS JOIN q CROSS JOIN LATERAL (SELECT p.n, p.body FROM ("
+    "SELECT s.n, substr(item.extracted_text, s.start + 1, coalesce(lead(s.start) "
+    "OVER (ORDER BY s.n), length(item.extracted_text) + 1) - s.start - 1) AS body "
+    "FROM (SELECT e.value::int AS start, e.n FROM jsonb_array_elements_text("
+    "CASE WHEN jsonb_typeof(item.metadata #> '{pdf_text,page_starts}') = 'array' "
+    "THEN item.metadata #> '{pdf_text,page_starts}' ELSE '[]'::jsonb END"
+    ") WITH ORDINALITY AS e(value, n) WHERE e.value ~ '^[0-9]{1,9}$') s) p "
+    f"WHERE bag_body_vector(p.body, {_CONFIG}) @@ q.d_q ORDER BY p.n LIMIT 1) page "
+    "WHERE item.owner_id = %(owner_id)s AND item.id = ANY(%(page_ids)s)"
+)
+
+
+def _with_pages(conn: Any, rows: list[dict[str, Any]], params: dict[str, Any]) -> None:
+    """Adds `page` and a page snippet to PDF hits that matched in their text."""
+    ids = [
+        row["id"]
+        for row in rows
+        if row.get("mime_type") == "application/pdf" and "content" in row["matched_fields"]
+    ]
+    if not ids:
+        return
+    found = {
+        hit["id"]: hit for hit in conn.execute(PAGE_SQL, {**params, "page_ids": ids}).fetchall()
+    }
+    for row in rows:
+        hit = found.get(row["id"])
+        if hit is not None:
+            row["page"] = hit["page"]
+            if "«" in (hit["snippet"] or ""):
+                row["snippet"] = hit["snippet"]
+
+
+def _text_params(text: str, likes: list[str]) -> dict[str, Any]:
+    return {
+        "q": text,
+        "q_split": _JOINERS.sub(" ", text),
+        "options": HEADLINE_OPTIONS,
+        "rank_cap": RANK_CAP,
+        "likes": likes,
+        **{f"like_{i}": pattern for i, pattern in enumerate(likes)},
+    }
+
+
+def _echo(parsed: ParsedQuery) -> dict[str, Any]:
+    return {
+        "text": parsed.text,
+        "filters": [
+            QueryFilter(name=f.name, value=f.value, negated=f.negated, token=f.token)
+            for f in parsed.filters
+        ],
+    }
+
+
+# Facets count the newest FACET_CAP hits; beyond that the counts say "at least".
+FACET_CAP = 5000
+FACET_TOP = 10
+# Kinds as the query language spells them; PDFs are counted apart, by MIME type.
+KIND_WORDS = {
+    "text": "text",
+    "url": "link",
+    "image": "bild",
+    "document": "dokument",
+    "file": "datei",
+    "pdf": "pdf",
+}
+
+
+def _token(key: str, value: str) -> str:
+    if not value or (any(c.isspace() for c in value) and '"' in value):
+        return ""
+    return f'{key}:"{value}"' if any(c.isspace() for c in value) else f"{key}:{value}"
+
+
+def _counted(counts: dict[str, int], key: str, top: int | None = None) -> list[Facet]:
+    ranked = sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))[:top]
+    return [Facet(value=value, count=count, token=_token(key, value)) for value, count in ranked]
+
+
+def search_facets(
+    settings: Settings,
+    owner_id: UUID,
+    *,
+    q: str,
+    tz: str | None = None,
+    kind: str | None = None,
+    status: str | None = None,
+    captured_from: datetime | None = None,
+    captured_to: datetime | None = None,
+    trashed: bool = False,
+    tag: str | None = None,
+    collection: str | None = None,
+    pinned: bool | None = None,
+) -> SearchFacets:
+    """How the hits of a search (whole-word and partial) divide by kind, year, tag and site."""
+    clauses, params = _filters(
+        owner_id,
+        kind=kind,
+        status=status,
+        captured_from=captured_from,
+        captured_to=captured_to,
+        trashed=trashed,
+        tag=tag,
+        collection=collection,
+        pinned=pinned,
+    )
+    parsed = parse(q, tz)
+    clauses += filter_sql(parsed.filters, params)
+    text = parsed.text if parsed.filters else q
+    queries = ""
+    if has_words(text):
+        words = _plain_words(text)
+        likes = substring_patterns(words)
+        params.update(_text_params(text, likes))
+        _, partial = _partial_condition(words, likes)
+        clauses.append(f"(item.search_vector @@ q.full_q OR {partial})")
+        queries = f"WITH {PARTIAL_QUERIES_CTE} "
+    elif not parsed.filters:
+        return SearchFacets(total=0, capped=False, kind=[], year=[], tag=[], site=[])
+    params["cap"] = FACET_CAP + 1
+    source = "item CROSS JOIN q" if queries else "item"
+    with connection(settings) as conn:
+        rows = conn.execute(
+            f"{queries}SELECT item.id, item.kind, item.mime_type, item.captured_at, "
+            f"{SITE_SQL} AS site FROM {source} WHERE {' AND '.join(clauses)} "
+            "ORDER BY item.id DESC LIMIT %(cap)s",
+            params,
+        ).fetchall()
+        capped = len(rows) > FACET_CAP
+        rows = rows[:FACET_CAP]
+        tags = conn.execute(
+            "SELECT n.name, count(*) AS n FROM item_tag l JOIN tag n ON (n.owner_id = l.owner_id "
+            "AND n.id = l.tag_id) WHERE l.owner_id = %(owner_id)s AND l.item_id = ANY(%(ids)s) "
+            "GROUP BY n.name ORDER BY n DESC, n.name LIMIT %(top)s",
+            {"owner_id": owner_id, "ids": [row["id"] for row in rows], "top": FACET_TOP},
+        ).fetchall()
+    local = zone(tz)
+    kinds: dict[str, int] = {}
+    years: dict[str, int] = {}
+    sites: dict[str, int] = {}
+    for row in rows:
+        word = KIND_WORDS.get(row["kind"])
+        if word:
+            kinds[word] = kinds.get(word, 0) + 1
+        if row["mime_type"] == "application/pdf":
+            kinds["pdf"] = kinds.get("pdf", 0) + 1
+        year = str(row["captured_at"].astimezone(local).year)
+        years[year] = years.get(year, 0) + 1
+        if row["site"]:
+            sites[row["site"]] = sites.get(row["site"], 0) + 1
+    return SearchFacets(
+        total=len(rows),
+        capped=capped,
+        kind=_counted(kinds, "art"),
+        year=sorted(_counted(years, "jahr"), key=lambda f: f.value, reverse=True),
+        tag=[Facet(value=t["name"], count=t["n"], token=_token("tag", t["name"])) for t in tags],
+        site=_counted(sites, "site", FACET_TOP),
     )

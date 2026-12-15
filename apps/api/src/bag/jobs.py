@@ -17,7 +17,7 @@ logger = logging.getLogger("bag.jobs")
 
 ENRICHMENT_COLUMNS = frozenset({"mime_type", "kind", "extracted_text", "language"})
 DEFAULT_COLUMNS = frozenset({"title"})
-DERIVED_ROLES = frozenset({"snapshot", "thumbnail"})
+DERIVED_ROLES = frozenset({"snapshot", "thumbnail", "archive"})
 MAX_ERROR_LENGTH = 500
 MAX_RETRY_SECONDS = 3600.0
 

@@ -63,6 +63,8 @@ describe("snapshot preview", () => {
     const doc = sandboxedDocument("<html><head><script src=x></script></head><body>hi</body></html>");
     expect(doc.indexOf("Content-Security-Policy")).toBeLessThan(doc.indexOf("<script"));
     expect(doc).toContain("default-src 'none'");
+    // Archives (ADR-0043) carry their fonts and images as data: URIs, nothing else loads.
+    expect(doc).toContain("img-src data:; font-src data:");
     expect(sandboxedDocument("no head").startsWith("<meta http-equiv")).toBe(true);
   });
 });

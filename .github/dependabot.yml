@@ -1,0 +1,38 @@
+# Version updates (S-06): one grouped pull request per ecosystem and week for minor and
+# patch updates; major updates arrive one by one. Security updates stay enabled separately.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /apps/web
+    schedule:
+      interval: weekly
+    groups:
+      web:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        update-types: [minor, patch]
+  # Base images in the Dockerfiles and the PostgreSQL image in Compose are pinned by digest;
+  # Dependabot refreshes the digest together with the tag.
+  - package-ecosystem: docker
+    directory: /deploy/compose
+    schedule:
+      interval: weekly
+    groups:
+      images:
+        update-types: [minor, patch]
+  - package-ecosystem: docker-compose
+    directory: /deploy/compose
+    schedule:
+      interval: weekly

@@ -6,7 +6,6 @@ from pathlib import Path
 
 import psycopg
 import pytest
-from alembic import command
 from bag.cli import migration_config
 from bag.config import Settings
 from bag.db import connection
@@ -17,6 +16,7 @@ from bag.maintenance import purge_items
 from bag.sessions import set_password
 from bag.storage import FileSystemStorage
 from fastapi.testclient import TestClient
+from helpers import downgrade, upgrade
 from test_search_fields import add_user, text
 
 pytestmark = pytest.mark.integration
@@ -233,7 +233,7 @@ def test_migration_0010_normalizes_existing_links_and_round_trips(
 ) -> None:
     config = migration_config()
     a, b, c = sorted(text(client, headers, f"Alt {n}") for n in "abc")
-    command.downgrade(config, "0009_fold_text")
+    downgrade(settings, config, "0009_fold_text")
     try:
         insert = (
             "INSERT INTO relation (id, owner_id, source_item_id, target_item_id, relation_type, "
@@ -247,7 +247,7 @@ def test_migration_0010_normalizes_existing_links_and_round_trips(
             conn.execute(insert, (uuid7(), c, c, "related_to", 5, a))  # self-link
             conn.execute(insert, (uuid7(), c, b, "duplicate_of", 5, a))  # keeps direction
     finally:
-        command.upgrade(config, "head")
+        upgrade(settings, config)
     assert sorted(relation_rows(settings)) == sorted(
         [(a, b, "related_to"), (a, c, "related_to"), (c, b, "duplicate_of")]
     )
@@ -260,10 +260,10 @@ def test_migration_0010_normalizes_existing_links_and_round_trips(
     assert kept == {"old": True}
     assert links(client, headers, a) == [c, b]
 
-    command.downgrade(config, "0009_fold_text")
+    downgrade(settings, config, "0009_fold_text")
     try:
         # The downgrade keeps the links and only drops the constraints.
         assert len(relation_rows(settings)) == 3
     finally:
-        command.upgrade(config, "head")
+        upgrade(settings, config)
     assert links(client, headers, b) == [a]

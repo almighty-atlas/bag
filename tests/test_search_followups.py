@@ -3,7 +3,6 @@
 from typing import Any
 
 import pytest
-from alembic import command
 from bag import search as search_module
 from bag.cli import migration_config
 from bag.config import Settings
@@ -12,7 +11,7 @@ from bag.search import highlight
 from bag.storage import FileSystemStorage
 from bag.worker import Worker
 from fastapi.testclient import TestClient
-from helpers import drain
+from helpers import downgrade, drain, upgrade
 from test_search_fields import fields, found, patch, search, text, upload
 from test_search_partial import head_is_current
 
@@ -215,7 +214,7 @@ def test_migration_0007_round_trip(
     patch(client, headers, item, tags=["Bücherregal"], title="Crème", user_note="Notiz")
     link = url(client, headers, "https://budget.example.org/x-y")
     named = upload(client, headers, "IMG_3109.webp")
-    command.downgrade(config, "0006_search_partial")
+    downgrade(settings, config, "0006_search_partial")
     try:
         with connection(settings) as conn:
             columns = conn.execute(
@@ -244,7 +243,7 @@ def test_migration_0007_round_trip(
             ).fetchone()
         assert stale == {"n": 0}
     finally:
-        command.upgrade(config, "head")
+        upgrade(settings, config)
     assert index_is_current(settings)
     assert found(client, headers, "regal") == [item]
     assert found(client, headers, "creme") == [item]

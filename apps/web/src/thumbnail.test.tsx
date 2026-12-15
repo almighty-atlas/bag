@@ -222,7 +222,7 @@ describe("feed cards", () => {
           };
     });
     const root = await mount(<Feed route={{ ...FEED, query: "Küche" }} share={null} />);
-    expect(calls).toContain("GET /api/v1/search?limit=20&q=K%C3%BCche");
+    expect(calls.some((call) => call.startsWith("GET /api/v1/search?limit=20&q=K%C3%BCche"))).toBe(true);
     expect(imgs(root).map((picture) => picture.getAttribute("src"))).toEqual([`/api/v1/items/${A}/thumbnail`]);
     expect(cards(root)[0]?.textContent).toContain("Gefunden in");
     expect(cards(root)[0]?.textContent).toContain("«Küche» vorher");
@@ -232,7 +232,7 @@ describe("feed cards", () => {
       more.click();
     });
     await settle();
-    expect(calls).toContain("GET /api/v1/search?limit=20&offset=2&q=K%C3%BCche");
+    expect(calls.some((call) => call.startsWith("GET /api/v1/search?limit=20&offset=2&q=K%C3%BCche"))).toBe(true);
     expect(cards(root)).toHaveLength(3);
     // The first page's picture is kept, the new image card shows its fallback instead of a request.
     expect(imgs(root)).toHaveLength(1);

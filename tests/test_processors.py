@@ -22,7 +22,7 @@ from bag.processors import (
 )
 from bag.storage import FileSystemStorage, StoredBlob
 from bag.worker import Worker
-from helpers import BROKEN_PDF, PDF, PDF_TEXT
+from helpers import BROKEN_PDF, PDF, PDF_TEXT, build_pdf
 from pydantic import SecretStr
 
 
@@ -138,7 +138,12 @@ def test_pdf_text_extracts_and_fails_cleanly(tmp_path: Path) -> None:
     storage = FileSystemStorage(tmp_path)
     good = pdf_text(file_item(stored(storage, PDF), "document"), storage)
     assert good.status == "succeeded" and good.updates == {"extracted_text": PDF_TEXT}
-    assert good.metadata == {"pages": 1, "truncated": False, "extracted_bytes": len(PDF_TEXT)}
+    assert good.metadata == {
+        "pages": 1,
+        "truncated": False,
+        "extracted_bytes": len(PDF_TEXT),
+        "page_starts": [0],
+    }
     with pytest.raises(ProcessorError) as error:
         pdf_text(file_item(stored(storage, BROKEN_PDF), "document"), storage)
     assert not error.value.retryable
@@ -192,3 +197,31 @@ def test_worker_loop_survives_database_outage_and_stops() -> None:
     assert not thread.is_alive()
     assert str(os.getpid()) in worker.worker_id
     assert worker.worker_id != Worker(settings, FileSystemStorage(Path("unused"))).worker_id
+
+
+def test_pdf_text_records_where_each_page_starts(tmp_path: Path) -> None:
+    storage = FileSystemStorage(tmp_path)
+    data = build_pdf("Erste Seite", "", "Dritte Seite mit Steuer")
+    outcome = pdf_text(file_item(stored(storage, data), "document"), storage)
+    text = outcome.updates["extracted_text"]
+    assert text is not None
+    starts = outcome.metadata["page_starts"]
+    assert outcome.metadata["pages"] == 3 and starts == [0, 12, 13]
+    pages = [text[a:b].rstrip("\n") for a, b in zip(starts, [*starts[1:], len(text)], strict=True)]
+    assert pages == ["Erste Seite", "", "Dritte Seite mit Steuer"]
+
+
+def test_pdf_text_truncates_at_the_byte_limit_and_marks_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import bag.processors
+
+    monkeypatch.setattr(bag.processors, "MAX_EXTRACTED_BYTES", 20)
+    storage = FileSystemStorage(tmp_path)
+    data = build_pdf("Erste Seite", "Zweite Seite ist lang", "Dritte")
+    outcome = pdf_text(file_item(stored(storage, data), "document"), storage)
+    text = outcome.updates["extracted_text"]
+    assert text is not None and len(text.encode("utf-8")) <= 20
+    assert outcome.metadata["truncated"] is True
+    assert outcome.metadata["page_starts"] == [0, 12]
+    assert text.startswith("Erste Seite\nZweite")
