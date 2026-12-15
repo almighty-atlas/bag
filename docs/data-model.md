@@ -96,9 +96,17 @@ Processors may write only `mime_type`, `kind`, `extracted_text` and `language`,
 default `title` where it is NULL, add non-original blob rows (one per role,
 replaced on rerun), and merge a per-processor object into `item.metadata`
 (`text_extract.truncated` and `extracted_bytes`; `language.detected`;
-`url_fetch.final_url`, `status`, `redirects`, `size_bytes`, `fetched_at` or
+`url_fetch.final_url`, `status`, `redirects`, `size_bytes`, `fetched_at`, `page` or
 `skipped` with the reason). They never modify
-`content`, `title`, `user_note`, blobs or relations. `extracted_text` is bounded to
+`content`, `user_note`, blobs or relations, nor a `title` the user set or cleared.
+`url_fetch.page` (ADR-0031) holds the saved page's own hints as bounded plain text:
+`title`, `description`, `site_name`, `page_type`, `canonical_url`, `author`,
+`published` and `origins` (field to hint, e.g. `og:title`). `metadata.fields.<column>`
+records who set a field: `{"source": "user", "at", "cleared"}` from a `PATCH`, or
+`{"source": "url_fetch", "origin", "at"}` when a processor default filled it. A default
+is applied only to an empty column without a `user` source, so a cleared or changed
+title is never filled again. Summaries expose `link_description` (300 characters) and
+`link_site` of `url` items; item detail exposes `link` and `field_sources`. `extracted_text` is bounded to
 1 MiB; when its search vector would exceed PostgreSQL's tsvector limit,
 the run fails permanently and `extracted_text` stays NULL. `language` holds ISO
 639-1 `de` or `en` and selects the stemming configuration of `search_vector`; the

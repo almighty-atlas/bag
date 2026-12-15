@@ -156,15 +156,18 @@ independently of AI, semantic types, galleries or dragging gestures.
 
 ## Phase 3D — Useful local link cards and provenance
 
-- [ ] Parse permitted Open Graph, canonical and JSON-LD hints without
-      disabling existing SSRF, size, redirect or timeout restrictions.
-      Missing/malformed metadata never prevents a saved URL from existing.
-- [ ] Track per-field source/time/confidence and explicit user overrides,
-      including deliberately cleared values. Reprocessing never silently
-      restores a rejected or manually blanked title.
-- [ ] Present useful link metadata with safe fallbacks and the structured
-      search match reason. No external book provider, price scraping or
-      derived entity migration is required for this phase.
+- [x] **Page hints** ([ADR-0031](docs/decisions/0031-link-metadata-and-field-provenance.md)):
+      Open Graph, Twitter, canonical, meta and JSON-LD from the already fetched page, bounded
+      plain text, no image URLs, no extra request; broken hints only mean fewer fields.
+- [x] **Field provenance and user overrides:** `metadata.fields` records user (set or
+      cleared) or `url_fetch` with its hint; defaults never fill a field the user owns, so
+      reprocessing keeps a cleared or changed title. Confidence stays empty for parsed hints.
+- [x] **Link cards:** description and site in the feed, "Seite" card and title source in the
+      item view, "Seitentext" as the match reason for page text.
+- [ ] **Link cards, still open:** check real pages from the CachyOS desktop and iPhone (only
+      a local test server and unit fixtures were used); reprocess existing links on the real
+      Bag; decide whether the description should be searchable (needs a search-vector
+      migration) and whether a "use the page title again" action is wanted.
 
 **3D done when:** common saved links have helpful previews without
 mandatory cloud providers or unwanted overwrite of user input.

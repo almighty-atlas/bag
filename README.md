@@ -251,7 +251,16 @@ curl --fail-with-body -sS -X DELETE "http://localhost:8000/api/v1/items/$ITEM_ID
   -H "Authorization: Bearer $BAG_TOKEN"
 ```
 
-Trashed items keep their links hidden until they are restored. In the web UI the item view
+Trashed items keep their links hidden until they are restored.
+
+## Link cards
+
+Saved links get a card from the page's own Open Graph, JSON-LD, canonical and meta hints
+(ADR-0031): the feed shows the page description and site, the item view a "Seite" card,
+and under the title where it came from. Nothing else is fetched for it, and images are not
+loaded. A title you change or clear is yours: reprocessing never fills it again. Links saved
+before this version get their card after `POST /api/v1/items/{id}/reprocess` (or
+"Erneut verarbeiten" in the item view). In the web UI the item view
 has a "Verknüpft" section: "Verknüpfen…" searches and links several items at once, and
 "Lösen" removes a link with undo.
 

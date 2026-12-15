@@ -16,6 +16,10 @@ SUMMARY_COLUMNS = (
     "processing_status, pinned_at, created_at, captured_at, updated_at, deleted_at, "
     f"{TAGS_SQL}, "
     f"{COLLECTIONS_SQL}, {THUMBNAIL_AVAILABLE_SQL}, "
+    # A saved link's page hints (ADR-0031), bounded for the feed card.
+    "CASE WHEN kind = 'url' THEN left(metadata #>> '{url_fetch,page,description}', 300) "
+    "END AS link_description, "
+    "CASE WHEN kind = 'url' THEN metadata #>> '{url_fetch,page,site_name}' END AS link_site, "
     # Only a bounded prefix of text originals leaves the database; see bag.excerpt.
     f"CASE WHEN kind = 'text' THEN substr(content, 1, {SOURCE_CHARS}) END AS excerpt_source"
 )

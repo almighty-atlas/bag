@@ -1,12 +1,13 @@
 import hashlib
 import logging
 import re
-from typing import BinaryIO
+from typing import Any, BinaryIO
 from uuid import UUID
 
 import filetype
 import psycopg
 from fastapi import HTTPException
+from pydantic import ValidationError
 
 from bag.config import Settings
 from bag.db import Row, connection
@@ -16,9 +17,11 @@ from bag.organize import COLLECTIONS_SQL, TAGS_SQL, set_item_named
 from bag.preview import THUMBNAIL_AVAILABLE_SQL
 from bag.schemas import (
     CaptureResponse,
+    FieldSource,
     FileCapture,
     ItemResponse,
     ItemUpdate,
+    LinkPreview,
     ProcessingRunResponse,
     TextCapture,
     UrlCapture,
@@ -186,13 +189,33 @@ def get_item(settings: Settings, owner_id: UUID, item_id: UUID) -> ItemResponse:
             "SELECT id, kind, source, title, content, user_note, mime_type, original_filename, "
             "content_hash, source_url, extracted_text, language, "
             f"processing_status, pinned_at, created_at, captured_at, updated_at, {TAGS_SQL}, "
-            f"{COLLECTIONS_SQL}, {THUMBNAIL_AVAILABLE_SQL} FROM item "
+            f"{COLLECTIONS_SQL}, {THUMBNAIL_AVAILABLE_SQL}, metadata FROM item "
             "WHERE owner_id = %s AND id = %s AND deleted_at IS NULL",
             (owner_id, item_id),
         ).fetchone()
     if row is None:
         raise HTTPException(404, "Item not found")
-    return ItemResponse.model_validate(row)
+    metadata = row.pop("metadata")
+    return ItemResponse.model_validate({**row, **provenance(row["kind"], metadata)})
+
+
+def provenance(kind: str, metadata: dict[str, Any]) -> dict[str, Any]:
+    """Link hints and field sources from item metadata (ADR-0031); unreadable parts are left out."""
+    fields: dict[str, Any] = {}
+    for name, source in (metadata.get("fields") or {}).items():
+        try:
+            fields[name] = FieldSource.model_validate(source)
+        except ValidationError:
+            continue
+    link = None
+    fetch = metadata.get("url_fetch") or {}
+    page = fetch.get("page") if isinstance(fetch, dict) else None
+    if kind == "url" and isinstance(page, dict):
+        try:
+            link = LinkPreview.model_validate({**page, "fetched_at": fetch.get("fetched_at")})
+        except ValidationError:
+            link = None
+    return {"link": link, "field_sources": fields}
 
 
 def update_item(
@@ -216,7 +239,10 @@ def update_item(
         assignments = [f"{column} = %({column})s" for column in changes]
         if "language" in changes:
             assignments.append(
-                "metadata = jsonb_set(metadata, '{language,user}', 'true', true)"
+                # Creates metadata.language when detection has not written it yet, so the
+                # marker also holds for links and items not processed so far.
+                "metadata = jsonb_set(metadata, '{language}', "
+                "coalesce(metadata->'language', '{}'::jsonb) || '{\"user\": true}'::jsonb)"
                 if changes["language"] is not None
                 else "metadata = metadata #- '{language,user}'"
             )
@@ -225,6 +251,16 @@ def update_item(
                 f"UPDATE item SET {', '.join([*assignments, 'updated_at = now()'])} "
                 "WHERE owner_id = %(owner_id)s AND id = %(item_id)s",
                 {**changes, "owner_id": owner_id, "item_id": item_id},
+            )
+        if "title" in changes:
+            # A title the user set or cleared is theirs: enrichment never fills it again
+            # (ADR-0031). Same transaction, own statement: language may also touch metadata.
+            conn.execute(
+                "UPDATE item SET metadata = metadata || jsonb_build_object('fields', "
+                "coalesce(metadata->'fields', '{}'::jsonb) || jsonb_build_object('title', "
+                "jsonb_build_object('source', 'user', 'at', now(), 'cleared', %s::text IS NULL))) "
+                "WHERE owner_id = %s AND id = %s",
+                (changes["title"], owner_id, item_id),
             )
     logger.info("item_updated", extra={"item_id": item_id, "owner_id": owner_id})
     return get_item(settings, owner_id, item_id)
