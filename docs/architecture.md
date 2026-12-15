@@ -213,6 +213,10 @@ clears it; both are idempotent and owner-scoped. `PUT`/`DELETE /api/v1/items/{id
 pin or unpin an item for the Merkliste (ADR-0028, `item.pinned_at`; pinning again keeps
 the first pin time), `GET /api/v1/pins` lists pinned, non-trashed items newest pin first
 (offset paging), and listing and search accept `pinned=true|false`.
+Search queries may carry filters as words (`art:pdf`, `tag:x`, `site:host`, `jahr:2025`,
+`vor:`/`nach:`, `ist:gemerkt`, `hat:notiz`; ADR-0038), parsed by `bag.query` into bound SQL
+conditions; anything not understood stays text. `GET /api/v1/search/facets` counts the hits
+by kind, year, tag and site, and `/api/v1/searches` stores named queries per user.
 `PUT`/`DELETE /api/v1/items/{id}/links/{other}` link and unlink two live items (ADR-0030,
 `links.py`): one `related_to` row per unordered pair, `201` for a new link and `200` for an
 existing one from either side, `204` on unlink, `422` for a self-link and `404` for unknown,

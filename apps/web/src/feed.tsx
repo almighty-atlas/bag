@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import { ApiError, api, looksLikeUrl, organize, type NamedEntry } from "./api";
+import { ApiError, api, looksLikeUrl, organize, type NamedEntry, type QueryFilter } from "./api";
 import { EMPTY_FILTERS, href, type Filters, type Route } from "./app";
 import { canReadClipboard, clipboardFiles, inEditable, readClipboard } from "./clipboard";
 import { isPending, mergeDetails, usePendingRefresh } from "./feed-refresh";
@@ -10,6 +10,7 @@ import { Notice, type NoticeState } from "./notice";
 import { OUTBOX_SAVED_EVENT, apiSenders, drop, refused, send, stash } from "./outbox";
 import { Outbox, PendingShares, DISCARD_CONFIRMATION } from "./pending";
 import { CaptureKeys, uploadFiles, type PendingFile } from "./retry";
+import { Facets, QueryChips, SavedSearches, timeZone } from "./search-tools";
 import type { ShareDraft } from "./share";
 import { BatchGoneError, MissingFilesError, discardBatch, remainingFiles, saveBatch, type ShareBatch } from "./share-store";
 
@@ -62,6 +63,7 @@ export function Feed({ route, share }: { route: Route & { name: "feed" }; share:
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState(route.query);
   const [loading, setLoading] = useState(false);
+  const [recognised, setRecognised] = useState<QueryFilter[]>([]);
   const [names, setNames] = useState<{ tags: NamedEntry[]; collections: NamedEntry[] }>({ tags: [], collections: [] });
   const searchInput = useRef<HTMLInputElement>(null);
   const rowsRef = useRef(rows);
@@ -78,10 +80,13 @@ export function Feed({ route, share }: { route: Route & { name: "feed" }; share:
       if (route.trashed) base["trashed"] = "true";
       if (route.query) {
         if (append && typeof next === "number") base["offset"] = String(next);
-        const page = await api.search({ ...base, q: route.query });
+        const zone = timeZone();
+        const page = await api.search({ ...base, q: route.query, ...(zone ? { tz: zone } : {}) });
         setRows((old) => (append ? [...old, ...page.results] : page.results));
         setNext(page.next_offset);
+        setRecognised(page.filters ?? []);
       } else {
+        setRecognised([]);
         if (append && typeof next === "string") base["cursor"] = next;
         const page = await api.items(base);
         setRows((old) => (append ? [...old, ...page.items] : page.items));
@@ -171,6 +176,17 @@ export function Feed({ route, share }: { route: Route & { name: "feed" }; share:
         />
         <button type="submit">Suchen</button>
       </form>
+      {route.query && (
+        <QueryChips filters={recognised} query={route.query} onQuery={(next) => go({ query: next })} />
+      )}
+      {!route.trashed && <SavedSearches query={route.query} />}
+      {route.query && (
+        <Facets
+          query={route.query}
+          params={{ ...filterParams(route.filters), ...(route.trashed ? { trashed: "true" } : {}) }}
+          onQuery={(next) => go({ query: next })}
+        />
+      )}
       {/* Open on wide screens and whenever a filter is set; a phone keeps capture and search above the fold. */}
       <details class="filters" open={filtersOpen} onToggle={(e) => setFiltersOpen((e.currentTarget as HTMLDetailsElement).open)}>
         <summary>
@@ -226,7 +242,12 @@ export function Feed({ route, share }: { route: Route & { name: "feed" }; share:
               Filter löschen
             </button>
           )}
-          <p class="hint search-tip">Suchtipp: <code>Tasche OR "local RAG"</code> findet beide Begriffe; Anführungszeichen suchen eine Wortfolge.</p>
+          <p class="hint search-tip">
+            Suchtipp: <code>Tasche OR "local RAG"</code> findet beide Begriffe; Anführungszeichen suchen eine
+            Wortfolge. Filter direkt im Suchfeld: <code>art:pdf</code>, <code>tag:steuer</code>,{" "}
+            <code>site:example.org</code>, <code>jahr:2025</code>, <code>vor:2026-03</code>, <code>nach:2025</code>,{" "}
+            <code>ist:gemerkt</code>, <code>hat:notiz</code>; ein <code>-</code> davor schließt aus.
+          </p>
         </div>
       </details>
       {error && <Notice tone="error">{error}</Notice>}

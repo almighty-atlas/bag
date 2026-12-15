@@ -13,6 +13,7 @@ SELECT json_build_object(
     'item_collection', (SELECT count(*) FROM item_collection),
     'relation', (SELECT count(*) FROM relation),
     'processing_run', (SELECT count(*) FROM processing_run),
+    'saved_search', (SELECT count(*) FROM saved_search),
     'job', (SELECT count(*) FROM job),
     'schema', (SELECT version_num FROM alembic_version)
 );

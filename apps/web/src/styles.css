@@ -289,3 +289,29 @@ button.pin[aria-pressed="true"] { background: transparent; color: var(--accent);
 .link-card .description { margin: 0 0 8px; overflow-wrap: anywhere; }
 .link-card a { overflow-wrap: anywhere; }
 .error-text { color: var(--error-text); }
+
+/* Search language chips, facets and saved searches (ADR-0038). */
+.query-chips, .saved-searches ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; padding: 0; }
+.query-chips li, .saved-searches li {
+  display: inline-flex; align-items: center; gap: 2px; padding: 0 0 0 10px;
+  border-radius: 999px; background: var(--surface); border: 1px solid var(--border);
+}
+.query-chips button.link, .saved-searches button.link { min-width: 32px; min-height: 32px; color: var(--muted); }
+.saved-searches a { text-decoration: none; color: inherit; }
+.saved-searches a[aria-current="page"] { font-weight: 600; color: var(--accent); }
+button.save-search { margin: 0 0 8px; }
+form.save-search { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 0 0 8px; }
+form.save-search label { display: grid; gap: 4px; flex: 1 1 200px; }
+.facets { display: grid; gap: 6px; margin: 0 0 12px; }
+.facet-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.facet-label { min-width: 3.5em; color: var(--muted); font-size: 14px; }
+button.facet {
+  padding: 4px 10px; min-height: 32px; border-radius: 999px; font-size: 14px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+}
+button.facet:hover { border-color: var(--accent); }
+button.facet .count { color: var(--muted); }
+@media (pointer: coarse) {
+  .query-chips button.link, .saved-searches button.link, button.facet { min-height: 44px; }
+  .query-chips button.link, .saved-searches button.link { min-width: 44px; }
+}

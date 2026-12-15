@@ -84,6 +84,45 @@ export interface SearchResult extends ItemSummary {
   matched_fields: MatchedField[];
 }
 
+/** A filter the search language took out of the query (ADR-0038); `token` is the words as typed. */
+export interface QueryFilter {
+  name: "kind" | "mime" | "tag" | "collection" | "site" | "after" | "before" | "year" | "is" | "has";
+  value: string;
+  negated: boolean;
+  token: string;
+}
+
+export interface SearchPage {
+  results: SearchResult[];
+  next_offset: number | null;
+  /** The full-text part of the query; older servers omit it and the filters. */
+  text?: string;
+  filters?: QueryFilter[];
+}
+
+export interface Facet {
+  value: string;
+  count: number;
+  /** The query word that narrows the search to this value, e.g. `art:pdf`; empty if none. */
+  token: string;
+}
+
+export interface SearchFacets {
+  total: number;
+  capped: boolean;
+  kind: Facet[];
+  year: Facet[];
+  tag: Facet[];
+  site: Facet[];
+}
+
+export interface SavedSearch {
+  id: string;
+  name: string;
+  query: string;
+  created_at: string;
+}
+
 /** An item linked to another one (ADR-0030), with the time the link was made. */
 export interface LinkedItem extends ItemSummary {
   linked_at: string;
@@ -154,8 +193,13 @@ export const api = {
   logout: () => request<void>("/api/v1/session", { method: "DELETE" }),
   items: (params: Record<string, string>) =>
     request<{ items: ItemSummary[]; next_cursor: string | null }>(`/api/v1/items?${new URLSearchParams(params)}`),
-  search: (params: Record<string, string>) =>
-    request<{ results: SearchResult[]; next_offset: number | null }>(`/api/v1/search?${new URLSearchParams(params)}`),
+  search: (params: Record<string, string>) => request<SearchPage>(`/api/v1/search?${new URLSearchParams(params)}`),
+  facets: (params: Record<string, string>) =>
+    request<SearchFacets>(`/api/v1/search/facets?${new URLSearchParams(params)}`),
+  savedSearches: () => request<SavedSearch[]>("/api/v1/searches"),
+  saveSearch: (name: string, query: string) =>
+    request<SavedSearch>("/api/v1/searches", { method: "POST", body: JSON.stringify({ name, query }) }),
+  forgetSearch: (id: string) => request<void>(`/api/v1/searches/${encodeURIComponent(id)}`, { method: "DELETE" }),
   item: (id: string) => request<ItemDetail>(`/api/v1/items/${encodeURIComponent(id)}`),
   processing: (id: string) => request<ProcessingRun[]>(`/api/v1/items/${encodeURIComponent(id)}/processing`),
   reprocess: (id: string) =>

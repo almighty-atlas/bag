@@ -357,6 +357,7 @@ def test_round_trip_at_scale_is_lossless_and_idempotent(
             "collections",
             "relations",
             "processing_runs",
+            "saved_searches",
             "invalid_thumbnails",
         ),
         0,

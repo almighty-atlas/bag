@@ -67,6 +67,13 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
 
 ## Vision wave 3 — find everything again (in progress)
 
+- [x] **Search language, facets, saved searches** (F-01/F-08/F-02, #42,
+      [ADR-0038](docs/decisions/0038-search-language.md), migration `0012_saved_searches`):
+      `art:`, `tag:`, `sammlung:`, `site:`, `jahr:`/`vor:`/`nach:` in the browser's time
+      zone, `ist:gemerkt`, `hat:notiz|tag|sammlung|link`, `-` to exclude; chips in the web
+      UI, facets by kind, year, tag and site, saved searches in the export.
+- [ ] **Search language, still open:** try the chips, facets and saved searches on a
+      phone; decide whether facet counts need SQL aggregation beyond 5,000 hits.
 - [ ] **P-04 OCR (#40) waits for the owner's answer:** does OCR count as "AI" or a "complex
       extractor" that needs approval (AGENTS.md, vision §15 question 2)?
 - [ ] **Known search misses** from the golden queries (F-09, `tests/search_quality`):

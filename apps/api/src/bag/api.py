@@ -47,6 +47,7 @@ from bag.organize import Kind, create_named, delete_named, list_named, rename_na
 from bag.pins import list_pinned, set_pinned
 from bag.preview import thumbnail as preview_thumbnail
 from bag.ratelimit import FailureLimiter
+from bag.saved import create_saved, delete_saved, list_saved, update_saved
 from bag.schemas import (
     CaptureResponse,
     FileCapture,
@@ -60,6 +61,10 @@ from bag.schemas import (
     NamedResponse,
     PinnedPage,
     ProcessingRunResponse,
+    SavedSearchCreate,
+    SavedSearchResponse,
+    SavedSearchUpdate,
+    SearchFacets,
     SearchPage,
     SessionResponse,
     TextCapture,
@@ -68,7 +73,7 @@ from bag.schemas import (
     TokenResponse,
     UrlCapture,
 )
-from bag.search import list_items, search_items
+from bag.search import list_items, search_facets, search_items
 from bag.sessions import COOKIE_NAME, LoginError, authenticate_session, login, logout
 from bag.storage import CHUNK_SIZE, FileSystemStorage, StorageError, UploadTooLarge
 from bag.tokens import TokenAdminError, create_token, list_tokens, revoke_token
@@ -340,6 +345,11 @@ def create_app(
     Limit = Annotated[int, Query(ge=1, le=100)]
 
     Name = Annotated[str | None, Query(min_length=1, max_length=100)]
+    SearchQuery = Annotated[str, Query(min_length=1, max_length=500)]
+    # The IANA time zone dates in the query are read in (ADR-0038); unknown zones mean UTC.
+    TimeZone = Annotated[
+        str | None, Query(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_+/-]+$")
+    ]
 
     def filter_params(
         kind: Filters = None,
@@ -413,13 +423,58 @@ def create_app(
     def search(
         actor: Annotated[Identity, Depends(identity)],
         filters: Annotated[dict[str, Any], Depends(filter_params)],
-        q: Annotated[str, Query(min_length=1, max_length=500)],
+        q: SearchQuery,
         limit: Limit = 20,
         offset: Annotated[int, Query(ge=0, le=1000)] = 0,
+        tz: TimeZone = None,
     ) -> SearchPage:
         if "\x00" in q:
             raise HTTPException(422, "Invalid query")
-        return search_items(settings, actor.owner_id, q=q, limit=limit, offset=offset, **filters)
+        return search_items(
+            settings, actor.owner_id, q=q, limit=limit, offset=offset, tz=tz, **filters
+        )
+
+    @app.get("/api/v1/search/facets", response_model=SearchFacets)
+    def facets(
+        actor: Annotated[Identity, Depends(identity)],
+        filters: Annotated[dict[str, Any], Depends(filter_params)],
+        q: SearchQuery,
+        tz: TimeZone = None,
+    ) -> SearchFacets:
+        if "\x00" in q:
+            raise HTTPException(422, "Invalid query")
+        return search_facets(settings, actor.owner_id, q=q, tz=tz, **filters)
+
+    @app.get("/api/v1/searches", response_model=list[SavedSearchResponse])
+    def saved_searches(actor: Annotated[Identity, Depends(identity)]) -> list[SavedSearchResponse]:
+        return list_saved(settings, actor.owner_id)
+
+    @app.post("/api/v1/searches", response_model=SavedSearchResponse, status_code=201)
+    def save_search(
+        payload: SavedSearchCreate, actor: Annotated[Identity, Depends(identity)]
+    ) -> SavedSearchResponse:
+        try:
+            return create_saved(settings, actor.owner_id, payload.name, payload.query)
+        except psycopg.errors.UniqueViolation as exc:
+            raise HTTPException(409, "A saved search with that name already exists") from exc
+
+    @app.patch("/api/v1/searches/{saved_id}", response_model=SavedSearchResponse)
+    def change_search(
+        saved_id: UUID, payload: SavedSearchUpdate, actor: Annotated[Identity, Depends(identity)]
+    ) -> SavedSearchResponse:
+        try:
+            saved = update_saved(settings, actor.owner_id, saved_id, payload.name, payload.query)
+        except psycopg.errors.UniqueViolation as exc:
+            raise HTTPException(409, "A saved search with that name already exists") from exc
+        if saved is None:
+            raise HTTPException(404, "Saved search not found")
+        return saved
+
+    @app.delete("/api/v1/searches/{saved_id}", status_code=204)
+    def forget_search(saved_id: UUID, actor: Annotated[Identity, Depends(identity)]) -> Response:
+        if not delete_saved(settings, actor.owner_id, saved_id):
+            raise HTTPException(404, "Saved search not found")
+        return Response(status_code=204)
 
     @app.get("/api/v1/items/{item_id}", response_model=ItemResponse)
     def item(item_id: UUID, actor: Annotated[Identity, Depends(identity)]) -> ItemResponse:

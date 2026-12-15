@@ -7,7 +7,7 @@ from psycopg.rows import dict_row
 
 from bag.config import Settings
 
-SCHEMA_REVISION = "0011_token_scopes"
+SCHEMA_REVISION = "0012_saved_searches"
 Row = dict[str, Any]
 
 

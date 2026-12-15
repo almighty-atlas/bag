@@ -25,6 +25,7 @@ connections use UTC. `user` is the ownership root; every other table has `owner_
 | `collection` | Owner-scoped unique collection name |
 | `item_collection` | Unique owner/item/collection membership |
 | `relation` | Owner-scoped item pair and relation kind, provenance, confidence, metadata |
+| `saved_search` | Owner-scoped unique name (1–100 characters) and query text (1–500 characters) in the search language (ADR-0038, migration `0012_saved_searches`) |
 
 Composite `(owner_id, id)` keys and matching foreign keys prevent cross-owner
 associations. Tag provenance lives on each assignment, allowing user/system/AI

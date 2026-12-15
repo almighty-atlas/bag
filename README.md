@@ -191,6 +191,28 @@ times), `tag`, `collection` and `trashed=true`. Listings omit `content` and `ext
 item by ID for those. Snippets are plain text that clients must escape before
 rendering as HTML.
 
+### Filters in the query
+
+Filters can also be typed into the query itself (ADR-0038). A word `key:value` that is
+understood becomes a filter, a leading `-` excludes, values with spaces go in quotes; every
+other word, including a `key:value` that is not understood (a URL, `12:30`), stays text:
+
+| Word | Meaning |
+| --- | --- |
+| `art:text`, `art:link`, `art:bild`, `art:dokument`, `art:datei`, `art:pdf` | kind (`kind:` works too) |
+| `tag:steuer`, `tag:"Umzug 2026"`, `sammlung:Reise` | tag or collection, case ignored |
+| `site:elster.de` | links on that host or a subdomain (`www.` ignored) |
+| `jahr:2025`, `jahr:2025-03`, `nach:2025-06`, `vor:2026-01-15` | capture date: year, month or day |
+| `ist:gemerkt`, `hat:notiz`, `hat:tag`, `hat:sammlung`, `hat:link` | pinned, has a note, tags, collections, links |
+
+Dates are read in the IANA time zone given as `tz` (the web UI sends the browser's), else
+UTC. A query of filters only lists the matching items newest first. The response repeats
+the text part as `text` and the recognised filters as `filters`, so clients can show them.
+`GET /api/v1/search/facets?q=…` counts the hits (whole-word and partial) by kind, year, the
+ten most frequent tags and sites; each entry carries the `token` that narrows to it. Saved
+searches live at `/api/v1/searches` (list, create with `name` and `query`, `PATCH`,
+`DELETE`), are unique by name per user and are part of the export.
+
 ## Editing title, note and language
 
 Send only the fields to change; `null` clears a field. Setting `language` to `de`
@@ -640,7 +662,7 @@ uv run bag worker
 `bag export <dir>` writes a complete, offline-readable copy of one user's Bag into
 an empty directory: `manifest.json`, `items.jsonl` (including trashed items and
 text originals), `blobs.jsonl`, `tags.jsonl`, `collections.jsonl`,
-`relations.jsonl`, `processing_runs.jsonl` and `objects/<sha256>` for every stored
+`relations.jsonl`, `processing_runs.jsonl`, `saved_searches.jsonl` and `objects/<sha256>` for every stored
 original. Every object is verified against its hash while copying; a corrupt
 original aborts the export. With Compose, export into a mounted host directory:
 

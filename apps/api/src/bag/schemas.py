@@ -78,6 +78,56 @@ class NameCreate(BaseModel):
         return valid_name(value)
 
 
+def valid_query(value: str) -> str:
+    value = value.strip()
+    if not value or len(value) > 500:
+        raise ValueError("Query must be 1–500 characters")
+    if "\x00" in value:
+        raise ValueError("Query must not contain NUL")
+    return value
+
+
+class SavedSearchCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    query: str
+
+    @field_validator("name")
+    @classmethod
+    def checked_name(cls, value: str) -> str:
+        return valid_name(value)
+
+    @field_validator("query")
+    @classmethod
+    def checked_query(cls, value: str) -> str:
+        return valid_query(value)
+
+
+class SavedSearchUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = None
+    query: str | None = None
+
+    @field_validator("name")
+    @classmethod
+    def checked_name(cls, value: str | None) -> str | None:
+        return None if value is None else valid_name(value)
+
+    @field_validator("query")
+    @classmethod
+    def checked_query(cls, value: str | None) -> str | None:
+        return None if value is None else valid_query(value)
+
+
+class SavedSearchResponse(BaseModel):
+    id: UUID
+    name: str
+    query: str
+    created_at: datetime
+
+
 class NamedResponse(BaseModel):
     id: UUID
     name: str
@@ -280,9 +330,38 @@ class SearchResult(ItemSummary):
     matched_fields: list[MatchedField]
 
 
+class QueryFilter(BaseModel):
+    # A filter the query language understood (ADR-0038): `name` is kind, mime, tag,
+    # collection, site, after, before, year, is or has; `token` is the words as typed.
+    name: str
+    value: str
+    negated: bool
+    token: str
+
+
 class SearchPage(BaseModel):
     results: list[SearchResult]
     next_offset: int | None
+    # The full-text part of the query and the filters taken out of it.
+    text: str = ""
+    filters: list[QueryFilter] = []
+
+
+class Facet(BaseModel):
+    value: str
+    count: int
+    # The query word that narrows the search to this value, e.g. `art:pdf`.
+    token: str
+
+
+class SearchFacets(BaseModel):
+    # Counted over at most `FACET_CAP` hits, newest first; `capped` says the limit was reached.
+    total: int
+    capped: bool
+    kind: list[Facet]
+    year: list[Facet]
+    tag: list[Facet]
+    site: list[Facet]
 
 
 class ProcessingRunResponse(BaseModel):

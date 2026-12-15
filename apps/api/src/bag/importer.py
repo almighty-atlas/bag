@@ -14,6 +14,7 @@ from bag.db import Row, connection
 from bag.export import FORMAT_VERSION, ExportError
 from bag.ids import uuid7
 from bag.imaging import MAX_OUTPUT_BYTES, OUTPUT_MIME_TYPE, verify_isolated
+from bag.schemas import valid_name, valid_query
 from bag.storage import FileSystemStorage, chunks
 from bag.tokens import resolve_owner
 
@@ -118,6 +119,15 @@ def import_bag(
     collections = _read_jsonl(source / "collections.jsonl")
     relations = _read_jsonl(source / "relations.jsonl")
     runs = _read_jsonl(source / "processing_runs.jsonl")
+    # Exports made before saved searches existed (migration 0012) have no such file.
+    saved_path = source / "saved_searches.jsonl"
+    saved = _read_jsonl(saved_path) if saved_path.exists() else []
+    for search in saved:
+        try:
+            valid_name(str(search.get("name", "")))
+            valid_query(str(search.get("query", "")))
+        except ValueError as exc:
+            raise ExportError(f"Invalid saved search: {exc}") from exc
     # Every referenced object must exist and match its hash before any row is written.
     for blob in blobs:
         path = source / "objects" / str(blob["sha256"])
@@ -132,6 +142,7 @@ def import_bag(
             "collections",
             "relations",
             "processing_runs",
+            "saved_searches",
             "objects",
             "invalid_thumbnails",
         ),
@@ -242,4 +253,14 @@ def import_bag(
                 {**run, "owner": owner},
             ):
                 counts["processing_runs"] += 1
+        for search in saved:
+            # A name already used for another saved search keeps the existing one.
+            if _inserted(
+                conn,
+                "INSERT INTO saved_search (id, owner_id, name, query, created_at) VALUES "
+                "(%(id)s::uuid, %(owner)s::uuid, %(name)s, %(query)s, "
+                "%(created_at)s::timestamptz)",
+                {**search, "owner": owner},
+            ):
+                counts["saved_searches"] += 1
     return counts

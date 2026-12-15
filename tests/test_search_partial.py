@@ -258,9 +258,9 @@ def test_pages_cross_the_whole_word_prefix_and_substring_boundaries(
     exactly = search(client, headers, "projekt", limit=12)
     assert exactly["next_offset"] is None and len(exactly["results"]) == 12
     beyond = search(client, headers, "projekt", limit=5, offset=12)
-    assert beyond == {"results": [], "next_offset": None}
+    assert beyond == {"results": [], "next_offset": None, "text": "projekt", "filters": []}
     beyond = search(client, headers, "projekt", limit=5, offset=40)
-    assert beyond == {"results": [], "next_offset": None}
+    assert beyond == {"results": [], "next_offset": None, "text": "projekt", "filters": []}
     # With no whole-word hit at all, an offset still continues in the partial hits.
     assert page_through(client, headers, "projektp", 3) == everything[3:10]
     assert [

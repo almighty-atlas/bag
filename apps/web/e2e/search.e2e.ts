@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { PNG, search, signIn } from "./support";
+import { PNG, search, signIn, waitUntilFound } from "./support";
 
 test.beforeEach(async ({ page }) => signIn(page));
 
@@ -13,4 +13,45 @@ test("a part of a filename finds the file as a partial hit", async ({ page }) =>
   const row = page.locator("li.item-row", { hasText: name });
   await expect(row).toBeVisible();
   await expect(row.locator(".reasons")).toContainText("Teiltreffer in");
+});
+
+test("the query language filters, facets narrow and a search can be saved", async ({ page }) => {
+  const word = `sprache${Math.floor(Math.random() * 1e9)}`;
+  for (const [content, note] of [
+    [`${word} Notiz eins`, null],
+    [`${word} Notiz zwei`, "mit Anmerkung"],
+  ] as const) {
+    const response = await page.request.post("/api/v1/capture/text", {
+      data: { content, user_note: note },
+      headers: { "X-Bag-Csrf": "1" },
+    });
+    expect(response.status()).toBe(201);
+  }
+  await waitUntilFound(page, word, "Notiz zwei");
+
+  // A typed filter becomes a chip and narrows the hits.
+  await search(page, `${word} hat:notiz`);
+  await expect(page.getByRole("list", { name: "Erkannte Filter" })).toContainText("hat Notiz");
+  await expect(page.locator("li.item-row")).toHaveCount(1);
+  await expect(page.locator("li.item-row")).toContainText("Notiz zwei");
+  await page.getByRole("button", { name: "Filter „hat Notiz“ entfernen" }).click();
+  await expect(page.getByRole("searchbox", { name: "Suchen" })).toHaveValue(word);
+  await expect(page.locator("li.item-row")).toHaveCount(2);
+
+  // Save the search, find it as a link, open it and forget it again.
+  const name = `Gespeichert ${word}`;
+  await search(page, `${word} -hat:notiz`);
+  await expect(page.locator("li.item-row")).toHaveCount(1);
+  await page.getByRole("button", { name: "Suche speichern" }).click();
+  await page.getByLabel("Name der Suche").fill(name);
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  const saved = page.getByRole("navigation", { name: "Gespeicherte Suchen" }).getByRole("link", { name });
+  await expect(saved).toBeVisible();
+  await page.goto("/#/");
+  await saved.click();
+  await expect(page.getByRole("searchbox", { name: "Suchen" })).toHaveValue(`${word} -hat:notiz`);
+  await expect(page.locator("li.item-row")).toHaveCount(1);
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: `Gespeicherte Suche „${name}“ entfernen` }).click();
+  await expect(saved).toHaveCount(0);
 });
