@@ -72,6 +72,11 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
       `art:`, `tag:`, `sammlung:`, `site:`, `jahr:`/`vor:`/`nach:` in the browser's time
       zone, `ist:gemerkt`, `hat:notiz|tag|sammlung|link`, `-` to exclude; chips in the web
       UI, facets by kind, year, tag and site, saved searches in the export.
+- [x] **PDF hits name their page** (F-06, #41, [ADR-0039](docs/decisions/0039-pdf-pages.md)):
+      page offsets from `pdf_text`, `page` and a page snippet in search results, page text
+      view in the web UI.
+- [ ] **PDF pages, still open:** existing PDFs need `bag reprocess` for page numbers;
+      rendering the PDF itself on that page would need inline PDFs (ADR-0005).
 - [ ] **Search language, still open:** try the chips, facets and saved searches on a
       phone; decide whether facet counts need SQL aggregation beyond 5,000 hits.
 - [ ] **P-04 OCR (#40) waits for the owner's answer:** does OCR count as "AI" or a "complex

@@ -213,6 +213,10 @@ ten most frequent tags and sites; each entry carries the `token` that narrows to
 searches live at `/api/v1/searches` (list, create with `name` and `query`, `PATCH`,
 `DELETE`), are unique by name per user and are part of the export.
 
+A PDF that matched in its text names the first page holding a query word as `page`, and
+its snippet comes from that page (ADR-0039); `GET /api/v1/items/{id}/pages/{n}` returns the
+text of one page. PDFs extracted before this feature get page numbers after `bag reprocess`.
+
 ## Editing title, note and language
 
 Send only the fields to change; `null` clears a field. Setting `language` to `de`

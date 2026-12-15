@@ -328,6 +328,9 @@ class SearchResult(ItemSummary):
     # Fields that contain at least one query word, in display order; empty when a result
     # was found by exclusion only. Never a guess: each entry was checked against the query.
     matched_fields: list[MatchedField]
+    # For a PDF that matched in its text: the first page (from 1) holding a query word, whose
+    # text the snippet then comes from (ADR-0039); else None.
+    page: int | None = None
 
 
 class QueryFilter(BaseModel):
@@ -337,6 +340,14 @@ class QueryFilter(BaseModel):
     value: str
     negated: bool
     token: str
+
+
+class PageText(BaseModel):
+    page: int
+    # Pages in the PDF, and pages whose text was extracted (fewer when truncated).
+    pages: int
+    extracted_pages: int
+    text: str
 
 
 class SearchPage(BaseModel):

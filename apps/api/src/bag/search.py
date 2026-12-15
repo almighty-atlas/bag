@@ -556,6 +556,7 @@ def search_items(
                 skip = offset - (counted["n"] if counted else 0)
             params.update({"limit": needed, "offset": skip})
             rows += conn.execute(_partial_sql(clauses, whole, words, likes), params).fetchall()
+        _with_pages(conn, rows[:limit], params)
     needles = _needles(text)
     results = [
         SearchResult.model_validate(_with_name_snippet(summary_row(row), needles))
@@ -566,6 +567,46 @@ def search_items(
         next_offset=offset + limit if len(rows) > limit else None,
         **echo,
     )
+
+
+# The first page of a PDF hit whose own text holds a query word, with a snippet from that page
+# (ADR-0039). Pages are cut from the extracted text at the offsets pdf_text recorded; only the
+# few hits of one result page that matched in the text are looked at.
+PAGE_SQL = (
+    f"WITH {QUERIES_CTE} SELECT item.id, page.n AS page, ts_headline("
+    "CASE item.language WHEN 'de' THEN 'german'::regconfig "
+    "WHEN 'en' THEN 'english'::regconfig ELSE 'simple'::regconfig END, "
+    "page.body, q.full_q, %(options)s) AS snippet "
+    "FROM item CROSS JOIN q CROSS JOIN LATERAL (SELECT p.n, p.body FROM ("
+    "SELECT s.n, substr(item.extracted_text, s.start + 1, coalesce(lead(s.start) "
+    "OVER (ORDER BY s.n), length(item.extracted_text) + 1) - s.start - 1) AS body "
+    "FROM (SELECT e.value::int AS start, e.n FROM jsonb_array_elements_text("
+    "CASE WHEN jsonb_typeof(item.metadata #> '{pdf_text,page_starts}') = 'array' "
+    "THEN item.metadata #> '{pdf_text,page_starts}' ELSE '[]'::jsonb END"
+    ") WITH ORDINALITY AS e(value, n) WHERE e.value ~ '^[0-9]{1,9}$') s) p "
+    f"WHERE bag_body_vector(p.body, {_CONFIG}) @@ q.d_q ORDER BY p.n LIMIT 1) page "
+    "WHERE item.owner_id = %(owner_id)s AND item.id = ANY(%(page_ids)s)"
+)
+
+
+def _with_pages(conn: Any, rows: list[dict[str, Any]], params: dict[str, Any]) -> None:
+    """Adds `page` and a page snippet to PDF hits that matched in their text."""
+    ids = [
+        row["id"]
+        for row in rows
+        if row.get("mime_type") == "application/pdf" and "content" in row["matched_fields"]
+    ]
+    if not ids:
+        return
+    found = {
+        hit["id"]: hit for hit in conn.execute(PAGE_SQL, {**params, "page_ids": ids}).fetchall()
+    }
+    for row in rows:
+        hit = found.get(row["id"])
+        if hit is not None:
+            row["page"] = hit["page"]
+            if "«" in (hit["snippet"] or ""):
+                row["snippet"] = hit["snippet"]
 
 
 def _text_params(text: str, likes: list[str]) -> dict[str, Any]:

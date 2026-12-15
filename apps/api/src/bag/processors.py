@@ -207,29 +207,44 @@ def pdf_text(item: ProcessingItem, storage: BlobStorage) -> Outcome:
                 if reader.is_encrypted and reader.decrypt("") == PasswordType.NOT_DECRYPTED:
                     return Outcome("skipped", metadata={"encrypted": True})
                 pages = len(reader.pages)
-                parts: list[str] = []
-                size = 0
+                # Each page is cleaned on its own and the pages joined by one newline, so
+                # page_starts (character offsets into the text) locate every page exactly
+                # and a search hit can name its page (ADR-0039).
+                texts: list[str] = []
+                starts: list[int] = []
+                position = 0
+                budget = MAX_EXTRACTED_BYTES
                 truncated = pages > PDF_MAX_PAGES
                 for index, page in enumerate(reader.pages):
                     if index >= PDF_MAX_PAGES:
                         break
-                    chunk = page.extract_text() or ""
-                    size += len(chunk.encode("utf-8"))
-                    parts.append(chunk)
-                    if size > MAX_EXTRACTED_BYTES:
+                    if budget <= 0:
                         truncated = True
                         break
+                    cleaned = clean_text(page.extract_text() or "") or ""
+                    if len(cleaned.encode("utf-8")) > budget:
+                        cleaned = clean_text(cleaned, limit=budget) or ""
+                        truncated = True
+                    starts.append(position)
+                    texts.append(cleaned)
+                    position += len(cleaned) + 1
+                    budget -= len(cleaned.encode("utf-8")) + 1
             except (PdfReadError, ValueError, KeyError, TypeError, RecursionError) as exc:
                 raise ProcessorError("PDF could not be parsed", retryable=False) from exc
     except StorageError as exc:
         raise ProcessorError("Original unavailable or failed its integrity check") from exc
-    text = clean_text("\n".join(parts))
-    if text is None:
+    if not any(texts):
         return Outcome("skipped", metadata={"pages": pages, "text_layer": False})
+    text = "\n".join(texts)
     return Outcome(
         "succeeded",
         {"extracted_text": text},
-        {"pages": pages, "truncated": truncated, "extracted_bytes": len(text.encode("utf-8"))},
+        {
+            "pages": pages,
+            "truncated": truncated,
+            "extracted_bytes": len(text.encode("utf-8")),
+            "page_starts": starts,
+        },
     )
 
 

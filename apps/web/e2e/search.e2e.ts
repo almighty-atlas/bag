@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { PNG, search, signIn, waitUntilFound } from "./support";
+import { PNG, pdf, search, signIn, waitUntilFound } from "./support";
 
 test.beforeEach(async ({ page }) => signIn(page));
 
@@ -54,4 +54,25 @@ test("the query language filters, facets narrow and a search can be saved", asyn
   page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: `Gespeicherte Suche „${name}“ entfernen` }).click();
   await expect(saved).toHaveCount(0);
+});
+
+test("a PDF hit names its page and opens that page's text", async ({ page }) => {
+  const word = `seitenwort${Math.floor(Math.random() * 1e9)}`;
+  const name = `vertrag-${word}.pdf`;
+  await page.locator(".capture input[type=file]").setInputFiles({
+    name,
+    mimeType: "application/pdf",
+    buffer: pdf(["Deckblatt", "Inhalt ohne Treffer", `Die Frist ${word} gilt`]),
+  });
+  await expect(page.locator(".capture .notice.success")).toContainText("Gespeichert");
+  await waitUntilFound(page, `frist ${word}`, '"page":3');
+  await search(page, `frist ${word}`);
+  const row = page.locator("li.item-row", { hasText: name });
+  await expect(row.locator(".reasons")).toContainText("Seite 3");
+  await row.locator("a.item").click();
+  const view = page.getByRole("region", { name: "Seite 3" });
+  await expect(view.getByRole("heading")).toHaveText("Seite 3 von 3");
+  await expect(view.locator("mark").first()).toHaveText("Frist");
+  await view.getByRole("link", { name: "← Seite 2" }).click();
+  await expect(page.getByRole("region", { name: "Seite 2" })).toContainText("Inhalt ohne Treffer");
 });

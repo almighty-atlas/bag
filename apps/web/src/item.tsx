@@ -6,6 +6,7 @@ import { itemStatusLabel, kindLabel, languageLabel, processorLabel, runStatusLab
 import { LinkCard, titleSource } from "./link-card";
 import { ItemLinks } from "./links";
 import { Notice } from "./notice";
+import { PageView } from "./page-view";
 import { Thumbnail, previewState, thumbnailAlt } from "./thumbnail";
 
 /** A preview that is still being made is looked up again a few times, then left to a reload. */
@@ -25,7 +26,7 @@ export function sandboxedDocument(html: string): string {
   return policy + base + html;
 }
 
-export function ItemView({ id }: { id: string }) {
+export function ItemView({ id, page = null, query = "" }: { id: string; page?: number | null; query?: string }) {
   const [item, setItem] = useState<ItemDetail | null>(null);
   const [runs, setRuns] = useState<ProcessingRun[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -232,7 +233,8 @@ export function ItemView({ id }: { id: string }) {
           <pre class="original">{item.content}</pre>
         </section>
       )}
-      {item.extracted_text && item.kind !== "text" && (
+      {page !== null && <PageView id={id} page={page} query={query} />}
+      {page === null && item.extracted_text && item.kind !== "text" && (
         <section class="card">
           <h2>Extrahierter Text</h2>
           <pre class="original">{item.extracted_text}</pre>

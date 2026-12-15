@@ -217,6 +217,9 @@ Search queries may carry filters as words (`art:pdf`, `tag:x`, `site:host`, `jah
 `vor:`/`nach:`, `ist:gemerkt`, `hat:notiz`; ADR-0038), parsed by `bag.query` into bound SQL
 conditions; anything not understood stays text. `GET /api/v1/search/facets` counts the hits
 by kind, year, tag and site, and `/api/v1/searches` stores named queries per user.
+`pdf_text` records where each page starts in the extracted text (`metadata.pdf_text.page_starts`),
+so a PDF hit names its first matching page and `/api/v1/items/{id}/pages/{n}` serves a
+page's text (ADR-0039).
 `PUT`/`DELETE /api/v1/items/{id}/links/{other}` link and unlink two live items (ADR-0030,
 `links.py`): one `related_to` row per unordered pair, `201` for a new link and `200` for an
 existing one from either side, `204` on unlink, `422` for a self-link and `404` for unknown,

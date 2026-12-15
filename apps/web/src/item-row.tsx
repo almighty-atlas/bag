@@ -6,7 +6,13 @@ import { itemStatusLabel, kindLabel } from "./labels";
 import { matchReasons } from "./match-reasons";
 import { Thumbnail, previewState, thumbnailAlt } from "./thumbnail";
 
-export type Row = FeedItem & { matched_fields?: MatchedField[]; rank?: number; pinned_at: string | null };
+export type Row = FeedItem & {
+  matched_fields?: MatchedField[];
+  rank?: number;
+  /** For a PDF found in its text: the first page with a query word (ADR-0039). */
+  page?: number | null;
+  pinned_at: string | null;
+};
 
 export const KIND_ICON: Record<string, string> = {
   text: "📝",
@@ -45,7 +51,14 @@ export function ItemRow({
           Wiederherstellen
         </button>
       )}
-      <a href={trashed ? undefined : href({ name: "item", id: row.id })} class={withThumb ? "item with-thumb" : "item"}>
+      <a
+        href={
+          trashed
+            ? undefined
+            : href(row.page ? { name: "item", id: row.id, page: row.page, query: route.query } : { name: "item", id: row.id })
+        }
+        class={withThumb ? "item with-thumb" : "item"}
+      >
         {withThumb ? (
           <Thumbnail key={row.id} id={row.id} alt={thumbnailAlt(row)} state={preview} variant="card" />
         ) : (
@@ -60,7 +73,12 @@ export function ItemRow({
               {line}
             </span>
           ))}
-          {reasons && <span class="reasons">{reasons}</span>}
+          {reasons && (
+            <span class="reasons">
+              {reasons}
+              {row.page ? <> · Seite {row.page}</> : null}
+            </span>
+          )}
           <span class="meta">
             {row.pinned_at && (
               <span class="pinned">

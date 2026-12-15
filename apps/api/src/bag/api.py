@@ -14,6 +14,7 @@ from fastapi import (
     Form,
     Header,
     HTTPException,
+    Path,
     Query,
     Request,
     UploadFile,
@@ -44,6 +45,7 @@ from bag.download import download
 from bag.links import link, list_links, unlink
 from bag.logging import configure_logging
 from bag.organize import Kind, create_named, delete_named, list_named, rename_named
+from bag.pages import page_text
 from bag.pins import list_pinned, set_pinned
 from bag.preview import thumbnail as preview_thumbnail
 from bag.ratelimit import FailureLimiter
@@ -59,6 +61,7 @@ from bag.schemas import (
     LoginRequest,
     NameCreate,
     NamedResponse,
+    PageText,
     PinnedPage,
     ProcessingRunResponse,
     SavedSearchCreate,
@@ -585,6 +588,17 @@ def create_app(
     @app.get("/api/v1/items/{item_id}/content")
     def original(item_id: UUID, actor: Annotated[Identity, Depends(identity)]) -> StreamingResponse:
         return download(settings, actor.owner_id, item_id, storage)
+
+    @app.get("/api/v1/items/{item_id}/pages/{page}", response_model=PageText)
+    def pdf_page(
+        item_id: UUID,
+        page: Annotated[int, Path(ge=1, le=100_000)],
+        actor: Annotated[Identity, Depends(identity)],
+    ) -> PageText:
+        found = page_text(settings, actor.owner_id, item_id, page)
+        if found is None:
+            raise HTTPException(404, "Page not found")
+        return found
 
     @app.get("/api/v1/items/{item_id}/snapshot")
     def snapshot(item_id: UUID, actor: Annotated[Identity, Depends(identity)]) -> StreamingResponse:

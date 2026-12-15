@@ -315,3 +315,7 @@ button.facet .count { color: var(--muted); }
   .query-chips button.link, .saved-searches button.link, button.facet { min-height: 44px; }
   .query-chips button.link, .saved-searches button.link { min-width: 44px; }
 }
+
+/* The text of one PDF page (ADR-0039). */
+.page-view mark { background: var(--warn-bg); color: inherit; border-radius: 3px; padding: 0 1px; }
+.page-view .row { display: flex; flex-wrap: wrap; gap: 16px; }

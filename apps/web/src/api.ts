@@ -82,6 +82,15 @@ export interface SearchResult extends ItemSummary {
   rank: number;
   snippet: string;
   matched_fields: MatchedField[];
+  /** For a PDF that matched in its text: the first page with a query word (ADR-0039). */
+  page?: number | null;
+}
+
+export interface PageText {
+  page: number;
+  pages: number;
+  extracted_pages: number;
+  text: string;
 }
 
 /** A filter the search language took out of the query (ADR-0038); `token` is the words as typed. */
@@ -201,6 +210,8 @@ export const api = {
     request<SavedSearch>("/api/v1/searches", { method: "POST", body: JSON.stringify({ name, query }) }),
   forgetSearch: (id: string) => request<void>(`/api/v1/searches/${encodeURIComponent(id)}`, { method: "DELETE" }),
   item: (id: string) => request<ItemDetail>(`/api/v1/items/${encodeURIComponent(id)}`),
+  page: (id: string, page: number) =>
+    request<PageText>(`/api/v1/items/${encodeURIComponent(id)}/pages/${encodeURIComponent(String(page))}`),
   processing: (id: string) => request<ProcessingRun[]>(`/api/v1/items/${encodeURIComponent(id)}/processing`),
   reprocess: (id: string) =>
     request<ProcessingRun[]>(`/api/v1/items/${encodeURIComponent(id)}/reprocess`, { method: "POST" }),

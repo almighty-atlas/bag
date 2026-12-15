@@ -15,23 +15,26 @@ from pypdf.generic import DictionaryObject, NameObject, StreamObject
 PDF_TEXT = "Umzug der Buecher in den Keller"
 
 
-def build_pdf(text: str = PDF_TEXT) -> bytes:
-    """A real one-page PDF with a text layer, built without font files."""
+def build_pdf(text: str = PDF_TEXT, *more: str) -> bytes:
+    """A real PDF with a text layer, one page per text, built without font files."""
     writer = PdfWriter()
-    page = writer.add_blank_page(width=200, height=100)
-    content = StreamObject()
-    content.set_data(f"BT /F1 12 Tf 10 50 Td ({text}) Tj ET".encode("latin-1"))
-    font = DictionaryObject(
-        {
-            NameObject("/Type"): NameObject("/Font"),
-            NameObject("/Subtype"): NameObject("/Type1"),
-            NameObject("/BaseFont"): NameObject("/Helvetica"),
-        }
+    font = writer._add_object(
+        DictionaryObject(
+            {
+                NameObject("/Type"): NameObject("/Font"),
+                NameObject("/Subtype"): NameObject("/Type1"),
+                NameObject("/BaseFont"): NameObject("/Helvetica"),
+            }
+        )
     )
-    page[NameObject("/Resources")] = DictionaryObject(
-        {NameObject("/Font"): DictionaryObject({NameObject("/F1"): writer._add_object(font)})}
-    )
-    page[NameObject("/Contents")] = writer._add_object(content)
+    for page_text in (text, *more):
+        page = writer.add_blank_page(width=200, height=100)
+        content = StreamObject()
+        content.set_data(f"BT /F1 12 Tf 10 50 Td ({page_text}) Tj ET".encode("latin-1"))
+        page[NameObject("/Resources")] = DictionaryObject(
+            {NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})}
+        )
+        page[NameObject("/Contents")] = writer._add_object(content)
     buffer = io.BytesIO()
     writer.write(buffer)
     return buffer.getvalue()
