@@ -16,7 +16,7 @@ test("the timeline shows a year of days and a day opens as a search", async ({ p
   await page.goto("/#/zeitstrahl?jahr=2003");
   await expect(page.getByRole("heading", { name: "Zeitstrahl" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Heute vor einem Jahr" })).toBeVisible();
-  const day = page.getByRole("link", { name: /^9\. Juli 2003: \d+ Einträge?$/ });
+  const day = page.getByRole("link", { name: /^9\. Juli 2003: \d+ (Eintrag|Einträge)$/ });
   await expect(day).toBeVisible();
   expect(await overflowsSideways(page)).toBe(false);
   await day.click();

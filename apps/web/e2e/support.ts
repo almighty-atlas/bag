@@ -43,7 +43,9 @@ export async function waitUntilFound(page: Page, query: string, text: string): P
     .poll(
       async () => {
         const response = await page.request.get(`/api/v1/search?q=${encodeURIComponent(query)}`);
-        return JSON.stringify(await response.json()).includes(text);
+        // Only the results: the response also repeats the query (`text`, `filters`).
+        const body = (await response.json()) as { results?: unknown };
+        return JSON.stringify(body.results ?? []).includes(text);
       },
       { timeout: 15_000, message: `search "${query}" finds "${text}"` },
     )
