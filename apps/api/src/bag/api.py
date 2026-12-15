@@ -40,6 +40,7 @@ from bag.capture import (
 from bag.config import Settings
 from bag.db import connection, ready
 from bag.download import download
+from bag.links import link, list_links, unlink
 from bag.logging import configure_logging
 from bag.organize import Kind, create_named, delete_named, list_named, rename_named
 from bag.pins import list_pinned, set_pinned
@@ -51,6 +52,8 @@ from bag.schemas import (
     ItemPage,
     ItemResponse,
     ItemUpdate,
+    LinkedItem,
+    LinkPage,
     LoginRequest,
     NameCreate,
     NamedResponse,
@@ -415,6 +418,33 @@ def create_app(
     @app.delete("/api/v1/items/{item_id}/pin", response_model=ItemResponse)
     def unpin(item_id: UUID, actor: Annotated[Identity, Depends(identity)]) -> ItemResponse:
         return set_pinned(settings, actor.owner_id, item_id, False)
+
+    @app.get("/api/v1/items/{item_id}/links", response_model=LinkPage)
+    def links(
+        item_id: UUID,
+        actor: Annotated[Identity, Depends(identity)],
+        limit: Limit = 50,
+        offset: Annotated[int, Query(ge=0, le=10_000)] = 0,
+    ) -> LinkPage:
+        return list_links(settings, actor.owner_id, item_id, limit=limit, offset=offset)
+
+    @app.put("/api/v1/items/{item_id}/links/{other_id}", response_model=LinkedItem)
+    def put_link(
+        item_id: UUID,
+        other_id: UUID,
+        response: Response,
+        actor: Annotated[Identity, Depends(identity)],
+    ) -> LinkedItem:
+        linked, created = link(settings, actor.owner_id, item_id, other_id)
+        response.status_code = 201 if created else 200
+        return linked
+
+    @app.delete("/api/v1/items/{item_id}/links/{other_id}", status_code=204)
+    def delete_link(
+        item_id: UUID, other_id: UUID, actor: Annotated[Identity, Depends(identity)]
+    ) -> Response:
+        unlink(settings, actor.owner_id, item_id, other_id)
+        return Response(status_code=204)
 
     @app.delete("/api/v1/items/{item_id}", status_code=204)
     def trash(item_id: UUID, actor: Annotated[Identity, Depends(identity)]) -> Response:

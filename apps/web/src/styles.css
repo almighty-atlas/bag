@@ -265,3 +265,16 @@ h1 { overflow-wrap: anywhere; }
 .actions-menu .actions-list > * { text-align: left; }
 .meta .pinned { color: var(--accent); font-weight: 600; }
 button.pin[aria-pressed="true"] { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+
+/* Neutral links (ADR-0030): the linked items, each with "Lösen", and the search panel to add
+   more. Rows and checkboxes keep 44 px touch targets; nothing depends on dragging. */
+.links .link-list, .link-picker .picker-results { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
+.links .link-list li { display: flex; align-items: center; gap: 8px; min-height: 44px; border-bottom: 1px solid var(--border); }
+.links .link-list a { flex: 1; min-width: 0; display: grid; padding: 6px 0; color: inherit; text-decoration: none; }
+.links .link-list .title, .link-picker .title { overflow-wrap: anywhere; }
+.links .link-list button { flex: none; min-height: 44px; }
+.link-picker { display: grid; gap: 8px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.link-picker h3 { margin: 0; font-size: 16px; }
+.link-picker .grow { flex: 1 1 200px; }
+.link-picker .picker-results label { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; min-height: 44px; }
+.link-picker .picker-results input { width: 22px; height: 22px; margin: 0; grid-row: span 2; }

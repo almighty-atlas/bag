@@ -5,8 +5,9 @@ Migration `0001_foundation` creates the tables below; `0002_jobs` adds `job`,
 columns and `session` table, `0005_search_fields` the trigger-maintained weighted
 search vector, `0006_search_partial` the head vector and filename trigram index
 for prefix and substring search, `0007_search_followups` accent folding, URL words and
-the `search_names` substring keys, `0008_pinned` the Merkliste column and `0009_fold_text`
-the accent-free words of the extracted text (all below). All
+the `search_names` substring keys, `0008_pinned` the Merkliste column, `0009_fold_text`
+the accent-free words of the extracted text and `0010_neutral_links` the link constraints
+(all below). All
 have server-generated UUIDv7 primary keys. Timestamps use `timestamptz`; API
 connections use UTC. `user` is the ownership root; every other table has `owner_id`.
 
@@ -143,6 +144,17 @@ again keeps the first time and unpinning clears it. The partial index `item_pinn
 `(owner_id, pinned_at DESC, id DESC) WHERE pinned_at IS NOT NULL` serves the list. It is
 exported and imported with the item; exports without it import as not pinned. The migration
 only adds the column and the empty index (no rewrite); its downgrade drops both and every pin.
+
+Neutral links (ADR-0030, `0010_neutral_links`) are `relation` rows with
+`relation_type = 'related_to'` and `created_by = 'user'`, stored once per unordered pair with the
+smaller item id as `source_item_id`: `CHECK (relation_type <> 'related_to' OR source_item_id <
+target_item_id)` turns the existing directional unique constraint into a per-pair one.
+`CHECK (source_item_id <> target_item_id)` forbids self-links of every type; directional types
+such as `duplicate_of` keep their direction. `relation_target_idx (owner_id, target_item_id,
+relation_type)` serves lookups from the target side. The migration deleted imported self-links
+and, of pairs stored both ways, all but the earliest row, then swapped reversed rows; its
+downgrade keeps every row. Unlinking deletes the row; undo links again with a new
+`created_at`. `bag import` skips self-links and swaps reversed pairs the same way.
 
 Deletion is soft: `DELETE` sets `deleted_at` (kept on repeats), restore clears it,
 and both bump `updated_at` only when the state changes. Detail routes hide rows

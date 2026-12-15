@@ -213,6 +213,19 @@ class PinnedPage(BaseModel):
     next_offset: int | None
 
 
+class LinkedItem(ItemSummary):
+    """An item linked to another one (ADR-0030), with the time the link was made."""
+
+    linked_at: datetime
+
+
+class LinkPage(BaseModel):
+    """Live items linked to one item, newest link first."""
+
+    items: list[LinkedItem]
+    next_offset: int | None
+
+
 MatchedField = Literal["title", "filename", "tag", "note", "url", "content"]
 
 

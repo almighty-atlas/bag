@@ -195,7 +195,12 @@ read-only. `DELETE /api/v1/items/{id}` sets `deleted_at` and `POST /api/v1/items
 clears it; both are idempotent and owner-scoped. `PUT`/`DELETE /api/v1/items/{id}/pin`
 pin or unpin an item for the Merkliste (ADR-0028, `item.pinned_at`; pinning again keeps
 the first pin time), `GET /api/v1/pins` lists pinned, non-trashed items newest pin first
-(offset paging), and listing and search accept `pinned=true|false`. Trashed items disappear from
+(offset paging), and listing and search accept `pinned=true|false`.
+`PUT`/`DELETE /api/v1/items/{id}/links/{other}` link and unlink two live items (ADR-0030,
+`links.py`): one `related_to` row per unordered pair, `201` for a new link and `200` for an
+existing one from either side, `204` on unlink, `422` for a self-link and `404` for unknown,
+foreign or trashed items. `GET /api/v1/items/{id}/links` lists live linked items newest link
+first (offset paging); trashed partners stay hidden until restored. Trashed items disappear from
 detail, download, processing and default listings but remain listable and
 searchable with `trashed=true`. Nothing is removed until `bag purge` hard-deletes
 items trashed longer than `BAG_TRASH_RETENTION_DAYS`, one owner-scoped transaction
@@ -392,7 +397,11 @@ labels (`labels.ts`); unknown values are shown as sent. The menu and the item vi
 "Merken"/"Gemerkt" (`aria-pressed`, applied only after the server confirmed it); pinned rows
 show "★ gemerkt", and the "Merkliste" page (`pins.tsx`, `#/merkliste`, main navigation) lists
 `GET /api/v1/pins` with undo after an unpin. Feed, search and Merkliste rows share
-`item-row.tsx`.
+`item-row.tsx`. The item view's "Verknüpft" section (`links.tsx`) lists linked items with
+"Lösen" and undo; "Verknüpfen…" opens an inline search panel (not a modal) to tick several
+results and link them one request each, a failed one staying ticked. Escape closes it and
+returns focus to its button. Vitest covers the component and the browser tests cover linking,
+both sides, unlink with undo and the keyboard path in Firefox, Chromium and WebKit.
 
 Crashes may leave unpublished `.upload-*` files or published objects without a
 database reference. They are retained until `bag gc` removes them under the
@@ -468,9 +477,8 @@ See [TODO](../TODO.md) for actionable fixes and acceptance tests.
   for `thumbnail_available`). The layout was checked once in headless Chromium 155
   (Linux/musl) at 1280 and 390 px width against a seeded local Bag; no macOS, Android
   or other real-device check has happened. The six concept mockups are design exploration, not built UI screenshots.
-- The relation table enforces owner-scoped foreign keys and directional
-  uniqueness but not a symmetric, no-self related_to constraint. There is
-  no relation API or UI.
+- Neutral links (ADR-0030) have an API and an item-view UI. There is no link count on feed
+  rows, no linking from the feed's "⋯" menu, no drag and drop and no link suggestion.
 - URL fetching extracts HTML title and page text, not Open Graph, JSON-LD
   or canonical identity. General field provenance and explicit user-empty
   overrides are not implemented; reprocessing NULL-only defaults may
