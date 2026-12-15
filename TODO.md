@@ -96,8 +96,6 @@ now "actual clients" means CachyOS, macOS and iPhone; Android follows later.
         hidden/visible) on real macOS and Android browsers. A new thumbnail
         appearing without a reload is covered by the browser tests (Firefox,
         Chromium, WebKit); tab hidden/visible only by vitest with fake timers.
-      - Fallback wording cannot say why a skipped preview is missing: the
-        API does not expose the `skipped` reason.
 - [ ] **Thumbnail follow-ups:** measure worker memory on the production host
       against ADR-0023's 1 GiB child limit; decide on HEIC/AVIF and color
       profile handling if real captures need them.

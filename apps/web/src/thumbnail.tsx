@@ -49,6 +49,13 @@ export const PREVIEW_MESSAGES = {
   unloadable: "Vorschau konnte nicht geladen werden",
 } as const;
 
+/** Why there is no preview, for the tokens the thumbnail processor records when it skips. */
+export const SKIP_MESSAGES: Record<string, string> = {
+  too_large: "Keine Vorschau: Das Bild ist dafür zu groß.",
+  unsupported_format: "Keine Vorschau: Dieses Bildformat wird dafür nicht unterstützt.",
+  output_too_large: "Keine Vorschau: Sie wäre zu groß geworden.",
+};
+
 /** What the person is told next to a missing preview: the original is a separate, intact object. */
 export const ORIGINAL_SAFE = "Das Original ist unverändert gespeichert.";
 
@@ -62,18 +69,25 @@ interface ThumbnailProps {
   alt: string;
   state: PreviewState;
   variant: "card" | "detail";
+  /** The skipped run's reason token, when known (detail view only). */
+  reason?: string | null | undefined;
 }
 
 /**
  * The preview or a readable stand-in. A failed request swaps the image for text, so no broken
  * image icon or permanently empty frame ever appears, and it affects no other card.
  */
-export function Thumbnail({ id, alt, state, variant }: ThumbnailProps) {
+export function Thumbnail({ id, alt, state, variant, reason }: ThumbnailProps) {
   const [load, setLoad] = useState<"loading" | "loaded" | "failed">("loading");
   if (state === "none" || state === "trashed") return null;
 
+  const skipped = state === "missing" && reason ? SKIP_MESSAGES[reason] : undefined;
   const message =
-    state === "try" ? (load === "failed" ? PREVIEW_MESSAGES.unloadable : null) : PREVIEW_MESSAGES[state];
+    state === "try"
+      ? load === "failed"
+        ? PREVIEW_MESSAGES.unloadable
+        : null
+      : (skipped ?? PREVIEW_MESSAGES[state]);
   if (message !== null) {
     return (
       <span class={`thumb ${variant} note`} data-preview={load === "failed" ? "unloadable" : state}>

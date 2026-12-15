@@ -249,3 +249,5 @@ class ProcessingRunResponse(BaseModel):
     last_error: str | None
     started_at: datetime | None
     finished_at: datetime | None
+    # Why a skipped run did nothing, as a stable token such as "too_large"; else null.
+    skip_reason: str | None = None

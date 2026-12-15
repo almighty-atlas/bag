@@ -270,6 +270,8 @@ def test_oversized_and_unsupported_images_are_skipped_with_a_reason(
     for name, item_id in ids.items():
         run = runs(client, headers, item_id)["thumbnail"]
         assert run["status"] == "skipped" and run["last_error"] is None
+        # The reason reaches the client, so the UI can say why there is no preview.
+        assert run["skip_reason"] == cases[name][1]
         with connection(settings) as conn:
             row = conn.execute("SELECT metadata FROM item WHERE id = %s", (item_id,)).fetchone()
         assert row is not None and row["metadata"]["thumbnail"] == {"reason": cases[name][1]}
@@ -280,13 +282,23 @@ def test_oversized_and_unsupported_images_are_skipped_with_a_reason(
     with connection(settings) as conn:
         row = conn.execute("SELECT metadata FROM item WHERE id = %s", (big,)).fetchone()
     assert row is not None and row["metadata"]["thumbnail"] == {"reason": "too_large"}
+    assert runs(client, headers, big)["thumbnail"]["skip_reason"] == "too_large"
     for item_id in (svg, text, pdf):
         assert runs(client, headers, item_id)["thumbnail"]["status"] == "skipped"
+        assert runs(client, headers, item_id)["thumbnail"]["skip_reason"] is None
         assert client.get(thumbnail_url(item_id), headers=headers).status_code == 404
     # An SVG with a script is stored as an opaque original and never rendered or inlined.
     assert_attachment_only(client, headers, svg)
     assert client.get(f"/api/v1/items/{svg}/content", headers=headers).content == SVG
     assert not any(thumbnail_rows(settings, item_id) for item_id in (*ids.values(), svg, text))
+    # Only stable tokens are passed on, never free text a processor may have stored.
+    with connection(settings) as conn:
+        conn.execute(
+            "UPDATE item SET metadata = jsonb_set(metadata, '{thumbnail,reason}', "
+            "'\"Datei <b>kaputt</b>\"') WHERE id = %s",
+            (ids["scan.bmp"],),
+        )
+    assert runs(client, headers, ids["scan.bmp"])["thumbnail"]["skip_reason"] is None
 
 
 def test_text_urls_and_missing_originals_are_not_thumbnailed(
