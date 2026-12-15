@@ -17,7 +17,7 @@ connections use UTC. `user` is the ownership root; every other table has `owner_
 | `api_token` | Owner, name, unique SHA-256 token hash, scopes, optional expiry, creation/use/revocation times |
 | `session` | Owner, unique SHA-256 hash of the cookie token, creation, last-seen, expiry and revocation times |
 | `item` | Original content, source, kind, note, capture key, hash, status, timestamps, deletion marker and extraction fields |
-| `blob` | Item, role (`original`, or derived `snapshot` and `thumbnail`, one row per derived role), SHA-256, size, MIME and hash-derived path |
+| `blob` | Item, role (`original`, or derived `snapshot`, `archive` and `thumbnail`, one row per derived role), SHA-256, size, MIME and hash-derived path |
 | `processing_run` | Unique owner/item/processor, status, attempts, error and run times |
 | `job` | Queue entry per owner/item/processor: status, attempts, limit, `run_after`, lease expiry and worker ID |
 | `tag` | Owner-scoped unique tag name |
@@ -99,8 +99,10 @@ Processors may write only `mime_type`, `kind`, `extracted_text` and `language`,
 default `title` where it is NULL, add non-original blob rows (one per role,
 replaced on rerun), and merge a per-processor object into `item.metadata`
 (`text_extract.truncated` and `extracted_bytes`; `language.detected`;
-`url_fetch.final_url`, `status`, `redirects`, `size_bytes`, `fetched_at`, `page` or
-`skipped` with the reason). They never modify
+`url_fetch.final_url`, `status`, `redirects`, `size_bytes`, `fetched_at`, `page`,
+`archive` (resource counts, size and scope, ADR-0043) or `skipped` with the reason;
+`ocr.engine`, `languages`, `words`, `confidence` for images and
+`pdf_text.ocr_pages` / `ocr_skipped` for scanned PDF pages, ADR-0040). They never modify
 `content`, `user_note`, blobs or relations, nor a `title` the user set or cleared.
 `url_fetch.page` (ADR-0031) holds the saved page's own hints as bounded plain text:
 `title`, `description`, `site_name`, `page_type`, `canonical_url`, `author`,
@@ -115,6 +117,12 @@ the run fails permanently and `extracted_text` stays NULL. `language` holds ISO
 639-1 `de` or `en` and selects the stemming configuration of `search_vector`; the
 reserved marker `metadata.language.user = true` means the value was chosen by the
 user and detection must leave it alone.
+
+`metadata.link_check` is written by the link watcher (ADR-0041), not by a processor:
+`status` (`ok`, `changed`, `gone`, `unreachable`, `failing`, `skipped`), `checked_at`,
+`since` (or `failing_since`), `http_status`, `similarity`, `final_url`, `failures`. It
+never bumps `updated_at`. Items imported from other apps (ADR-0042) carry
+`source = 'import:<format>'` and a UUIDv5 `client_capture_id` of format and source key.
 
 Duplicate relations always target a root item, one that is not itself the source
 of a `duplicate_of` relation, because `created_at` is the transaction start time

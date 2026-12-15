@@ -8,6 +8,15 @@ export type LinkStatus =
   | "failing"
   | "skipped";
 
+export interface PageArchive {
+  size_bytes: number;
+  resources: number;
+  foreign: number;
+  over_limit: number;
+  failed: number;
+  scope: string;
+}
+
 export interface LinkCheck {
   status: LinkStatus;
   checked_at: string;
@@ -89,6 +98,8 @@ export interface ItemDetail {
   pinned_at: string | null;
   link?: LinkPreview | null;
   field_sources?: Record<string, FieldSource>;
+  /** The standalone archive of a saved page, when one was made (ADR-0043). */
+  archive?: PageArchive | null;
   /** The link watcher's last look at a saved page (ADR-0041). */
   link_check?: LinkCheck | null;
   /** Set when the extracted text, or some PDF pages of it, came from OCR (ADR-0040). */
@@ -460,6 +471,10 @@ export const thumbnailUrl = (id: string): string =>
   `/api/v1/items/${encodeURIComponent(id)}/thumbnail`;
 export const snapshotUrl = (id: string): string =>
   `/api/v1/items/${encodeURIComponent(id)}/snapshot`;
+
+/** The standalone page archive with images, styles and fonts inlined (ADR-0043). */
+export const archiveUrl = (id: string): string =>
+  `/api/v1/items/${encodeURIComponent(id)}/archive`;
 
 /** Absolute http(s) URL on a single line: capture it as a link instead of text. */
 export const looksLikeUrl = (text: string): boolean =>

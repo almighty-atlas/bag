@@ -256,6 +256,19 @@ class LinkCheck(BaseModel):
     final_url: str | None = None
 
 
+class PageArchive(BaseModel):
+    """The standalone archive of a saved page (ADR-0043), at /items/{id}/archive."""
+
+    size_bytes: int
+    # Images, stylesheets and fonts inlined; left out because of the site scope, the
+    # limits, or because they failed or were of another type.
+    resources: int
+    foreign: int = 0
+    over_limit: int = 0
+    failed: int = 0
+    scope: str
+
+
 class RecognisedText(BaseModel):
     """The extracted text, or some PDF pages of it, was recognised by OCR (ADR-0040)."""
 
@@ -290,6 +303,7 @@ class ItemResponse(BaseModel):
     field_sources: dict[str, FieldSource] = Field(default_factory=dict)
     recognised: RecognisedText | None = None
     link_check: LinkCheck | None = None
+    archive: PageArchive | None = None
     created_at: datetime
     captured_at: datetime
     updated_at: datetime

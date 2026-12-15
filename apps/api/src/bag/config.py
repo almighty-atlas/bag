@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -25,6 +26,12 @@ class Settings(BaseSettings):
     # Link watcher (vision P-02): saved links are checked again after this many days, at
     # most this many per maintenance run, one request per host per run with this pause in
     # between. 0 days turns the watcher off; it is also off while fetch_urls is false.
+    # Page archives (vision P-01, ADR-0043): which images, styles and fonts of a saved page
+    # are fetched into its standalone archive: none ("off"), those of the page's own site
+    # ("same-site") or from any public host ("all"); at most so many, and so many bytes.
+    archive_pages: Literal["off", "same-site", "all"] = "same-site"
+    archive_max_resources: int = Field(default=80, ge=0, le=500)
+    archive_max_bytes: int = Field(default=20 * 1024 * 1024, ge=0, le=200 * 1024 * 1024)
     link_check_days: int = Field(default=30, ge=0, le=3650)
     link_check_batch: int = Field(default=40, ge=1, le=1000)
     link_check_delay_seconds: float = Field(default=2.0, ge=0, le=60)

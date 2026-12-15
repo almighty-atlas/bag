@@ -619,6 +619,10 @@ def create_app(
     def snapshot(item_id: UUID, actor: Annotated[Identity, Depends(identity)]) -> StreamingResponse:
         return download(settings, actor.owner_id, item_id, storage, "snapshot")
 
+    @app.get("/api/v1/items/{item_id}/archive")
+    def archive(item_id: UUID, actor: Annotated[Identity, Depends(identity)]) -> StreamingResponse:
+        return download(settings, actor.owner_id, item_id, storage, "archive")
+
     @app.get("/api/v1/items/{item_id}/thumbnail")
     def thumbnail(
         item_id: UUID,

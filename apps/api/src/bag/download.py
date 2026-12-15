@@ -10,7 +10,7 @@ from bag.config import Settings
 from bag.db import connection
 from bag.storage import BlobStorage, StoredBlob, chunks
 
-Role = Literal["original", "snapshot"]
+Role = Literal["original", "snapshot", "archive"]
 SNAPSHOT_EXTENSIONS = {
     "text/html": ".html",
     "application/xhtml+xml": ".xhtml",
@@ -60,7 +60,7 @@ def download(
         filename = safe_filename(row["original_filename"], "download")
     else:
         extension = SNAPSHOT_EXTENSIONS.get(row["mime_type"], "")
-        filename = safe_filename(row["title"], "snapshot")[:120] + extension
+        filename = safe_filename(row["title"], role)[:120] + extension
     # Always an attachment with a sandbox: fetched pages and uploads are untrusted.
     return OriginalResponse(
         source,

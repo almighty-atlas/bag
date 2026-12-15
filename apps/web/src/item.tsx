@@ -4,6 +4,7 @@ import { ItemActions } from "./actions";
 import {
   ApiError,
   api,
+  archiveUrl,
   snapshotUrl,
   type ItemDetail,
   type ProcessingRun,
@@ -31,7 +32,7 @@ export const PREVIEW_POLL_LIMIT = 15;
 /** Snapshot HTML with a policy that blocks every network load and script before the page's own head. */
 export function sandboxedDocument(html: string): string {
   const policy =
-    "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:\">";
+    "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:\">";
   const base = '<base target="_blank">';
   const headMatch = /<head[^>]*>/i.exec(html);
   if (headMatch) {
@@ -61,19 +62,32 @@ export function ItemView({
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
 
-  const loadPreview = async () => {
-    if (preview !== null) {
+  const [previewOf, setPreviewOf] = useState<"snapshot" | "archive">(
+    "snapshot",
+  );
+
+  /** Shows (or closes) the snapshot or the archive in the sandboxed preview. */
+  const loadPreview = async (of: "snapshot" | "archive" = "snapshot") => {
+    if (preview !== null && previewOf === of) {
       setPreview(null);
       return;
     }
     try {
-      const response = await fetch(snapshotUrl(id), {
-        credentials: "same-origin",
-      });
+      const response = await fetch(
+        of === "archive" ? archiveUrl(id) : snapshotUrl(id),
+        {
+          credentials: "same-origin",
+        },
+      );
       if (!response.ok) throw new Error(String(response.status));
       setPreview(sandboxedDocument(await response.text()));
+      setPreviewOf(of);
     } catch {
-      setError("Snapshot konnte nicht geladen werden.");
+      setError(
+        of === "archive"
+          ? "Archiv konnte nicht geladen werden."
+          : "Snapshot konnte nicht geladen werden.",
+      );
     }
   };
 
@@ -214,7 +228,12 @@ export function ItemView({
         <section class="card link-notice" role="status">
           <p>{linkCheckNotice(item.link_check)}</p>
           {item.mime_type === "text/html" && preview === null && (
-            <button type="button" onClick={() => void loadPreview()}>
+            <button
+              type="button"
+              onClick={() =>
+                void loadPreview(item.archive ? "archive" : "snapshot")
+              }
+            >
               Archivierte Fassung anzeigen
             </button>
           )}
@@ -284,9 +303,23 @@ export function ItemView({
             </a>
           )}
           {item.kind === "url" && item.mime_type === "text/html" && (
-            <button type="button" onClick={() => void loadPreview()}>
-              {preview === null ? "Vorschau anzeigen" : "Vorschau schließen"}
+            <button type="button" onClick={() => void loadPreview("snapshot")}>
+              {preview !== null && previewOf === "snapshot"
+                ? "Vorschau schließen"
+                : "Vorschau anzeigen"}
             </button>
+          )}
+          {item.kind === "url" && item.archive && (
+            <button type="button" onClick={() => void loadPreview("archive")}>
+              {preview !== null && previewOf === "archive"
+                ? "Archiv schließen"
+                : "Archiv ansehen"}
+            </button>
+          )}
+          {item.kind === "url" && item.archive && (
+            <a class="button" href={archiveUrl(id)} download>
+              Archiv herunterladen
+            </a>
           )}
           <button type="button" class="danger" onClick={() => void trash()}>
             In den Papierkorb
@@ -296,7 +329,11 @@ export function ItemView({
       <ItemLinks id={id} />
       {preview !== null && (
         <section class="card">
-          <h2>Snapshot (ohne Skripte, ohne Netzwerk)</h2>
+          <h2>
+            {previewOf === "archive"
+              ? "Archiv mit Bildern und Stilen (ohne Skripte, ohne Netzwerk)"
+              : "Snapshot (ohne Skripte, ohne Netzwerk)"}
+          </h2>
           {/* No allow-* flags: scripts, forms, same-origin access and navigation are all off. */}
           <iframe
             class="preview"

@@ -128,6 +128,14 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
       host), marked gone, unreachable or changed in `metadata.link_check`, badges in the
       feed, a notice with "Archivierte Fassung anzeigen", `ist:offline` / `ist:verändert`,
       `bag check-links`.
+- [x] **Standalone page archives** (P-01, #45, [ADR-0043](docs/decisions/0043-page-archives.md)):
+      `archive` blob beside the snapshot with images, styles and fonts inlined through the
+      SSRF-guarded fetcher, active content removed, CSP inside; "Archiv ansehen" in the
+      sandboxed preview; scope `same-site` by default.
+- [ ] **Page archives, still open:** decide `BAG_ARCHIVE_PAGES` (`same-site` vs `all`);
+      run `bag reprocess --kind url --scope all` on the real Bag and watch storage; a
+      screenshot or PDF of the page would need a browser engine (later, if ever); pages
+      built by JavaScript need the extension to send the rendered DOM.
 - [x] **Imports from other apps** (C-09, #47, [ADR-0042](docs/decisions/0042-legacy-imports.md)):
       `bag import --from` bookmarks, Pocket, Raindrop, Instapaper, Keep, Evernote,
       Markdown/Obsidian/Apple Notes folders and Telegram; original dates, tags, folders,

@@ -220,6 +220,11 @@ Search queries may carry filters as words (`art:pdf`, `tag:x`, `site:host`, `jah
 `vor:`/`nach:`, `ist:gemerkt`, `hat:notiz`; ADR-0038), parsed by `bag.query` into bound SQL
 conditions; anything not understood stays text. `GET /api/v1/search/facets` counts the hits
 by kind, year, tag and site, and `/api/v1/searches` stores named queries per user.
+For HTML pages `url_fetch` also stores an `archive` blob (`bag.archive`, ADR-0043): the
+page re-serialised without active content, with images, stylesheets and fonts fetched
+through the same `UrlFetcher` (scope `BAG_ARCHIVE_PAGES`, count, byte and time limits),
+checked by their bytes and inlined as `data:` URIs, under a CSP meta that allows nothing
+else. It is served like the snapshot (`/items/{id}/archive`, attachment, sandbox).
 `bag import --from FORMAT` (`bag.legacy`, ADR-0042) reads bookmark, read-later and note-app
 exports into `Entry` values and captures each through the normal capture functions, with a
 UUIDv5 client capture ID per format and source key, `import:<format>` as source and the

@@ -23,6 +23,7 @@ from bag.schemas import (
     ItemUpdate,
     LinkCheck,
     LinkPreview,
+    PageArchive,
     ProcessingRunResponse,
     RecognisedText,
     TextCapture,
@@ -226,11 +227,19 @@ def provenance(kind: str, metadata: dict[str, Any]) -> dict[str, Any]:
             )
         except ValidationError:
             check = None
+    archive = None
+    stored = fetch.get("archive") if isinstance(fetch, dict) else None
+    if kind == "url" and isinstance(stored, dict) and "size_bytes" in stored:
+        try:
+            archive = PageArchive.model_validate(stored)
+        except ValidationError:
+            archive = None
     return {
         "link": link,
         "field_sources": fields,
         "recognised": recognised_text(metadata),
         "link_check": check,
+        "archive": archive,
     }
 
 

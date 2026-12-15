@@ -363,7 +363,17 @@ title fills an empty `title`, and HTML or plain text becomes searchable
 API). A refused destination is reported as `skipped` in the `url_fetch` run, not
 as an error. Set `BAG_FETCH_URLS=false` to keep the worker
 offline; the only outbound requests Bag ever makes are this GET to the saved URL's
-own host and, rarely, the same GET again from the link watcher.
+own host, the page's images, styles and fonts for its archive (below), and, rarely, the
+same GET again from the link watcher.
+
+Every saved HTML page also gets a standalone archive (ADR-0043): one HTML file with its
+images, stylesheets and fonts inlined, scripts, frames and event handlers removed and a
+policy inside that blocks every load. "Archiv ansehen" shows it in the sandboxed preview;
+`GET /api/v1/items/{id}/archive` downloads it. By default only resources from the page's
+own site are fetched (`BAG_ARCHIVE_PAGES=same-site`); `all` also fetches from CDNs and
+other hosts, which then see the request; `off` makes no archive. At most
+`BAG_ARCHIVE_MAX_RESOURCES` (80) resources and `BAG_ARCHIVE_MAX_BYTES` (20 MiB) per page.
+Run `bag reprocess --kind url --scope all` to archive links saved earlier.
 
 The link watcher (ADR-0041) runs with the worker's daily maintenance: links not
 checked for `BAG_LINK_CHECK_DAYS` (30) are fetched again, at most

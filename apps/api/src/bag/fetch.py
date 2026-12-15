@@ -175,6 +175,10 @@ class UrlFetcher:
     timeout: float = 10.0
     max_redirects: int = 5
     policy: Policy = is_public_address
+    # Standalone page archives (ADR-0043); off unless configured from settings.
+    archive_scope: str = "off"
+    archive_max_resources: int = 80
+    archive_max_bytes: int = 20 * 1024 * 1024
 
     def with_settings(self, settings: Settings) -> "UrlFetcher":
         return replace(
@@ -183,6 +187,9 @@ class UrlFetcher:
             max_bytes=settings.fetch_max_bytes,
             timeout=settings.fetch_timeout_seconds,
             max_redirects=settings.fetch_max_redirects,
+            archive_scope=settings.archive_pages,
+            archive_max_resources=settings.archive_max_resources,
+            archive_max_bytes=settings.archive_max_bytes,
         )
 
     def _connect(self, destination: Destination) -> http.client.HTTPConnection:
@@ -276,8 +283,12 @@ class UrlFetcher:
         defaults: dict[str, str] = {}
         provenance: dict[str, str] = {}
         page: dict[str, object] = {}
+        blobs = [SnapshotBlob("snapshot", snapshot, fetched.mime_type)]
+        archive: dict[str, object] = {}
         if fetched.mime_type in {"text/html", "application/xhtml+xml", "text/plain"}:
             text = fetched.body.decode(fetched.charset or "utf-8", errors="replace")
+            if fetched.mime_type != "text/plain" and self.archive_scope in {"same-site", "all"}:
+                archive = self._archive(fetched.url, text, storage, blobs)
             if fetched.mime_type == "text/plain":
                 updates["extracted_text"] = clean_text(text)
             else:
@@ -308,8 +319,32 @@ class UrlFetcher:
                 "size_bytes": len(fetched.body),
                 "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 **({"page": page} if page else {}),
+                **({"archive": archive} if archive else {}),
             },
             defaults=defaults,
             provenance=provenance,
-            blobs=[SnapshotBlob("snapshot", snapshot, fetched.mime_type)],
+            blobs=blobs,
         )
+
+    def _archive(
+        self, url: str, text: str, storage: BlobStorage, blobs: list[SnapshotBlob]
+    ) -> dict[str, object]:
+        """Build and store the standalone archive; a failure never fails the fetch."""
+        # Imported here: archive builds on this module's fetcher.
+        from bag.archive import build_archive
+
+        try:
+            data, stats = build_archive(
+                self,
+                url,
+                text,
+                scope="all" if self.archive_scope == "all" else "same-site",
+                max_resources=self.archive_max_resources,
+                max_bytes=self.archive_max_bytes,
+            )
+            limit = self.max_bytes + self.archive_max_bytes * 2
+            stored = storage.put(io.BytesIO(data), limit)
+        except (UploadTooLarge, StorageError, RecursionError, ValueError):
+            return {"error": "Archive could not be built or stored"}
+        blobs.append(SnapshotBlob("archive", stored, "text/html"))
+        return {**stats, "size_bytes": stored.size_bytes, "scope": self.archive_scope}
