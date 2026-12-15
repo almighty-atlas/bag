@@ -60,6 +60,13 @@ the output); 2 usage or configuration error; 3 server not reachable after the re
 for f in ~/Downloads/Rechnung*.pdf; do bagc add "$f" --note Rechnung && mv "$f" ~/Archiv/; done
 ```
 
+## Clipboard and recent items
+
+`bagc add --clipboard` saves what the Wayland clipboard holds (needs `wl-paste` from
+wl-clipboard): copied files as files, an image as `Zwischenablage-<time>.png`, text as text,
+a single http(s) address as a link. `bagc recent [--limit N] [--json]` lists the last saved
+items. Both are what the DMS Bag Shelf (`clients/dms-shelf`) calls.
+
 ## For AI assistants: `bagc mcp`
 
 `bagc mcp` makes the Bag available to an AI assistant that speaks the Model Context Protocol

@@ -52,8 +52,8 @@ accounts, decisions). Each line points to the full entry below; tick it here and
       link check; set up the mail folder, filter rule and `BAG_MAIL_*` (C-05); try
       `bag import --from … --dry-run` with real exports from Pocket, Keep, bookmarks or
       notes before the real import (C-09).
-- [ ] **Linux Shared Shelf (C-02, #39):** approved 2026-12-15; validate on the Niri/DMS
-      machine (Phase 4).
+- [ ] **Linux Shared Shelf (C-02, #39):** install the prototype `clients/dms-shelf` on the
+      Niri/DMS machine and run its 17-step test plan (Phase 4).
 - [ ] **Decide:** Background Sync for the outbox once Android is in scope (V-03); inline
       PDF rendering on a page (F-06, ADR-0005); the CPU/RAM budget for a local model on
       the server (A-01/A-03). Vision §15 is otherwise answered (Open Source, 2026-12-15).
@@ -329,7 +329,9 @@ mandatory cloud providers or unwanted overwrite of user input.
 
 ## Phase 4 — Linux Shared Shelf: validate, then build minimal slice
 
-Approved by the owner on 2026-12-15 (vision C-02, #39).
+Approved by the owner on 2026-12-15 (vision C-02, #39). Prototype built: the DMS widget
+`clients/dms-shelf/BagShelf` over `bagc` ([ADR-0048](docs/decisions/0048-dms-shelf.md)); the
+owner runs the test plan in `clients/dms-shelf/README.md` and the results go here.
 
 - [ ] On Niri+DMS 2.0 validate popout, native drop/paste payloads,
       recent API items and supported OS open/copy/download. If DMS is

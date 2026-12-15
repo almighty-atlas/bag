@@ -534,6 +534,13 @@ selection (as a quote, linked to its page) or an image, with a token from the **
 page. Build it with `npm ci && npm run build` in `apps/extension` and load `dist/` unpacked;
 see [`apps/extension/README.md`](apps/extension/README.md).
 
+## Linux: Bag Shelf for DMS
+
+On Niri with DankMaterialShell, the `bagShelf` bar widget takes dropped files, links and
+text, typed thoughts and the clipboard, and lists what was saved last
+([`clients/dms-shelf`](clients/dms-shelf/README.md), ADR-0048). It works through `bagc`.
+A prototype: its test plan is in the plugin's README.
+
 ## Command-line client
 
 `bagc` saves text, links and files and finds them again from the terminal, using only the
