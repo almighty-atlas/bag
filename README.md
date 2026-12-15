@@ -527,6 +527,16 @@ dockerd > /tmp/dockerd.log 2>&1 &
 E2E_CA_CERT=/root/.ccr/ca-bundle.crt sh scripts/e2e.sh --browser
 ```
 
+`tests/test_export_scale.py` proves that an export survives a move to an empty Bag: it
+generates items of every kind (shared originals, page snapshots, thumbnails, trash,
+Merkliste, tags with provenance, collections, both link shapes, awkward Unicode) with SQL,
+exports, empties the database and storage, imports, and compares every exported table row
+by row (including the search columns), every object by hash and a few searches; a second
+import must change nothing. CI uses 500 items; run the large variant locally with
+`BAG_ROUNDTRIP_ITEMS=10000 uv run pytest tests/test_export_scale.py`. Membership rows of
+tags and collections are exported without their own ID and timestamp (ADR-0014), so the
+test ignores those two columns.
+
 ### Supply chain
 
 `.github/dependabot.yml` asks for weekly version updates of the Python lock (uv), the web

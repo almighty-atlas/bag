@@ -28,3 +28,12 @@ contract for `bag import`, which restores by ID and skips rows that exist. Objec
 match storage, not the sum of items. A corrupt or missing original fails the
 export instead of silently omitting it. Text originals live only in
 `items.jsonl`; readers must treat every string as untrusted content.
+
+## Verification (2026-12-15)
+
+`tests/test_export_scale.py` (vision Q-01) exports a generated Bag, imports it into an
+empty one and finds every exported column identical, including the trigger-maintained
+search columns, every object by hash and sample searches. Not carried, by design: the
+owner (the import adopts the target user) and the IDs and timestamps of tag and
+collection membership rows, which the import recreates. Tokens, sessions and queue
+entries are not part of the export.
