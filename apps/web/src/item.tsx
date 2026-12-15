@@ -75,7 +75,8 @@ export function ItemView({ id }: { id: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  const imageState = item ? previewState(item, { run: runs.find((run) => run.processor === "thumbnail") }) : "none";
+  const thumbnailRun = runs.find((run) => run.processor === "thumbnail");
+  const imageState = item ? previewState(item, { run: thumbnailRun }) : "none";
 
   useEffect(() => {
     if (imageState !== "pending") return;
@@ -150,7 +151,14 @@ export function ItemView({ id }: { id: string }) {
       <ItemActions item={item} onPinned={(pinnedAt) => setItem((old) => old && { ...old, pinned_at: pinnedAt })} />
       {imageState !== "none" && (
         <div class="detail-preview">
-          <Thumbnail key={item.id} id={item.id} alt={thumbnailAlt(item)} state={imageState} variant="detail" />
+          <Thumbnail
+            key={item.id}
+            id={item.id}
+            alt={thumbnailAlt(item)}
+            state={imageState}
+            variant="detail"
+            reason={thumbnailRun?.skip_reason}
+          />
         </div>
       )}
       {item.kind === "url" && item.link && <LinkCard link={item.link} saved={item.content} />}

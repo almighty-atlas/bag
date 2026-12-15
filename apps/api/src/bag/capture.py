@@ -1,5 +1,6 @@
 import hashlib
 import logging
+import re
 from typing import Any, BinaryIO
 from uuid import UUID
 
@@ -296,12 +297,25 @@ def restore_item(settings: Settings, owner_id: UUID, item_id: UUID) -> ItemRespo
 def _runs(
     conn: psycopg.Connection[Row], owner_id: UUID, item_id: UUID
 ) -> list[ProcessingRunResponse]:
+    # A skipped run's stable reason token (e.g. the thumbnail's "too_large") comes from the
+    # processor's own metadata; free-form text there is never passed on.
     rows = conn.execute(
-        "SELECT processor, status, attempts, last_error, started_at, finished_at "
-        "FROM processing_run WHERE owner_id = %s AND item_id = %s ORDER BY processor",
+        "SELECT r.processor, r.status, r.attempts, r.last_error, r.started_at, r.finished_at, "
+        "CASE WHEN r.status = 'skipped' THEN i.metadata #>> ARRAY[r.processor, 'reason'] END "
+        "AS skip_reason FROM processing_run r JOIN item i ON (i.owner_id = r.owner_id "
+        "AND i.id = r.item_id) WHERE r.owner_id = %s AND r.item_id = %s ORDER BY r.processor",
         (owner_id, item_id),
     ).fetchall()
-    return [ProcessingRunResponse.model_validate(row) for row in rows]
+    return [
+        ProcessingRunResponse.model_validate(
+            {**row, "skip_reason": row["skip_reason"] if _token(row["skip_reason"]) else None}
+        )
+        for row in rows
+    ]
+
+
+def _token(value: str | None) -> bool:
+    return value is not None and re.fullmatch(r"[a-z_]{1,40}", value) is not None
 
 
 def get_processing(
