@@ -501,8 +501,12 @@ accents), pasting an image next to typed text, the ⋯ menu by keyboard and touc
 Merkliste with undo and on a second signed-in browser after a reload, partial filename
 hits, sideways overflow from 320 to 1280 px, the two-line excerpt clamp, a save whose
 answer is lost (warning, then saving again creates no duplicate), a save after the session
-ended elsewhere (visible error, text kept) and image previews that appear in the feed
-without a reload and in the detail view.
+ended elsewhere (visible error, text kept), image previews that appear in the feed
+without a reload and in the detail view, and the Web Share Target through the real
+service worker: a shared link with its title saved once, a shared text with a file that
+waits on the device across a reload, and a pending share discarded only after the
+confirmation. Playwright cannot open a share sheet, so these tests submit the same
+multipart form to `/share` that the operating system sends.
 With `E2E_KEEP=1` the stack stays up and the script prints `E2E_BASE_URL`, `E2E_USER` and
 `E2E_PASSWORD` for repeated runs (`npx playwright test` in `apps/web`). WebKit is not
 iOS: the installed PWA, safe areas, the iOS keyboard, photo picker, paste bubble, share

@@ -80,13 +80,19 @@ export function startWorker(caches: FakeCaches) {
   return {
     install: () => run("install"),
     activate: () => run("activate"),
-    /** A multipart POST /share; resolves to the redirect, rejects if the worker's response fails. */
-    async post(fields: [string, string | File][]) {
+    /**
+     * A multipart POST /share; resolves to the redirect, rejects if the worker's response fails.
+     * `asParsed` hands the form over without Node's multipart round trip, which turns the empty,
+     * nameless file part of a form without a chosen file into a string; browsers keep it a File.
+     */
+    async post(fields: [string, string | File][], { asParsed = false } = {}) {
       const form = new FormData();
       for (const [name, value] of fields) form.append(name, value);
+      const request = new Request(`${ORIGIN}/share`, { method: "POST", body: form });
+      if (asParsed) request.formData = () => Promise.resolve(form);
       let responded: Promise<Response> | undefined;
       listeners["fetch"]?.({
-        request: new Request(`${ORIGIN}/share`, { method: "POST", body: form }),
+        request,
         respondWith: (value: Promise<Response>) => (responded = value),
       });
       if (responded === undefined) throw new Error("service worker did not handle POST /share");
