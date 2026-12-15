@@ -7,7 +7,8 @@ import { isPending, mergeDetails, usePendingRefresh } from "./feed-refresh";
 import { ItemRow, KIND_ICON, type Row } from "./item-row";
 import { kindLabel } from "./labels";
 import { Notice, type NoticeState } from "./notice";
-import { PendingShares, DISCARD_CONFIRMATION } from "./pending";
+import { OUTBOX_SAVED_EVENT, apiSenders, drop, refused, send, stash } from "./outbox";
+import { Outbox, PendingShares, DISCARD_CONFIRMATION } from "./pending";
 import { CaptureKeys, uploadFiles, type PendingFile } from "./retry";
 import type { ShareDraft } from "./share";
 import { BatchGoneError, MissingFilesError, discardBatch, remainingFiles, saveBatch, type ShareBatch } from "./share-store";
@@ -35,6 +36,14 @@ export function filterParams(filters: Filters): Record<string, string> {
 export function outcomeUnknown(status: number): boolean {
   return status >= 500 || status === 408;
 }
+
+export const WAITING =
+  "Keine Verbindung zum Server: wartet im Ausgangskorb auf diesem Gerät und wird automatisch gesendet.";
+
+export const SIGNED_OUT =
+  "Nicht gespeichert: Die Anmeldung ist abgelaufen. Wartet im Ausgangskorb und wird nach dem Anmelden gesendet.";
+
+const signedOut = (failure: unknown) => failure instanceof ApiError && failure.status === 401;
 
 /** Same breakpoint as the stylesheet's wide layout. */
 function wideScreen(): boolean {
@@ -107,6 +116,13 @@ export function Feed({ route, share }: { route: Route & { name: "feed" }; share:
     return () => removeEventListener("keydown", onKey);
   }, []);
 
+  // The outbox sent waiting captures in the background: show them.
+  useEffect(() => {
+    const reload = () => void load(false);
+    addEventListener(OUTBOX_SAVED_EVENT, reload);
+    return () => removeEventListener(OUTBOX_SAVED_EVENT, reload);
+  });
+
   const go = (changes: Partial<Route & { name: "feed" }>) => {
     location.hash = href({ ...route, ...changes });
   };
@@ -142,6 +158,7 @@ export function Feed({ route, share }: { route: Route & { name: "feed" }; share:
   return (
     <>
       {!route.trashed && <PendingShares exclude={share?.batch?.id ?? null} />}
+      {!route.trashed && <Outbox />}
       {!route.trashed && <Capture onSaved={() => void load(false)} share={share} />}
       <form class="search" onSubmit={submitSearch} role="search">
         <input
@@ -318,6 +335,24 @@ function Capture({ onSaved, share }: { onSaved: () => void; share: ShareInput | 
         finish(result.duplicate);
         return;
       }
+      const stored = await stash(text, userNote);
+      if (stored) {
+        // Kept on this device until the server confirms it (ADR-0035).
+        try {
+          finish((await send(stored, apiSenders)).duplicate);
+        } catch (failure: unknown) {
+          if (failure instanceof BatchGoneError) finish(null);
+          else if (refused(failure)) {
+            await drop(stored);
+            fail(failure);
+          } else {
+            setText("");
+            setNote("");
+            setStatus(signedOut(failure) ? { tone: "error", text: SIGNED_OUT } : { tone: "warning", text: WAITING });
+          }
+        }
+        return;
+      }
       const isUrl = looksLikeUrl(content);
       const payload = isUrl ? ["url", content, userNote] : ["text", text, userNote];
       const key = keys.key(...payload);
@@ -358,7 +393,56 @@ function Capture({ onSaved, share }: { onSaved: () => void; share: ShareInput | 
   const upload = async (files: FileList | File[] | null) => {
     if (!files || files.length === 0) return;
     const fileNote = note.trim() || null;
-    await sendFiles(Array.from(files, (file) => ({ file, note: fileNote })));
+    const direct: PendingFile[] = [];
+    let saved = 0;
+    let waiting = 0;
+    let expired = false;
+    const rejected: { name: string; failure: ApiError }[] = [];
+    setBusy(true);
+    try {
+      for (const file of Array.from(files)) {
+        // Each file is its own outbox entry, so one refusal never holds back the others.
+        const stored = await stash("", fileNote, file);
+        if (!stored) {
+          direct.push({ file, note: fileNote });
+          continue;
+        }
+        try {
+          await send(stored, apiSenders);
+          saved += 1;
+        } catch (failure: unknown) {
+          if (failure instanceof BatchGoneError) saved += 1;
+          else if (refused(failure)) {
+            await drop(stored);
+            rejected.push({ name: file.name, failure });
+          } else {
+            waiting += 1;
+            if (signedOut(failure)) expired = true;
+          }
+        }
+      }
+    } finally {
+      setBusy(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+    if (direct.length > 0) {
+      // No Cache Storage here: the direct upload with its in-page retry.
+      if (saved > 0) onSaved();
+      await sendFiles(direct);
+      return;
+    }
+    if (rejected.length === 0 && waiting === 0) {
+      finish(null, { keepText: true });
+      return;
+    }
+    if (saved > 0) onSaved();
+    if (waiting > 0) setNote("");
+    const parts = [
+      saved > 0 ? `${saved} Datei(en) gespeichert.` : "",
+      ...rejected.map(({ name, failure }) => `${name}: nicht gespeichert: ${failure.message.replace(/[.\s]+$/, "")}.`),
+      waiting > 0 ? `${waiting} Datei(en): ${expired ? SIGNED_OUT : WAITING}` : "",
+    ];
+    setStatus({ tone: rejected.length > 0 || expired ? "error" : "warning", text: parts.filter(Boolean).join(" ") });
   };
 
   const textArea = useRef<HTMLTextAreaElement>(null);

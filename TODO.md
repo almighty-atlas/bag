@@ -52,6 +52,9 @@ e2e test, V-02 backup and restore drill (ADR-0033). Still open, on the real serv
       that differ, then export a shareable iCloud link and import questions for server and
       token, and link it from the guide. The Android quick-settings tile from C-08 needs a
       TWA, which does not exist yet.
+- [ ] **Outbox without an open tab (V-03, ADR-0035):** waiting form captures are sent
+      only while the app is open. Background Sync would close the gap in Chromium; Safari
+      has no equivalent. Decide once the PWA is used on Android.
 
 ## Phase 3A — Capture reliability and usable retrieval (first)
 

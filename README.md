@@ -402,6 +402,14 @@ files are parked by the service worker and uploaded when you press "In die
 Tasche", so you can add a thought first. Fetched pages can be previewed inside the
 item view in a sandboxed frame that blocks scripts and every network request.
 
+Without a connection nothing typed or picked in the capture form is lost (ADR-0035):
+each save is first stored on the device, in the same browser storage as pending shares,
+and sent from there. If the server does not answer, the form is cleared and the feed shows
+"n warten auf Verbindung". Waiting captures are sent when the app opens, when the browser
+comes back online, every 30 seconds and on "Jetzt senden". A resend reuses the capture ID,
+so it never stores twice. A capture the server refuses keeps its reason in that list.
+Waiting and refused captures go away only when you discard them, after a confirmation.
+
 iOS has no web share target. The iOS Shortcut "In die Tasche" fills the gap: it saves from
 the share sheet of any app, or from the clipboard or dictation, with a capture-only token.
 [`clients/ios-shortcut/README.md`](clients/ios-shortcut/README.md) explains how to build it

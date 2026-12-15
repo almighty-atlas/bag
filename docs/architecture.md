@@ -21,6 +21,12 @@ sizes). Files are written first and meta last, so a batch without meta was never
 acknowledged; if writing fails, the partial batch is removed and the request fails
 rather than redirecting. Batches never share a key, so later or concurrent shares
 cannot overwrite earlier ones. The worker redirects to `#/share?batch=<id>`.
+The capture form uses the same store as its offline outbox (ADR-0035, `outbox.ts`):
+each text save and each picked file becomes a batch whose meta carries `form`
+(content as typed and note), is sent through the same batch save and is removed only
+after the server confirms it. Unanswered batches wait and are resent when the app opens,
+on `online`, every 30 seconds and on request; a refusal is stored as
+`/shared/<batch>/refused` with the server's reason and stops automatic resends.
 The app opens that batch in the capture form: a valid HTTP(S) `url` field,
 otherwise the only distinct link found in title/text, becomes the content and is
 saved as a URL item; the remaining title and text, minus that link, prefill the

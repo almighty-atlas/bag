@@ -22,6 +22,12 @@ export interface SharedFile {
   size: number;
 }
 
+/** A save from the capture form, kept exactly as typed (ADR-0035). */
+export interface FormCapture {
+  content: string;
+  note: string | null;
+}
+
 export interface ShareBatch {
   id: string;
   created_at: string;
@@ -29,6 +35,8 @@ export interface ShareBatch {
   title: string[];
   text: string[];
   files: SharedFile[];
+  /** Present on outbox entries from the capture form; shares never carry it. */
+  form?: FormCapture;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -54,6 +62,16 @@ function parseBatch(value: unknown): ShareBatch | null {
       typeof file["size"] === "number",
   );
   if (!valid) return null;
+  const form = meta["form"] as Record<string, unknown> | undefined;
+  if (
+    form !== undefined &&
+    (typeof form !== "object" ||
+      form === null ||
+      typeof form["content"] !== "string" ||
+      (form["note"] !== null && typeof form["note"] !== "string"))
+  ) {
+    return null;
+  }
   return {
     id: meta["id"],
     created_at: meta["created_at"],
@@ -61,12 +79,15 @@ function parseBatch(value: unknown): ShareBatch | null {
     title: meta["title"],
     text: meta["text"],
     files: files as SharedFile[],
+    ...(form ? { form: { content: form["content"] as string, note: form["note"] as string | null } } : {}),
   };
 }
 
-const metaPath = (batchId: string) => `/shared/${batchId}/meta`;
-const filePath = (batchId: string, fileId: string) => `/shared/${batchId}/${fileId}`;
+export const metaPath = (batchId: string) => `/shared/${batchId}/meta`;
+export const filePath = (batchId: string, fileId: string) => `/shared/${batchId}/${fileId}`;
 const savedPath = (batchId: string, fileId: string) => `/shared/${batchId}/${fileId}.saved`;
+/** Outbox entries the server refused: the reason, so they are not sent again unasked. */
+export const refusedPath = (batchId: string) => `/shared/${batchId}/refused`;
 
 /** Files that cannot be saved because their bytes are gone without a server confirmation. */
 export class MissingFilesError extends Error {
@@ -82,7 +103,7 @@ export class BatchGoneError extends Error {
   }
 }
 
-async function openCache(): Promise<Cache | null> {
+export async function openCache(): Promise<Cache | null> {
   return "caches" in globalThis ? caches.open(SHARE_CACHE) : null;
 }
 
@@ -161,6 +182,7 @@ export async function discardBatch(batch: ShareBatch): Promise<void> {
   await Promise.all(
     batch.files.flatMap((file) => [cache.delete(filePath(batch.id, file.id)), cache.delete(savedPath(batch.id, file.id))]),
   );
+  await cache.delete(refusedPath(batch.id));
   await cache.delete(metaPath(batch.id));
 }
 

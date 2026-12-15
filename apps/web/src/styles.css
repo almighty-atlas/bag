@@ -288,3 +288,4 @@ button.pin[aria-pressed="true"] { background: transparent; color: var(--accent);
 .link-card .site { margin: 0 0 4px; font-weight: 600; }
 .link-card .description { margin: 0 0 8px; overflow-wrap: anywhere; }
 .link-card a { overflow-wrap: anywhere; }
+.error-text { color: var(--error-text); }

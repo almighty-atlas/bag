@@ -6,6 +6,7 @@ import { ItemView } from "./item";
 import { Login } from "./login";
 import { Nav } from "./nav";
 import { Organize } from "./organize";
+import { apiSenders, startSender } from "./outbox";
 import { Pins } from "./pins";
 import { SHARE_FIELDS, shareDraft, sharePayload, type SharePayload } from "./share";
 import { batchDraft, loadBatch, type ShareBatch } from "./share-store";
@@ -122,6 +123,10 @@ export function App() {
         else setSession(null);
       });
   }, []);
+
+  // Captures waiting in the outbox go out once signed in, when back online and every 30 s.
+  const signedIn = Boolean(session);
+  useEffect(() => (signedIn ? startSender(apiSenders) : undefined), [signedIn]);
 
   if (session === undefined) return <main class="centered">Lade…</main>;
   if (session === null) return <Login onLogin={setSession} />;
