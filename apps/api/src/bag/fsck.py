@@ -6,7 +6,6 @@ backup), unreferenced objects go through `bag gc`, stuck processing through
 """
 
 import hashlib
-import logging
 import math
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -16,8 +15,6 @@ from uuid import UUID
 from bag.config import Settings
 from bag.db import connection
 from bag.storage import FileSystemStorage, chunks
-
-logger = logging.getLogger("bag.fsck")
 
 Severity = Literal["warning", "critical"]
 EXIT_CODES = {"ok": 0, "warning": 1, "critical": 2}
@@ -253,7 +250,4 @@ def check(
         "storage_entries": scanned,
         "items": int(items["n"]) if items else 0,
     }
-    logger.info("fsck_completed", extra={"status": report.status})
-    for finding in report.findings:
-        logger.warning("fsck_finding", extra={"check": finding.check, "count": finding.count})
     return report

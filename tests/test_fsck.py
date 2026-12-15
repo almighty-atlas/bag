@@ -239,11 +239,29 @@ def test_cli_rejects_bad_arguments_and_reports_failures(
     assert "did not complete" in capsys.readouterr().err
 
 
-def test_maintenance_runs_a_sampled_fsck(
-    settings: Settings, bag: tuple[FileSystemStorage, dict[str, str]]
+def test_maintenance_runs_a_sampled_fsck_and_logs_findings(
+    settings: Settings,
+    bag: tuple[FileSystemStorage, dict[str, str]],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     storage, _ = bag
     loop = MaintenanceLoop(settings.model_copy(update={"fsck_sample": 1.0}), storage)
     assert loop.run_once()["fsck_exit_code"] == 0
+    leftover = storage.root / ".upload-crashed"
+    leftover.write_bytes(b"partial")
+    age(leftover, 2)
+    caplog.clear()
+    # gc runs first and removes the leftover, so the check after it stays clean...
+    assert loop.run_once()["fsck_exit_code"] == 0
+    assert not leftover.exists()
+    # ...while damage that gc cannot touch is logged by name and count only.
+    with connection(settings) as conn:
+        key = conn.execute("SELECT storage_key FROM blob LIMIT 1").fetchone()
+    assert key is not None
+    (storage.root / str(key["storage_key"])).unlink()
+    caplog.clear()
+    assert loop.run_once()["fsck_exit_code"] == 2
+    findings = [r for r in caplog.records if r.getMessage() == "fsck_finding"]
+    assert [(r.__dict__["check"], r.__dict__["count"]) for r in findings] == [("missing_object", 1)]
     off = MaintenanceLoop(settings.model_copy(update={"fsck_sample": 0.0}), storage)
     assert "fsck_exit_code" not in off.run_once()

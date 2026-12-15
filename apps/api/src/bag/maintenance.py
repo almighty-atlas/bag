@@ -154,12 +154,20 @@ class MaintenanceLoop:
             extra={"purged": result["purged"], "removed": result["removed"]},
         )
         if self.settings.fsck_sample > 0:
-            # Findings are logged by fsck itself; a failed check never stops maintenance.
+            # Status and per-check counts are logged, never content; a failed check
+            # never stops maintenance.
             try:
                 report = fsck_check(self.settings, self.storage, sample=self.settings.fsck_sample)
-                result["fsck_exit_code"] = report.exit_code
             except Exception:  # noqa: BLE001
                 logger.error("fsck_failed")
+            else:
+                result["fsck_exit_code"] = report.exit_code
+                log = logger.info if report.status == "ok" else logger.warning
+                log("fsck_completed", extra={"status": report.status})
+                for finding in report.findings:
+                    logger.warning(
+                        "fsck_finding", extra={"check": finding.check, "count": finding.count}
+                    )
         return result
 
     def run_forever(self, stop: threading.Event) -> None:
