@@ -61,6 +61,7 @@ from bag.schemas import (
     LoginRequest,
     NameCreate,
     NamedResponse,
+    OnThisDay,
     PageText,
     PinnedPage,
     ProcessingRunResponse,
@@ -71,6 +72,7 @@ from bag.schemas import (
     SearchPage,
     SessionResponse,
     TextCapture,
+    Timeline,
     TokenCreate,
     TokenCreated,
     TokenResponse,
@@ -79,6 +81,7 @@ from bag.schemas import (
 from bag.search import list_items, search_facets, search_items
 from bag.sessions import COOKIE_NAME, LoginError, authenticate_session, login, logout
 from bag.storage import CHUNK_SIZE, FileSystemStorage, StorageError, UploadTooLarge
+from bag.timeline import on_this_day, timeline
 from bag.tokens import TokenAdminError, create_token, list_tokens, revoke_token
 
 
@@ -447,6 +450,18 @@ def create_app(
         if "\x00" in q:
             raise HTTPException(422, "Invalid query")
         return search_facets(settings, actor.owner_id, q=q, tz=tz, **filters)
+
+    @app.get("/api/v1/timeline", response_model=Timeline)
+    def capture_timeline(
+        actor: Annotated[Identity, Depends(identity)],
+        year: Annotated[int | None, Query(ge=1900, le=9998)] = None,
+        tz: TimeZone = None,
+    ) -> Timeline:
+        return timeline(settings, actor.owner_id, year, tz)
+
+    @app.get("/api/v1/timeline/on-this-day", response_model=OnThisDay)
+    def this_day(actor: Annotated[Identity, Depends(identity)], tz: TimeZone = None) -> OnThisDay:
+        return on_this_day(settings, actor.owner_id, tz)
 
     @app.get("/api/v1/searches", response_model=list[SavedSearchResponse])
     def saved_searches(actor: Annotated[Identity, Depends(identity)]) -> list[SavedSearchResponse]:

@@ -125,6 +125,18 @@ export interface SearchFacets {
   site: Facet[];
 }
 
+export interface Timeline {
+  year: number;
+  time_zone: string;
+  days: { date: string; count: number }[];
+  years: { year: number; count: number }[];
+}
+
+export interface OnThisDay {
+  date: string;
+  years: { year: number; date: string; items: ItemSummary[]; more: boolean }[];
+}
+
 export interface SavedSearch {
   id: string;
   name: string;
@@ -205,6 +217,9 @@ export const api = {
   search: (params: Record<string, string>) => request<SearchPage>(`/api/v1/search?${new URLSearchParams(params)}`),
   facets: (params: Record<string, string>) =>
     request<SearchFacets>(`/api/v1/search/facets?${new URLSearchParams(params)}`),
+  timeline: (params: Record<string, string>) => request<Timeline>(`/api/v1/timeline?${new URLSearchParams(params)}`),
+  onThisDay: (params: Record<string, string>) =>
+    request<OnThisDay>(`/api/v1/timeline/on-this-day?${new URLSearchParams(params)}`),
   savedSearches: () => request<SavedSearch[]>("/api/v1/searches"),
   saveSearch: (name: string, query: string) =>
     request<SavedSearch>("/api/v1/searches", { method: "POST", body: JSON.stringify({ name, query }) }),

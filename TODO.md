@@ -75,6 +75,11 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
 - [x] **PDF hits name their page** (F-06, #41, [ADR-0039](docs/decisions/0039-pdf-pages.md)):
       page offsets from `pdf_text`, `page` and a page snippet in search results, page text
       view in the web UI.
+- [x] **Timeline and "Heute vor einem Jahr"** (F-03, #43): day counts per year and per
+      year overall, heatmap with month list in the web UI, days and months open as
+      `am:` searches, earlier years' items of today's date.
+- [ ] **Timeline, still open:** try the heatmap on a phone (cells are 18 px on touch screens;
+      the month list is the larger target).
 - [ ] **PDF pages, still open:** existing PDFs need `bag reprocess` for page numbers;
       rendering the PDF itself on that page would need inline PDFs (ADR-0005).
 - [ ] **Search language, still open:** try the chips, facets and saved searches on a

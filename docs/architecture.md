@@ -219,7 +219,8 @@ conditions; anything not understood stays text. `GET /api/v1/search/facets` coun
 by kind, year, tag and site, and `/api/v1/searches` stores named queries per user.
 `pdf_text` records where each page starts in the extracted text (`metadata.pdf_text.page_starts`),
 so a PDF hit names its first matching page and `/api/v1/items/{id}/pages/{n}` serves a
-page's text (ADR-0039).
+page's text (ADR-0039). `/api/v1/timeline` counts captures per local day and year, and
+`/api/v1/timeline/on-this-day` lists earlier years' items of today's date (vision F-03).
 `PUT`/`DELETE /api/v1/items/{id}/links/{other}` link and unlink two live items (ADR-0030,
 `links.py`): one `related_to` row per unordered pair, `201` for a new link and `200` for an
 existing one from either side, `204` on unlink, `422` for a self-link and `404` for unknown,

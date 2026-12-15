@@ -217,6 +217,15 @@ A PDF that matched in its text names the first page holding a query word as `pag
 its snippet comes from that page (ADR-0039); `GET /api/v1/items/{id}/pages/{n}` returns the
 text of one page. PDFs extracted before this feature get page numbers after `bag reprocess`.
 
+### Timeline
+
+`GET /api/v1/timeline?year=2025&tz=Europe/Berlin` counts live items per local day of a year
+(default: the current one) and per year overall; `GET /api/v1/timeline/on-this-day?tz=…`
+lists up to five items per earlier year that were captured on today's day and month. The
+web UI's "Zeitstrahl" shows the year as a heatmap, the months and "Heute vor einem Jahr";
+a day or month opens as the search `am:2025-03-14` or `am:2025-03` (`am:` is the same
+period filter as `jahr:`).
+
 ## Editing title, note and language
 
 Send only the fields to change; `null` clears a field. Setting `language` to `de`

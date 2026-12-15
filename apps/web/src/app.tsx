@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { ApiError, api, type Session } from "./api";
 import { Feed } from "./feed";
 import { ItemView } from "./item";
+import { TimelinePage } from "./timeline";
 import { Login } from "./login";
 import { Nav } from "./nav";
 import { Organize } from "./organize";
@@ -30,6 +31,7 @@ export type Route =
   | { name: "organize" }
   | { name: "pins" }
   | { name: "tokens" }
+  | { name: "timeline"; year: number | null }
   // A stored pending share (batch), or the legacy GET form that carries its fields in the URL.
   | { name: "share"; batch: string | null; payload: SharePayload };
 
@@ -50,6 +52,10 @@ export function parseRoute(hash: string): Route {
     return { name: "item", id: itemMatch[1], page, query: params.get("q") ?? "" };
   }
   if (path === "/tokens") return { name: "tokens" };
+  if (path === "/zeitstrahl") {
+    const year = Number(params.get("jahr"));
+    return { name: "timeline", year: Number.isInteger(year) && year >= 1900 && year <= 9998 ? year : null };
+  }
   if (path === "/organize") return { name: "organize" };
   if (path === "/merkliste") return { name: "pins" };
   if (path === "/share") {
@@ -88,6 +94,7 @@ export function href(route: Route): string {
     return `#/items/${route.id}?${params}`;
   }
   if (route.name === "tokens") return "#/tokens";
+  if (route.name === "timeline") return route.year ? `#/zeitstrahl?jahr=${route.year}` : "#/zeitstrahl";
   if (route.name === "organize") return "#/organize";
   if (route.name === "pins") return "#/merkliste";
   if (route.name === "share") {
@@ -159,6 +166,7 @@ export function App() {
         {route.name === "tokens" && <Tokens />}
         {route.name === "organize" && <Organize />}
         {route.name === "pins" && <Pins />}
+        {route.name === "timeline" && <TimelinePage year={route.year} />}
         {route.name === "feed" && <Feed route={route} share={null} />}
         {route.name === "share" && <SharePage batch={route.batch} payload={route.payload} />}
       </main>

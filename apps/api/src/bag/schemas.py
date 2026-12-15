@@ -1,3 +1,4 @@
+from datetime import date as Date
 from datetime import datetime
 from typing import Literal
 from urllib.parse import urlsplit
@@ -340,6 +341,37 @@ class QueryFilter(BaseModel):
     value: str
     negated: bool
     token: str
+
+
+class TimelineDay(BaseModel):
+    date: Date
+    count: int
+
+
+class TimelineYear(BaseModel):
+    year: int
+    count: int
+
+
+class Timeline(BaseModel):
+    # Live items per local day of one year, and per year overall (vision F-03).
+    year: int
+    time_zone: str
+    days: list[TimelineDay]
+    years: list[TimelineYear]
+
+
+class OnThisDayYear(BaseModel):
+    year: int
+    date: Date
+    items: list[ItemSummary]
+    # More items were captured that day than are listed.
+    more: bool
+
+
+class OnThisDay(BaseModel):
+    date: Date
+    years: list[OnThisDayYear]
 
 
 class PageText(BaseModel):

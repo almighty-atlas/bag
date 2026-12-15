@@ -36,6 +36,11 @@ KEYS = {
     "ab": "after",
     "jahr": "year",
     "year": "year",
+    # A day reads better as "am:2026-03-14"; it is the same period filter.
+    "am": "year",
+    "on": "year",
+    "datum": "year",
+    "date": "year",
     "ist": "is",
     "is": "is",
     "hat": "has",
