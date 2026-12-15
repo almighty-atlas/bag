@@ -494,7 +494,8 @@ Abschaltbar, nie verspielt auf Kosten der Geschwindigkeit.
 
 ### S-02 Token-Scopes · M · ★★★ · ADR
 **Was:** Tokens mit Rechten: `capture` (nur einstecken), `read`, `admin`; optional auf
-Item-Arten oder Sammlungen beschränkt; Ablaufdatum; „zuletzt benutzt“ in der Token-Liste.
+Item-Arten oder Sammlungen beschränkt; Ablaufdatum. („Zuletzt benutzt“ gibt es schon:
+`api_token.last_used_at`, angezeigt in `tokens.tsx`.)
 **Warum:** Ein Kurzbefehl auf dem Handy oder ein Ordner-Wächter braucht nie Lesezugriff auf
 alles. Voraussetzung für C-01, C-03, C-08, A-04.
 
@@ -651,6 +652,8 @@ Die verbindliche Reihenfolge bleibt TODO.md. Innerhalb der Grenzen würde ich so
 
 ---
 
+Konkrete Entwurfsskizzen für die Wellen 1 und 2 stehen in [§16](#16-entwurfsskizzen-welle-1-und-2).
+
 ## 14. Woran ich Erfolg messen würde
 
 Messung ohne Telemetrie nach außen: alles lokal, auf der Gesundheitsseite (V-07), nur für den
@@ -682,6 +685,387 @@ Diese Antworten würden die Reihenfolge am stärksten verändern:
    (C-08 vs. C-02.)
 5. **Darf ein lokales Modell auf deinem Server laufen** (CPU/RAM-Budget)? Das entscheidet, ob
    A-01/C-06 realistisch sind.
+
+---
+
+## 16. Entwurfsskizzen: Welle 1 und 2
+
+Stand des Codes: `main` nach PR #27 (2026-12-15). Jede Skizze trennt, **was es schon gibt**,
+von dem, **was neu wäre**. Datei- und Funktionsnamen beziehen sich auf das Repository. Alles
+Neue ist ein Vorschlag, keine Entscheidung; die markierten ADR-Fragen müssen vorher geklärt
+werden.
+
+### 16.1 Q-01 Export-Import-Rundreise im großen Maßstab
+
+**Ausgangslage.** `bag export <dir>` (`export.py`, ADR-0014) schreibt `manifest.json`,
+`items.jsonl`, `blobs.jsonl`, `tags.jsonl`, `collections.jsonl`, `relations.jsonl`,
+`processing_runs.jsonl` und `objects/<sha256>`, alles in einer Repeatable-Read-Transaktion;
+Originale gehen durch `open_verified`. `bag import` (`importer.py`) stellt nach ID wieder her und
+überspringt Vorhandenes. `tests/test_export.py` prüft die Rundreise
+(`test_import_round_trip_is_idempotent_and_verifies_objects`) mit einer Handvoll Items.
+
+**Entwurf.**
+- Neuer Test `tests/test_export_scale.py` (Marker `integration`, zusätzlich `slow`), der direkt
+  per SQL und `FileSystemStorage.put` erzeugt: ~10 000 Items aller Arten (Text mit Unicode und
+  Steuerzeichen-Grenzfällen, URL mit Snapshot, Datei mit geteilten Blobs), Tags mit Provenienz,
+  Sammlungen, Relationen (gerichtete und `related_to` in sortierter Reihenfolge, ADR-0030),
+  Merkliste (`pinned_at`), Papierkorb-Items, `metadata.fields`-Provenienz (ADR-0031).
+- Export → leere zweite Datenbank (zweites Schema oder zweite DB im selben Container) →
+  Import → Vergleich: jede Tabelle als sortierte Zeilenmenge (ohne generierte Spalten wie den
+  Suchvektor), jedes Objekt per SHA-256, dazu Stichproben-Suchanfragen mit identischen IDs.
+- Zweiter Import in dieselbe Ziel-DB: null neue Zeilen (Idempotenz).
+
+**API/Schema.** Keine Änderung. Möglicher Befund: Felder, die der Export nicht mitnimmt
+(z. B. Thumbnails, falls sie als abgeleitete Blobs gespeichert sind; das müsste der Test
+zeigen), werden dokumentiert oder nachgezogen.
+
+**Tests.** Der Test *ist* das Feature. In CI nur mit kleiner Menge (z. B. 500 Items) und
+`slow` lokal/nächtlich mit 10 000, damit `pytest` in CI nicht um Minuten wächst.
+
+**Risiken.** Laufzeit und Plattenplatz in CI; Datengenerator, der unrealistisch sauber ist
+(deshalb Hypothesis-Strategien aus Q-02 wiederverwenden).
+
+**Offene ADR-Fragen.** Keine für den Test selbst. Falls Lücken auftauchen: ADR-0014 um ein
+Format v2 ergänzen (Versionsfeld existiert schon im Manifest).
+
+### 16.2 V-01 Integritätsprüfung `bag fsck`
+
+**Ausgangslage.** Blobs liegen content-addressed unter `xx/yy/<sha256>`
+(`storage.storage_key`); die Tabelle `blob` erzwingt per CHECK, dass `storage_key` zum
+`sha256` passt. `FileSystemStorage.open_verified` prüft Hash und Größe bei *jedem* Lesen
+(Download, Export) und wirft `StorageError("Original integrity check failed")`.
+`FileSystemStorage.scan` listet veröffentlichte Objekte und `.upload-*`-Reste;
+`maintenance.collect_garbage` entfernt unreferenzierte Objekte nach `min_age`. Was fehlt, ist
+ein Durchgang, der Bitrot *vor* dem nächsten Lesen findet.
+
+**Entwurf.**
+- Neues Modul `apps/api/src/bag/fsck.py` mit `check(settings, storage, *, sample: float = 1.0,
+  owner_id=None) -> FsckReport`:
+  1. **Referenzen:** jede `blob`-Zeile → Datei vorhanden? (fehlend = kritisch)
+  2. **Inhalt:** Hash und Größe neu berechnen, gestreckt über `sample` (deterministisch nach
+     Hash-Präfix, damit eine nächtliche 10-%-Stichprobe in 10 Nächten alles abdeckt).
+  3. **Waisen:** `scan()`-Objekte ohne Referenz, älter als `min_age` (nur Bericht; Löschen
+     macht weiter `bag gc`).
+  4. **Warteschlange:** Jobs in `running` mit abgelaufener Lease seit > n Leases; Items in
+     `processing` ohne offenen Job (sollte `derive_status` nie zulassen).
+  5. **Suche:** Items, deren Suchvektor leer ist, obwohl Inhalt existiert (Stichprobe).
+- CLI in `cli.py`: `bag fsck [--sample 0.1] [--owner UUID] [--json]`, Exit-Code 0/1/2
+  (ok/Warnung/kritisch), damit Cron und Monitoring es auswerten können.
+- Optional im `MaintenanceLoop` (`maintenance.py`) mit kleiner Stichprobe; Ergebnis als
+  Zeile in einer Tabelle `maintenance_run` (Zeit, Art, Befunde als JSON) für die
+  Gesundheitsseite V-07.
+
+**API/Schema.** Kein öffentliches API. Optional eine neue Tabelle `maintenance_run`
+(Migration `0011_…` als `.py` + `.sql` wie üblich).
+
+**Tests.** `tests/test_fsck.py`: Datei löschen → kritisch; ein Byte kippen → kritisch;
+Waise anlegen (alt/neu) → nur alte gemeldet; Stichproben-Determinismus; Exit-Codes über
+`main()` wie in `test_reprocess.py`. Kein Test darf etwas reparieren, was er nicht soll.
+
+**Risiken.** I/O-Last beim Vollscan auf großen Taschen (Stichprobe und Drosselung);
+Wettlauf mit laufenden Uploads (`.upload-*` und `min_age` wie bei `gc` respektieren).
+
+**Offene ADR-Fragen.** Soll `fsck --repair` je etwas tun dürfen (z. B. ein beschädigtes
+Objekt aus einem Export-Verzeichnis zurückholen)? Vorschlag: nein, nur berichten; Reparatur
+ist Wiederherstellung (V-02).
+
+### 16.3 V-08 Wiederaufnahme nach Neustart beweisen
+
+**Ausgangslage.** Mehr als gedacht ist schon abgedeckt: `CLAIM_SQL` in `jobs.py` holt auch
+`running`-Jobs mit abgelaufener `lease_expires_at` zurück; `finish` verwirft Ergebnisse
+verlorener Leases („returns False when the lease was lost“); `tests/test_processing.py`
+prüft das (`test_lease_expiry_recovery_and_stale_results_are_discarded`), und
+`tests/test_integration.py` prüft Erfassen-Neustart-Wiederholen auf API-Ebene. Die
+Lease-Dauer ist `job_lease_seconds` (Standard 300). README sagt bereits, dass ein
+gestoppter Worker während des Backups sicher ist.
+
+**Entwurf.** Was fehlt, ist der Beweis **mit echten Prozessen und Containern**:
+- Erweiterung von `scripts/e2e.sh` um einen Abschnitt „kill test“ (oder ein eigenes
+  `scripts/e2e-restart.sh`), das im e2e-Compose-Projekt mit `BAG_JOB_LEASE_SECONDS=5`
+  läuft:
+  1. 20 Dateien erfassen (PNG und PDF, damit Thumbnail- und PDF-Prozessoren arbeiten).
+  2. `docker kill -s KILL` auf den Worker, während Jobs `running` sind (per SQL abwarten).
+  3. `docker kill` auf die API mitten in einer Folge von Erfassungen mit festen
+     `Idempotency-Key`s; danach dieselben Anfragen wiederholen.
+  4. Beide Container starten, warten bis keine Jobs mehr offen sind.
+  5. Prüfen: jedes Item genau einmal (Keys), alle `processing_run`s abgeschlossen, keine
+     doppelten Thumbnails, `bag fsck` (V-01) ohne Befund.
+- Dasselbe für den Datenbank-Container (Postgres-Neustart während Erfassung): der Client
+  bekommt einen Fehler oder eine Bestätigung, nie beides; Wiederholung mit gleichem Key
+  liefert dasselbe Item.
+
+**API/Schema.** Keine.
+
+**Tests.** Das Skript ist der Test; in CI als eigener Schritt nach `scripts/e2e.sh --browser`.
+
+**Risiken.** Zeitabhängigkeit (Flakiness): mit SQL-Polling statt `sleep` arbeiten; kurze Lease
+nur im Testprojekt setzen.
+
+**Offene ADR-Fragen.** Keine; das Verhalten ist durch ADR-0008 festgelegt, der Test macht es
+sichtbar.
+
+### 16.4 S-06 Lieferkette absichern
+
+**Ausgangslage.** Es gibt **keine** `.github/dependabot.yml`: nur die Sicherheitswarnungen
+sind aktiv (diese Sitzung hat 30 davon abgebaut, PR #20 und #27). CI (`.github/workflows/ci.yml`)
+nutzt Actions per Tag (`actions/checkout@v4`, `astral-sh/setup-uv@v6`, `actions/setup-node@v4`,
+`actions/upload-artifact@v4`), `npm ci --no-audit`, und die Images bauen auf
+`python:3.12-slim`, `node:22-alpine`, `nginx:1.27-alpine`, `postgres:17` ohne Digest.
+`uv.lock` und `package-lock.json` sind eingecheckt, `uv sync --frozen` ist gesetzt.
+
+**Entwurf.**
+1. `.github/dependabot.yml` für `pip`/uv (Root), `npm` (`apps/web`), `github-actions` und
+   `docker` (`deploy/compose`), wöchentlich, gruppiert (ein PR pro Ökosystem für Minor/Patch).
+2. CI-Schritte `uv run pip-audit` (oder `uvx pip-audit` gegen den Lock-Export) und
+   `npm audit --omit=dev --audit-level=high` als harte Prüfung; Dev-Abhängigkeiten als Warnung.
+3. Actions auf Commit-SHA pinnen (Dependabot aktualisiert SHAs mit).
+4. Basis-Images per Digest pinnen (`FROM python:3.12-slim@sha256:…`); Dependabot `docker`
+   hält sie aktuell. Achtung: `scripts/e2e.sh` leitet für `E2E_CA_CERT` die `FROM`-Images ab
+   und muss mit Digest-Referenzen umgehen können.
+5. SBOM (`syft`) und Image-Signatur (`cosign`) erst, wenn Images irgendwo veröffentlicht
+   werden; heute baut der Server selbst.
+
+**API/Schema.** Keine.
+
+**Tests.** CI selbst; einmalig prüfen, dass `scripts/e2e.sh` mit Digest-`FROM` und
+`E2E_CA_CERT` funktioniert.
+
+**Risiken.** PR-Flut (Gruppierung), Auto-Merge nur für Patch-Updates bei grüner CI, und nur,
+wenn du das willst (AGENTS.md erlaubt Mergen nach grüner CI, aber Auto-Merge ist eine
+Einstellungsfrage). npm 10.9 scheitert an manchen Baum-Updates (`edgesOut`, siehe PR #27),
+Dependabot nutzt eigenes npm: beobachten.
+
+**Offene ADR-Fragen.** Keine Architekturfrage; eine kurze Notiz im README-Abschnitt
+„Tests“/„Deployment“ reicht.
+
+### 16.5 V-02 Wiederherstellungsprobe
+
+**Ausgangslage.** README „Deployment and backup“ beschreibt das Backup: API und Worker
+stoppen, `pg_dump -Fc` > `bag.dump`, Storage-Volume per `tar` > `bag-storage.tar`, wieder
+starten; Wiederherstellung per `pg_restore` in eine leere DB und Entpacken in ein leeres
+Volume (UID 10001). Unabhängig davon gibt es `bag export` (ADR-0014) als
+anwendungsneutrale Kopie. Ein Skript, das beides automatisiert *und prüft*, fehlt.
+
+**Entwurf.**
+- `scripts/backup.sh` (Server, von dir per Cron/Timer gestartet): genau die README-Befehle,
+  plus Zeitstempel-Dateinamen, Prüfsummen-Datei, optional `restic backup` auf ein Ziel aus
+  `.env`. Kurze Schreibpause, wie dokumentiert.
+- `scripts/restore-drill.sh <bag.dump> <bag-storage.tar>`: startet ein Wegwerf-Compose-Projekt
+  (wie `scripts/e2e.sh`, eigener Projektname und Ports, keine fremden Volumes), spielt Dump
+  und Archiv ein, führt `bag migrate` (No-op oder Upgrade) und `bag fsck --sample 1.0` aus,
+  vergleicht Zählungen pro Tabelle mit einer beim Backup geschriebenen `counts.json` und lädt
+  drei zufällige Originale über die API herunter (Hash-Vergleich). Ende: `docker compose down -v`.
+- Optional dieselbe Probe mit einem `bag export`-Verzeichnis über `bag import`.
+
+**API/Schema.** Keine; nutzt `bag fsck` aus 16.2.
+
+**Tests.** In CI: Backup und Probe gegen den e2e-Stack (kleine Datenmenge). Auf dem Server:
+monatlich; das Ergebnis landet in `maintenance_run` (16.2) für die Gesundheitsseite.
+
+**Risiken.** Plattenplatz für die Probe; Geheimnisse (`.env`, restic-Passwort) dürfen nicht
+ins Repo und nicht in Logs. Deployment und Cron auf dem Server machst du (ich habe keinen
+SSH-Zugriff); ich liefere Skripte und Befehle.
+
+**Offene ADR-Fragen.** Backup-Format und -Ziel: `pg_dump` + `tar` (vollständig, schnell
+zurückgespielt) gegenüber `bag export` (anwendungsneutral, langsamer); Aufbewahrungsregeln;
+ob verschlüsselt (restic) Pflicht ist. Vorschlag: beide, mit `pg_dump`+`tar` als primärem
+Weg.
+
+### 16.6 S-02 Token-Scopes
+
+**Ausgangslage.** `api_token` (Migration 0001) hat `id, owner_id, name, token_hash,
+created_at, last_used_at, revoked_at`. `auth.authenticate` sucht per Hash und liefert
+`Identity(owner_id, via="token")`; Rechte gibt es nicht: Jedes Token darf alles außer der
+Token-Verwaltung (`session_only` in `api.py` erzwingt dafür eine Passwort-Sitzung). Die
+Token-Liste in `tokens.tsx` zeigt `last_used_at` schon an.
+
+**Entwurf.**
+- Migration `0011_token_scopes`: `api_token.scopes text[] NOT NULL DEFAULT
+  '{read,write}'` (bestehende Tokens behalten volle Rechte), `expires_at timestamptz NULL`;
+  CHECK, dass `scopes` nur bekannte Werte enthält.
+- Scopes, bewusst wenige: `capture` (nur `POST /api/v1/capture/*`), `read` (GET auf Items,
+  Suche, Inhalte, Thumbnails, Links), `write` (Ändern, Löschen, Verknüpfen, Merken,
+  Reprocess). Token-Verwaltung bleibt sitzungsgebunden.
+- `Identity` bekommt `scopes: frozenset[str]`; eine Abhängigkeit `requires("read")` in
+  `api.py` an jeder Route, Sitzungen haben alle Scopes. `authenticate` filtert zusätzlich
+  `expires_at IS NULL OR expires_at > now()`.
+- `TokenCreate` (`schemas.py`) und `tokens.tsx`: Auswahl „Nur einstecken (für Kurzbefehle,
+  Erweiterung, Ordner-Wächter)“ als empfohlene Voreinstellung für neue Tokens; Ablaufdatum
+  optional.
+- `bag token create --scope capture` in `cli.py`.
+
+**API/Schema.** Neue Felder in `TokenCreate`/`TokenResponse`; 403 mit klarer Meldung bei
+fehlendem Scope. Export: `api_token` ist heute nicht im Export (ADR-0014), bleibt so.
+
+**Tests.** Tabellengetriebener Test über **alle** Routen der App (aus `app.routes`
+generiert), damit keine neue Route ohne Scope-Prüfung durchrutscht; ein `capture`-Token
+bekommt auf `GET` 403, auch auf `/content` und `/thumbnail`.
+
+**Risiken.** Gering, weil die Erfassungsantwort (`CaptureResponse`) nur `id`, `status`,
+`processing_status` und `duplicate_of` enthält, keinen Inhalt: Ein `capture`-Token, das einen
+bekannten `client_capture_id` wiederholt, erfährt höchstens eine Item-ID, die es ohne `read`
+nicht öffnen kann. Größer ist das Risiko, eine Route beim Nachrüsten zu vergessen (daher der
+generierte Routentest).
+
+**Offene ADR-Fragen.** Scope-Namen und -Schnitt; ob die Idempotenz-Antwort für `capture`
+die ID überhaupt nennen soll; Ablauf-Standard; ob Scopes je Sammlungen/Arten einschränken (Vorschlag: noch nicht).
+
+### 16.7 C-08 iOS-Kurzbefehl
+
+**Ausgangslage.** iOS Safari unterstützt keinen Web Share Target, die PWA kann also aus dem
+Teilen-Menü nicht erreicht werden (ADR-0024/Geräte-Scope: iPhone ist Pflichtgerät). Die API
+nimmt aber alles an, was ein Kurzbefehl senden kann:
+- `POST /api/v1/capture/text` mit JSON `{content, user_note?, captured_at?}`,
+- `POST /api/v1/capture/url` mit JSON `{url, user_note?, captured_at?}`,
+- `POST /api/v1/capture/file` als multipart mit `file` und `metadata` (JSON-String),
+- Header `Authorization: Bearer <token>` und optional `Idempotency-Key: <UUID>`.
+Token-Anfragen brauchen keinen `X-Bag-Csrf`-Header (der gilt nur für Sitzungen).
+
+**Entwurf.**
+- Kurzbefehl „In die Tasche“ (Teilen-Menü-fähig, Eingabe: URLs, Text, Bilder, Dateien):
+  verzweigt nach Eingabetyp, fragt optional „Ein Gedanke dazu?“ (leer erlaubt), erzeugt eine
+  UUID für `Idempotency-Key`, sendet, zeigt „Gespeichert“ oder den Fehler. Bei Netzfehler
+  mit *demselben* Key wiederholen.
+- Im Repo: `clients/ios-shortcut/README.md` mit Schritt-für-Schritt-Anleitung und
+  Screenshots, plus eine exportierte `.shortcut`-Datei (signiert per `shortcuts sign` auf
+  einem Mac). Keine Token im Repo.
+- Web-UI: Auf der Token-Seite ein Abschnitt „iPhone einrichten“ mit Link zur Anleitung, und
+  ein Token mit Scope `capture` (16.6) als Voreinstellung.
+
+**API/Schema.** Keine (Scopes aus 16.6 empfohlen, nicht nötig).
+
+**Tests.** Ein API-Test, der genau die Anfragen des Kurzbefehls nachbaut (inkl. multipart mit
+`metadata` und `Idempotency-Key`-Wiederholung), damit API-Änderungen den Kurzbefehl nicht
+still brechen. Der Kurzbefehl selbst: Gerätetest auf dem iPhone (kann ich nicht ausführen).
+
+**Risiken.** Kurzbefehl-Format ändert sich zwischen iOS-Versionen; Token liegt im Kurzbefehl
+im Klartext (deshalb nur `capture`-Scope); große Videos über Mobilfunk (`max_upload_bytes`
+Standard 50 MB).
+
+**Offene ADR-Fragen.** Keine Architekturfrage, wenn S-02 umgesetzt ist.
+
+### 16.8 C-01 Browser-Erweiterung
+
+**Ausgangslage.** Die API hat **kein CORS** (keine `CORSMiddleware`, nginx setzt keine
+CORS-Header), was für die Sicherheit richtig ist. Manifest-V3-Erweiterungen dürfen mit
+`host_permissions` für die Bag-Origin trotzdem direkt anfragen (Firefox und Chromium). Der
+Erfassungsvertrag ist derselbe wie in 16.7.
+
+**Entwurf.**
+- Neues Verzeichnis `apps/extension/` (TypeScript, gemeinsam mit `apps/web` nur Typen aus
+  `api.ts`, kein Preact nötig): Hintergrund-Service-Worker, Optionsseite (Bag-URL und Token,
+  gespeichert in `chrome.storage.local`), Kontextmenü „In die Tasche“ für Seite, Link,
+  Auswahl, Bild; Tastenkürzel über `commands`.
+- **Auswahl** wird als Text-Item mit `user_note`-Feld „Zitat aus <Titel>“ gespeichert *und*
+  die Seiten-URL als URL-Item; beide verknüpft über `PUT /api/v1/items/{id}/links/{other}`
+  (ADR-0030, `related_to`). Ein Retry nutzt dieselben `Idempotency-Key`s.
+- **Bild:** Die Erweiterung lädt das Bild selbst (mit den Cookies des Nutzers, also auch
+  hinter Login) und sendet es als Datei; der Server muss nichts abrufen.
+- Berechtigungen minimal: `contextMenus`, `storage`, `activeTab`, optionale
+  `host_permissions` nur für die eingetragene Bag-Origin (zur Laufzeit angefragt).
+
+**API/Schema.** Keine für die Grundfunktion. Später „ganze Seite archivieren“ (P-01) braucht
+ein ADR.
+
+**Tests.** Unit-Tests (vitest) für das Aufbauen der Anfragen; Playwright kann Chromium mit
+geladener Erweiterung starten (`launchPersistentContext` mit `--load-extension`) und gegen
+den e2e-Stack speichern. Firefox: `web-ext lint` in CI.
+
+**Risiken.** Token in `storage.local` (deshalb `capture`-Scope); Store-Veröffentlichung
+(Chrome Web Store, AMO) ist optional, Selbst-Installation geht unsigniert nur eingeschränkt
+(Firefox verlangt Signatur, auch für selbst verteilte Erweiterungen).
+
+**Offene ADR-Fragen.** Verteilung (Store vs. selbst signiert); ob „Auswahl + Link
+verknüpfen“ automatisch passieren darf (Vorschlag: ja, weil der Nutzer beides in *einer*
+Geste eingesteckt hat; die Spec verbietet nur automatische Gruppierung von Feed-Items, nicht
+das Verknüpfen auf ausdrücklichen Wunsch).
+
+### 16.9 C-03 Kommandozeile für Menschen
+
+**Ausgangslage.** `bag` (`cli.py`, `[project.scripts] bag = "bag.cli:main"`) ist ein
+**Server-Admin-Werkzeug**: Es spricht direkt mit der Datenbank (`migrate`, `serve`,
+`worker`, `token`, `export`, `import`, `reprocess`, `purge`, `gc`). Ein Nutzer-Client über
+HTTP fehlt; das Server-Paket hat keine HTTP-Client-Bibliothek (`fetch.py` nutzt
+`http.client` aus der Standardbibliothek).
+
+**Entwurf.**
+- Eigener, kleiner Client unter `clients/cli/` als eigenes Paket, Befehl **`bagc`** (oder
+  `bag-client`), um den Namenskonflikt mit dem Server-`bag` zu vermeiden. Nur Standardbibliothek
+  (`urllib.request`, `json`, `mimetypes`), damit `pipx install` ohne Abhängigkeiten geht.
+- Konfiguration in `~/.config/bag/client.toml` (URL) und das Token im Schlüsselbund über
+  `secret-tool`/Keychain, ersatzweise Datei mit Rechten `0600`; Umgebungsvariable
+  `BAG_TOKEN` für Skripte.
+- Befehle: `bagc add <datei|url|->` (stdin = Text), `--note`, `--captured-at`;
+  `bagc find <anfrage> [--kind] [--json]`; `bagc get <id> [-o datei]`; `bagc open <id>`
+  (öffnet die Web-Ansicht). Jeder `add` erzeugt einen `Idempotency-Key` und wiederholt bei
+  Netzfehlern bis zu dreimal mit demselben Key.
+- Ausgabe: menschenlesbar, mit `--json` maschinenlesbar.
+
+**API/Schema.** Keine.
+
+**Tests.** pytest gegen die `TestClient`-App (über einen kleinen Transport-Adapter) für
+alle Befehle; Wiederholungslogik mit simuliertem Verbindungsabbruch; ein e2e-Schritt in
+`scripts/e2e.sh`, der `bagc add` gegen den echten Stack ausführt.
+
+**Risiken.** Zwei Pakete im Repo (Versionierung, CI-Schritte); Namensverwechslung (deshalb
+`bagc`).
+
+**Offene ADR-Fragen.** Name; Speicherort des Tokens; ob der Client eine eigene Release-Spur
+bekommt (Releases brauchen laut AGENTS.md eine ausdrückliche Anfrage).
+
+### 16.10 V-03 Offline-Ausgangskorb für alle Erfassungen
+
+**Ausgangslage.** Zwei Mechanismen existieren:
+- **Geteilte Inhalte** parkt `public/sw.js` im Cache `bag-share` als Batch (`/shared/<batch>/…`),
+  `share-store.ts` speichert sie mit abgeleiteten, stabilen Keys (`derivedKey`), auch über
+  Neuladen hinweg; `pending.tsx` listet offene Batches. Browser-Tests seit PR #25.
+- **Normale Erfassungen** im Formular nutzen `CaptureKeys` (`retry.ts`): stabile Keys pro
+  Nutzlast, aber **nur im Speicher** (`Map`); nach einem Neuladen ist der Key weg, und der
+  eingegebene Text auch.
+
+**Entwurf.**
+- Erfassungen aus dem Formular laufen durch denselben Batch-Speicher wie geteilte Inhalte:
+  Beim Tippen auf „In die Tasche“ wird zuerst ein Batch geschrieben (Text/URL/Dateien +
+  Notiz + `created_at`), dann gesendet; bestätigte Teile werden entfernt (wie
+  `saveBatch`). Damit erben sie Wiederholung mit gleichen Keys, die Liste „Noch nicht
+  gespeichert“ und die Neuladen-Festigkeit.
+- Speicher: Cache Storage wie heute (funktioniert auch ohne Service-Worker-Kontrolle aus der
+  Seite) oder IndexedDB; Vorschlag: bei Cache Storage bleiben, weil `share-store.ts` es schon
+  robust nutzt (Meta-Eintrag zuletzt, Teilausfälle, gleichzeitiges Speichern).
+- Automatisches erneutes Senden bei `online`-Ereignis, beim Öffnen der App und (wo
+  verfügbar) über Background Sync aus dem Service Worker; sichtbarer Zähler
+  „3 warten auf Verbindung“.
+- Nichts wird je ohne Rückfrage verworfen (gleiche Regel wie heute, `DISCARD_CONFIRMATION`).
+
+**API/Schema.** Keine; die Server-Idempotenz (`client_capture_id`, ADR-0001) trägt alles.
+
+**Tests.** vitest mit `FakeCaches`/`FakeServer` aus `test-support.ts` (verlorene Antwort,
+Neuladen zwischen Senden und Antwort, zwei Tabs gleichzeitig); Playwright mit
+`context.setOffline(true)`: tippen, speichern, neu laden, online gehen, genau ein Item.
+
+**Risiken.** Speicher-Kontingent und Räumung durch den Browser (Safari löscht
+Script-Speicher nach 7 Tagen ohne Nutzung, außer bei installierter PWA): sichtbar warnen,
+nie still verlieren; zwei offene Tabs (die bestehende Serialisierung in `saveBatch` hilft);
+große Dateien offline (Größenlimit für den Korb).
+
+**Offene ADR-Fragen.** Einheitliches Batch-Format für Formular und Teilen (Versionierung
+des Meta-Eintrags); Aufbewahrung unbestätigter Erfassungen (Vorschlag: unbegrenzt, nur
+manuelles Verwerfen); Background Sync ja/nein (nur Chromium).
+
+### 16.11 Abhängigkeiten zwischen den Skizzen
+
+```text
+Q-01 ──┐
+V-01 ──┼──> V-02 (Probe nutzt fsck und Rundreise-Vergleich)
+V-08 ──┘
+S-06 (unabhängig, sofort)
+S-02 ──> C-08, C-01, C-03 (Tokens mit Scope capture)
+V-03 (unabhängig; teilt Code mit dem Teilen-Pfad)
+```
+
+Vorgeschlagene Reihenfolge innerhalb der Wellen: **S-06 → Q-01 → V-01 → V-08 → V-02**, dann
+**S-02 (ADR) → C-08 → V-03 → C-03 → C-01**. C-08 vor C-01, weil das iPhone im aktuellen
+Geräte-Scope ist und heute gar keinen Teilen-Weg hat.
 
 ---
 
