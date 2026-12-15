@@ -32,6 +32,19 @@ class Settings(BaseSettings):
     archive_pages: Literal["off", "same-site", "all"] = "same-site"
     archive_max_resources: int = Field(default=80, ge=0, le=500)
     archive_max_bytes: int = Field(default=20 * 1024 * 1024, ge=0, le=200 * 1024 * 1024)
+    # E-mail to the Bag (vision C-05, ADR-0044): an IMAP folder is read over TLS; only
+    # mail from the allowed senders becomes items. Off until host, user, password and
+    # senders are all set.
+    mail_imap_host: str | None = None
+    mail_imap_port: int = Field(default=993, ge=1, le=65535)
+    mail_imap_security: Literal["tls", "starttls"] = "tls"
+    mail_imap_user: str | None = None
+    mail_imap_password: SecretStr | None = None
+    mail_imap_folder: str = Field(default="Bag", min_length=1, max_length=200)
+    mail_allowed_senders: str = ""
+    mail_poll_minutes: float = Field(default=5.0, ge=0, le=1440)
+    mail_max_bytes: int = Field(default=26_214_400, ge=1024)
+    mail_batch: int = Field(default=50, ge=1, le=1000)
     link_check_days: int = Field(default=30, ge=0, le=3650)
     link_check_batch: int = Field(default=40, ge=1, le=1000)
     link_check_delay_seconds: float = Field(default=2.0, ge=0, le=60)

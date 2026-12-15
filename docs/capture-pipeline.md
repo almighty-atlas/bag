@@ -127,6 +127,11 @@ the title. Per input:
   Later, the link watcher (ADR-0041) fetches saved links again about monthly and
   records `gone`, `unreachable` or `changed` in `metadata.link_check`, never touching
   the snapshot or text.
+- Mail (ADR-0044): the worker stores allowed messages from an IMAP folder as file
+  items; `mime_detect` recognises `message/rfc822`, `text_extract` skips it and
+  `mail_text` writes envelope and body to `extracted_text`, the subject as default
+  title, and an HTML body as the sandboxed `snapshot`. Attachments are captured as
+  file items of their own and linked to the mail.
 - Imports from other apps (`bag import --from`, ADR-0042) use these same capture
   paths with `source = import:<format>`, the original date as `captured_at` and a
   derived client capture ID.

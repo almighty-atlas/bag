@@ -36,6 +36,7 @@ const PROCESSOR: Record<string, string> = {
   pdf_text: "PDF-Text auslesen",
   thumbnail: "Vorschaubild erstellen",
   ocr: "Text im Bild erkennen",
+  mail_text: "E-Mail lesen",
 };
 
 /** Where OCR (ADR-0040) produced the extracted text; null when it was read directly. */
@@ -129,6 +130,12 @@ const IMPORT_SOURCES: Record<string, string> = {
   "apple-notes": "Apple Notizen",
   telegram: "Telegram",
 };
+
+/** "per E-Mail" for mail items (ADR-0044), else the import source, else null. */
+export function sourceLabel(source: string): string | null {
+  if (source === "mail") return "per E-Mail";
+  return importLabel(source);
+}
 
 /** "importiert aus Pocket" for items of a one-time import (ADR-0042); null otherwise. */
 export function importLabel(source: string): string | null {

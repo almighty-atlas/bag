@@ -155,7 +155,7 @@ exponential backoff from `BAG_JOB_RETRY_SECONDS`, capped at one hour, until
 Unexpected exceptions record only the exception class. Deterministic database limits
 such as the search vector size fail the run permanently instead of retrying.
 
-Eight registered processors exist: `mime_detect`, `text_extract`, `language`, `url_fetch`, `image_meta`, `pdf_text`, `thumbnail` and `ocr`. `mime_detect` re-verifies files from stored bytes (signature
+Nine registered processors exist: `mime_detect`, `text_extract`, `language`, `url_fetch`, `image_meta`, `pdf_text`, `thumbnail`, `ocr` and `mail_text`. `mime_detect` re-verifies files from stored bytes (signature
 library plus a strict UTF-8 plain-text check), sets `mime_type` and re-derives file
 kinds; text items are `text/plain` and URLs are skipped. `text_extract` copies text
 originals and decodes UTF-8 text files up to 1 MiB into `extracted_text`, noting
@@ -220,6 +220,12 @@ Search queries may carry filters as words (`art:pdf`, `tag:x`, `site:host`, `jah
 `vor:`/`nach:`, `ist:gemerkt`, `hat:notiz`; ADR-0038), parsed by `bag.query` into bound SQL
 conditions; anything not understood stays text. `GET /api/v1/search/facets` counts the hits
 by kind, year, tag and site, and `/api/v1/searches` stores named queries per user.
+Mail (`bag.mail`, ADR-0044): a `MailLoop` thread in the worker (and `bag mail-fetch`) reads
+unseen messages of one IMAP folder over verified TLS, stores those from allowed senders as
+file items (`message/rfc822`, source `mail`) with attachments as linked file items, and
+marks them seen after commit. `sniff_mime` recognises stored messages; the `mail_text`
+processor (`bag.mailparse`) fills `extracted_text`, the default title, the language and
+`metadata.mail_text`, and keeps an HTML body as the sandboxed `snapshot`.
 For HTML pages `url_fetch` also stores an `archive` blob (`bag.archive`, ADR-0043): the
 page re-serialised without active content, with images, stylesheets and fonts fetched
 through the same `UrlFetcher` (scope `BAG_ARCHIVE_PAGES`, count, byte and time limits),

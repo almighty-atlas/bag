@@ -118,6 +118,9 @@ the run fails permanently and `extracted_text` stays NULL. `language` holds ISO
 reserved marker `metadata.language.user = true` means the value was chosen by the
 user and detection must leave it alone.
 
+`metadata.mail_text` (ADR-0044) holds a stored mail's `sender`, `sender_name`,
+`recipients`, `subject`, `date`, attachment names and `html`; mail items have
+`source = 'mail'` and a UUIDv5 `client_capture_id` of the Message-ID.
 `metadata.link_check` is written by the link watcher (ADR-0041), not by a processor:
 `status` (`ok`, `changed`, `gone`, `unreachable`, `failing`, `skipped`), `checked_at`,
 `since` (or `failing_since`), `http_status`, `similarity`, `final_url`, `failures`. It

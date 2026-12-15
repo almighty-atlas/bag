@@ -20,6 +20,7 @@ from bag.imaging import (
     ImageRejected,
     render_isolated,
 )
+from bag.mailparse import parse_mail, searchable_text
 from bag.ocr import LANGUAGES as OCR_LANGUAGES
 from bag.ocr import MAX_PDF_BYTES, MIN_CHARACTERS, OcrRejected, ocr_image, ocr_pdf_page
 from bag.ocr import available as ocr_available
@@ -54,6 +55,7 @@ __all__ = [
     "language",
     "looks_like_text",
     "mime_detect",
+    "mail_text",
     "ocr",
     "pdf_text",
     "sniff_mime",
@@ -79,10 +81,34 @@ def looks_like_text(sample: bytes) -> bool:
     return is_plain_text(decoded)
 
 
+_HEADER_NAME = re.compile(rb"([!-9;-~]+):")
+_MAIL_HEADERS = frozenset({b"subject", b"date", b"message-id", b"mime-version", b"to"})
+
+
+def looks_like_mail(sample: bytes) -> bool:
+    """An RFC 5322 message (.eml): a header block with From and another mail header."""
+    head = re.split(rb"\r?\n\r?\n", sample, maxsplit=1)
+    lines = head[0].splitlines()
+    if len(head) == 1 and lines:
+        # The sample may end inside a long header block; its last line can be cut off.
+        lines = lines[:-1]
+    names: set[bytes] = set()
+    for line in lines:
+        if line[:1] in (b" ", b"\t"):
+            continue
+        match = _HEADER_NAME.match(line)
+        if match is None:
+            return False
+        names.add(match.group(1).lower())
+    return b"from" in names and bool(names & _MAIL_HEADERS)
+
+
 def sniff_mime(sample: bytes) -> str:
     mime: str | None = filetype.guess_mime(sample)
     if mime is not None:
         return mime
+    if looks_like_mail(sample):
+        return "message/rfc822"
     return "text/plain" if looks_like_text(sample) else "application/octet-stream"
 
 
@@ -479,6 +505,65 @@ def ocr(item: ProcessingItem, storage: BlobStorage) -> Outcome:
     )
 
 
+MAX_MAIL_BYTES = 64 * 1024 * 1024
+
+
+def mail_text(item: ProcessingItem, storage: BlobStorage) -> Outcome:
+    """Stored e-mails (.eml, ADR-0044): sender, subject and body become searchable text.
+
+    The subject is the default title; an HTML body is kept as a derived `snapshot`, shown
+    only in the sandboxed preview. Attachments became items of their own at capture.
+    """
+    if item.original is None:
+        return SKIPPED
+    try:
+        with storage.open_verified(item.original) as source:
+            if sniff_mime(source.read(SIGNATURE_BYTES)) != "message/rfc822":
+                return SKIPPED
+            if item.original.size_bytes > MAX_MAIL_BYTES:
+                return Outcome("skipped", metadata={"reason": "too_large"})
+            source.seek(0)
+            data = source.read(MAX_MAIL_BYTES + 1)
+    except StorageError as exc:
+        raise ProcessorError("Original unavailable or failed its integrity check") from exc
+    try:
+        mail = parse_mail(data)
+    except ValueError as exc:
+        raise ProcessorError("Mail could not be parsed", retryable=False) from exc
+    text = clean_text(searchable_text(mail))
+    updates: dict[str, str | None] = {"extracted_text": text}
+    marker = item.metadata.get("language")
+    user_language = isinstance(marker, dict) and marker.get("user")
+    detected = detect_language(mail.text) if mail.text and not user_language else None
+    if detected is not None:
+        updates["language"] = detected
+    blobs = []
+    if mail.html:
+        try:
+            snapshot = storage.put(io.BytesIO(mail.html.encode("utf-8")), MAX_MAIL_BYTES)
+        except (UploadTooLarge, StorageError) as exc:
+            raise ProcessorError("Mail view could not be stored") from exc
+        blobs.append(SnapshotBlob("snapshot", snapshot, "text/html"))
+    return Outcome(
+        "succeeded",
+        updates,
+        {
+            "sender": mail.sender,
+            "sender_name": mail.sender_name,
+            "recipients": mail.recipients,
+            "subject": mail.subject,
+            "date": mail.date.isoformat() if mail.date else None,
+            "attachments": [a.filename for a in mail.attachments][:50],
+            "html": bool(mail.html),
+            "language": detected,
+            "extracted_bytes": len((text or "").encode("utf-8")),
+        },
+        defaults={"title": mail.subject[:500]} if mail.subject else {},
+        provenance={"title": "mail:subject"} if mail.subject else {},
+        blobs=blobs,
+    )
+
+
 PROCESSORS: dict[str, Processor] = {
     "mime_detect": mime_detect,
     "text_extract": text_extract,
@@ -488,4 +573,5 @@ PROCESSORS: dict[str, Processor] = {
     "pdf_text": pdf_text,
     "thumbnail": thumbnail,
     "ocr": ocr,
+    "mail_text": mail_text,
 }

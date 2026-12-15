@@ -5,12 +5,12 @@ import {
   ApiError,
   api,
   archiveUrl,
+  contentUrl,
   snapshotUrl,
   type ItemDetail,
   type ProcessingRun,
 } from "./api";
 import {
-  importLabel,
   itemStatusLabel,
   kindLabel,
   languageLabel,
@@ -18,6 +18,7 @@ import {
   processorLabel,
   recognisedLabel,
   runStatusLabel,
+  sourceLabel,
 } from "./labels";
 import { LinkCard, titleSource } from "./link-card";
 import { ItemLinks } from "./links";
@@ -201,7 +202,7 @@ export function ItemView({
         {new Date(item.captured_at).toLocaleString()} ·{" "}
         {itemStatusLabel(item.processing_status)}
         {item.language && <> · Sprache {languageLabel(item.language)}</>}
-        {importLabel(item.source) && <> · {importLabel(item.source)}</>}
+        {sourceLabel(item.source) && <> · {sourceLabel(item.source)}</>}
       </p>
       <ItemActions
         item={item}
@@ -223,6 +224,65 @@ export function ItemView({
       )}
       {item.kind === "url" && item.link && (
         <LinkCard link={item.link} saved={item.content} />
+      )}
+      {item.mail && (
+        <section class="card mail-card">
+          <h2>E-Mail</h2>
+          <dl>
+            {item.mail.sender && (
+              <>
+                <dt>Von</dt>
+                <dd>
+                  {item.mail.sender_name
+                    ? `${item.mail.sender_name} <${item.mail.sender}>`
+                    : item.mail.sender}
+                </dd>
+              </>
+            )}
+            {item.mail.recipients.length > 0 && (
+              <>
+                <dt>An</dt>
+                <dd>{item.mail.recipients.join(", ")}</dd>
+              </>
+            )}
+            {item.mail.subject && (
+              <>
+                <dt>Betreff</dt>
+                <dd>{item.mail.subject}</dd>
+              </>
+            )}
+            {item.mail.date && (
+              <>
+                <dt>Gesendet</dt>
+                <dd>{new Date(item.mail.date).toLocaleString()}</dd>
+              </>
+            )}
+            {item.mail.attachments.length > 0 && (
+              <>
+                <dt>Anhänge</dt>
+                <dd>
+                  {item.mail.attachments.join(", ")} (als eigene, verknüpfte
+                  Einträge)
+                </dd>
+              </>
+            )}
+          </dl>
+          <div class="row">
+            {item.mail.html && (
+              <button
+                type="button"
+                onClick={() => void loadPreview("snapshot")}
+              >
+                {preview !== null && previewOf === "snapshot"
+                  ? "HTML-Ansicht schließen"
+                  : "HTML-Ansicht (ohne Bilder aus dem Netz)"}
+              </button>
+            )}
+            <a class="button" href={contentUrl(id)} download>
+              Original (.eml) herunterladen
+            </a>
+          </div>
+        </section>
       )}
       {item.kind === "url" && linkCheckNotice(item.link_check) && (
         <section class="card link-notice" role="status">

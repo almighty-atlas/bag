@@ -1,5 +1,6 @@
 import argparse
 import getpass
+import imaplib
 import json
 import secrets
 import sys
@@ -27,6 +28,8 @@ from bag.jobs import Scope, reprocess
 from bag.legacy import FORMATS as LEGACY_FORMATS
 from bag.legacy import LegacyImportError, import_legacy
 from bag.linkcheck import check_links
+from bag.mail import MailLoop, fetch_mail
+from bag.mail import enabled as mail_enabled
 from bag.maintenance import MaintenanceLoop, collect_garbage, purge_items
 from bag.sessions import set_password
 from bag.storage import FileSystemStorage, StorageError
@@ -148,6 +151,10 @@ def main() -> None:
     fsck_parser.add_argument("--owner", type=UUID, help="Limit to one owner (skips orphans)")
     fsck_parser.add_argument("--min-age-hours", type=float, default=1.0)
     fsck_parser.add_argument("--json", action="store_true", help="Print the report as JSON")
+    mail_parser = commands.add_parser(
+        "mail-fetch", help="Read the mail folder now (also runs in the worker)"
+    )
+    mail_parser.add_argument("--owner", type=UUID, help="Required if multiple owners exist")
     links_parser = commands.add_parser(
         "check-links", help="Check due saved links now (link watcher; also runs in maintenance)"
     )
@@ -284,6 +291,26 @@ def main() -> None:
             parser.exit(3, "Database operation failed; the check did not complete.\n")
         print(json.dumps(report.as_dict(), indent=2) if args.json else describe(report))
         sys.exit(report.exit_code)
+    elif args.command == "mail-fetch":
+        settings = Settings()
+        if not mail_enabled(settings):
+            parser.exit(
+                1,
+                "Mail is not configured: set BAG_MAIL_IMAP_HOST, BAG_MAIL_IMAP_USER, "
+                "BAG_MAIL_IMAP_PASSWORD and BAG_MAIL_ALLOWED_SENDERS.\n",
+            )
+        try:
+            print(
+                json.dumps(
+                    fetch_mail(settings, FileSystemStorage(settings.storage_path), args.owner)
+                )
+            )
+        except TokenAdminError as exc:
+            parser.exit(1, f"{exc}\n")
+        except (imaplib.IMAP4.error, OSError):
+            parser.exit(1, "The mail server could not be reached or refused the login.\n")
+        except psycopg.Error:
+            parser.exit(1, "Database operation failed; the mail run stopped.\n")
     elif args.command == "check-links":
         if args.limit is not None and not 1 <= args.limit <= 1000:
             parser.exit(1, "Limit must be between 1 and 1000.\n")
@@ -367,6 +394,9 @@ def run_worker(settings: Settings) -> None:
     if settings.maintenance_interval_hours > 0:
         loop = MaintenanceLoop(settings, storage)
         threads.append(threading.Thread(target=loop.run_forever, args=(stop,), daemon=True))
+    if mail_enabled(settings) and settings.mail_poll_minutes > 0:
+        mail = MailLoop(settings, storage)
+        threads.append(threading.Thread(target=mail.run_forever, args=(stop,), daemon=True))
     for thread in threads:
         thread.start()
     try:

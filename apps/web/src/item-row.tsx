@@ -81,7 +81,9 @@ export function ItemRow({
           />
         ) : (
           <span class="icon" aria-hidden="true">
-            {KIND_ICON[row.kind] ?? "❔"}
+            {row.mime_type === "message/rfc822"
+              ? "✉️"
+              : (KIND_ICON[row.kind] ?? "❔")}
           </span>
         )}
         <span class="body">

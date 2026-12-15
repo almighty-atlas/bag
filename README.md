@@ -206,6 +206,7 @@ other word, including a `key:value` that is not understood (a URL, `12:30`), sta
 | `site:elster.de` | links on that host or a subdomain (`www.` ignored) |
 | `jahr:2025`, `jahr:2025-03`, `nach:2025-06`, `vor:2026-01-15` | capture date: year, month or day |
 | `ist:gemerkt`, `hat:notiz`, `hat:tag`, `hat:sammlung`, `hat:link` | pinned, has a note, tags, collections, links |
+| `art:mail` | stored e-mails (ADR-0044) |
 | `ist:offline`, `ist:verändert` | saved links the link watcher found gone or strongly changed |
 
 Dates are read in the IANA time zone given as `tz` (the web UI sends the browser's), else
@@ -724,6 +725,29 @@ you can read without Bag of Holding:
 docker compose --env-file .env -f deploy/compose/compose.yaml run --rm \
   -v "$PWD/export:/export" bag-api bag import /export/2026-09-26
 ```
+
+## Mail to the Bag
+
+Forward a mail, and it lands in the Bag ([ADR-0044](docs/decisions/0044-mail-to-the-bag.md)).
+The worker reads one IMAP folder over TLS every five minutes; point a forwarding address or
+a server-side filter rule at that folder. Only mail from the addresses in
+`BAG_MAIL_ALLOWED_SENDERS` is stored; nothing is read until that list, host, user and
+password are set. Use an app password for a mailbox that is only for this.
+
+```sh
+BAG_MAIL_IMAP_HOST=imap.example.org
+BAG_MAIL_IMAP_USER=bag@example.org
+BAG_MAIL_IMAP_PASSWORD=app-password
+BAG_MAIL_IMAP_FOLDER=Bag
+BAG_MAIL_ALLOWED_SENDERS=me@example.org, me@work.example
+```
+
+Each mail becomes an item with the original `.eml`, its subject as title and its sending
+date as capture time; sender, subject and body are searchable, and `art:mail` finds mail
+items. Attachments, and mails forwarded as attachments, become their own items, linked to
+the mail. The HTML view shows the mail in the sandboxed preview without loading remote
+images. Mail is marked read afterwards, never deleted. `bag mail-fetch` reads the folder
+at once and prints counts (stored, rejected senders, too large).
 
 ## Import from other apps
 

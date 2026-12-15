@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   importLabel,
+  sourceLabel,
   linkCheckNotice,
   linkStatusLabel,
   processorLabel,
@@ -79,5 +80,14 @@ describe("importLabel", () => {
     );
     expect(importLabel("import:neu")).toBe("importiert aus neu");
     expect(importLabel("web")).toBeNull();
+  });
+});
+
+describe("sourceLabel", () => {
+  it("says how an item came in when that is not the usual way", () => {
+    expect(sourceLabel("mail")).toBe("per E-Mail");
+    expect(sourceLabel("import:keep")).toBe("importiert aus Google Keep");
+    expect(sourceLabel("web")).toBeNull();
+    expect(processorLabel("mail_text")).toBe("E-Mail lesen");
   });
 });

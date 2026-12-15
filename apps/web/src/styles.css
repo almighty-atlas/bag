@@ -345,3 +345,7 @@ button.facet .count { color: var(--muted); }
   .heatmap .day { width: 18px; height: 18px; }
   .heatmap .weekday { line-height: 18px; }
 }
+
+.mail-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.75rem; margin: 0 0 0.75rem; }
+.mail-card dt { color: var(--muted); }
+.mail-card dd { margin: 0; overflow-wrap: anywhere; }

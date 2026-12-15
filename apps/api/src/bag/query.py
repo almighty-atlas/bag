@@ -60,6 +60,9 @@ KINDS = {
     "datei": ("kind", "file"),
     "file": ("kind", "file"),
     "pdf": ("mime", "application/pdf"),
+    "mail": ("mime", "message/rfc822"),
+    "email": ("mime", "message/rfc822"),
+    "e-mail": ("mime", "message/rfc822"),
 }
 IS = {
     "gemerkt": "pinned",

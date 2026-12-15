@@ -256,6 +256,19 @@ class LinkCheck(BaseModel):
     final_url: str | None = None
 
 
+class MailInfo(BaseModel):
+    """A stored e-mail's envelope (ADR-0044), from its `mail_text` run."""
+
+    sender: str | None = None
+    sender_name: str | None = None
+    recipients: list[str] = Field(default_factory=list)
+    subject: str | None = None
+    date: datetime | None = None
+    attachments: list[str] = Field(default_factory=list)
+    # Whether an HTML body is kept as the sandboxed snapshot (/items/{id}/snapshot).
+    html: bool = False
+
+
 class PageArchive(BaseModel):
     """The standalone archive of a saved page (ADR-0043), at /items/{id}/archive."""
 
@@ -304,6 +317,7 @@ class ItemResponse(BaseModel):
     recognised: RecognisedText | None = None
     link_check: LinkCheck | None = None
     archive: PageArchive | None = None
+    mail: MailInfo | None = None
     created_at: datetime
     captured_at: datetime
     updated_at: datetime

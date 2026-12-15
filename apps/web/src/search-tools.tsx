@@ -27,6 +27,7 @@ const KIND_WORDS: Record<string, string> = {
   document: "Dokument",
   file: "Datei",
   "application/pdf": "PDF",
+  "message/rfc822": "E-Mail",
   link: "Link",
   bild: "Bild",
   dokument: "Dokument",

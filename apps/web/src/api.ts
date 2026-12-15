@@ -8,6 +8,16 @@ export type LinkStatus =
   | "failing"
   | "skipped";
 
+export interface MailInfo {
+  sender: string | null;
+  sender_name: string | null;
+  recipients: string[];
+  subject: string | null;
+  date: string | null;
+  attachments: string[];
+  html: boolean;
+}
+
 export interface PageArchive {
   size_bytes: number;
   resources: number;
@@ -98,6 +108,8 @@ export interface ItemDetail {
   pinned_at: string | null;
   link?: LinkPreview | null;
   field_sources?: Record<string, FieldSource>;
+  /** Envelope of a stored e-mail (ADR-0044); html means the HTML body is the snapshot. */
+  mail?: MailInfo | null;
   /** The standalone archive of a saved page, when one was made (ADR-0043). */
   archive?: PageArchive | null;
   /** The link watcher's last look at a saved page (ADR-0041). */

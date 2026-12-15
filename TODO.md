@@ -143,6 +143,13 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
 - [ ] **Imports, still open:** try them with your real exports (formats change; send a
       sample of anything that is refused); decide whether a web upload for imports is
       wanted.
+- [x] **Mail to the Bag** (C-05, #48, [ADR-0044](docs/decisions/0044-mail-to-the-bag.md)):
+      IMAP folder over TLS read by the worker every 5 minutes (`bag mail-fetch` by hand),
+      sender allowlist, `.eml` original, attachments as linked items, `mail_text`
+      processor, sandboxed HTML view, `art:mail`.
+- [ ] **Mail, still open:** create the mailbox or folder and its forwarding or filter
+      rule, set `BAG_MAIL_*` with an app password, run `bag mail-fetch` once and forward
+      a real invoice and booking; tested here only against a fake IMAP server.
 - [ ] **Link watcher, still open:** watch the first runs on the real Bag (log event
       `links_checked`); tune the batch and the change threshold if dynamic pages show as
       changed too often.

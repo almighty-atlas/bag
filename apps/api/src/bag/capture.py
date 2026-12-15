@@ -23,6 +23,7 @@ from bag.schemas import (
     ItemUpdate,
     LinkCheck,
     LinkPreview,
+    MailInfo,
     PageArchive,
     ProcessingRunResponse,
     RecognisedText,
@@ -234,12 +235,20 @@ def provenance(kind: str, metadata: dict[str, Any]) -> dict[str, Any]:
             archive = PageArchive.model_validate(stored)
         except ValidationError:
             archive = None
+    mail = None
+    envelope = metadata.get("mail_text")
+    if isinstance(envelope, dict) and "html" in envelope:
+        try:
+            mail = MailInfo.model_validate(envelope)
+        except ValidationError:
+            mail = None
     return {
         "link": link,
         "field_sources": fields,
         "recognised": recognised_text(metadata),
         "link_check": check,
         "archive": archive,
+        "mail": mail,
     }
 
 
