@@ -58,10 +58,11 @@ export function ItemRow({
         </button>
       )}
       <a
-        href={
-          trashed
-            ? undefined
-            : href(
+        // A trashed row is not a link: no href at all (not an undefined one).
+        {...(trashed
+          ? {}
+          : {
+              href: href(
                 row.page
                   ? {
                       name: "item",
@@ -70,8 +71,8 @@ export function ItemRow({
                       query: route.query,
                     }
                   : { name: "item", id: row.id },
-              )
-        }
+              ),
+            })}
         class={withThumb ? "item with-thumb" : "item"}
       >
         {withThumb ? (
