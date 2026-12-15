@@ -439,6 +439,14 @@ plain-http development setup set `BAG_COOKIE_SECURE=false`; in production keep t
 default and terminate TLS at the reverse proxy. Setting a new password signs out
 all sessions.
 
+## Browser extension
+
+`apps/extension` is a Manifest V3 extension for Chromium-based browsers and Firefox
+(ADR-0037). Its context menu, toolbar button and Alt+Shift+B save the page, a link, the
+selection (as a quote, linked to its page) or an image, with a token from the **Token**
+page. Build it with `npm ci && npm run build` in `apps/extension` and load `dist/` unpacked;
+see [`apps/extension/README.md`](apps/extension/README.md).
+
 ## Command-line client
 
 `bagc` saves text, links and files and finds them again from the terminal, using only the

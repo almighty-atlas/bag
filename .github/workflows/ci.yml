@@ -41,7 +41,9 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+          cache-dependency-path: |
+            apps/web/package-lock.json
+            apps/extension/package-lock.json
       - run: npm ci --no-audit --no-fund
         working-directory: apps/web
       - name: Audit web runtime dependencies
@@ -55,6 +57,14 @@ jobs:
         working-directory: apps/web
       - run: npm run build
         working-directory: apps/web
+      - name: Browser extension (no runtime dependencies; tests, build, Firefox lint)
+        working-directory: apps/extension
+        run: |
+          npm ci --no-audit --no-fund
+          npm run check
+          npm test
+          npm run build
+          npx --yes web-ext@10.10.0 lint --source-dir dist --no-config-discovery
       - run: docker build -f deploy/compose/Dockerfile.web -t bag-web:ci .
       - run: scripts/e2e.sh --browser --restart --backup
         env:

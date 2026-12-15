@@ -45,13 +45,22 @@ e2e test, V-02 backup and restore drill (ADR-0033). Still open, on the real serv
       `actions/upload-artifact` (v7) and `astral-sh/setup-uv` (v10). Watch for the npm
       tree-update failure seen in PR #27.
 
-## Vision wave 2 — reach (in progress)
+## Vision wave 2 — reach (built 2026-12-15, except C-02)
+
+Built and tested: S-02 token scopes (ADR-0034), C-08 iOS Shortcut guide, V-03 offline
+outbox (ADR-0035), C-03 `bagc` (ADR-0036), C-01 browser extension (ADR-0037). C-02, the
+Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
+
 
 - [ ] **iOS Shortcut on a real iPhone (C-08, #35):** build "In die Tasche" from
       `clients/ios-shortcut/README.md`, run the four first tests, correct action names
       that differ, then export a shareable iCloud link and import questions for server and
       token, and link it from the guide. The Android quick-settings tile from C-08 needs a
       TWA, which does not exist yet.
+- [ ] **Signed browser extension (C-01, ADR-0037):** Firefox keeps an unpacked extension
+      only until restart. Sign an unlisted build on AMO (needs the owner's AMO API key,
+      outside this repository), optionally publish to the Chrome Web Store, and try the
+      extension daily on the owner's browsers, including the image permission prompt.
 - [ ] **Outbox without an open tab (V-03, ADR-0035):** waiting form captures are sent
       only while the app is open. Background Sync would close the gap in Chromium; Safari
       has no equivalent. Decide once the PWA is used on Android.

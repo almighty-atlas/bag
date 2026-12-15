@@ -617,6 +617,9 @@ Die verbindliche Reihenfolge bleibt TODO.md. Innerhalb der Grenzen würde ich so
 
 > **Stand 2026-12-15:** Jede Aufgabe unten hat ein GitHub-Issue (Labels `vision`, `welle-1` … `welle-5`).
 > **Welle 1 ist umgesetzt:** S-06, Q-01, V-01 (ADR-0032), V-08 und V-02 (ADR-0033).
+> **Welle 2 ist umgesetzt bis auf C-02:** S-02 (ADR-0034), C-08 (Anleitung, Gerätetest offen),
+> V-03 (ADR-0035), C-03 `bagc` (ADR-0036) und C-01 (ADR-0037, signierter Build offen).
+> C-02 braucht eine Freigabe und echte Niri/DMS-Hardware und ist deshalb noch offen.
 
 ### Welle 1 — „Ich kann ihr blind vertrauen“ (jetzt möglich, ohne Freigaben)
 1. **Q-01** Export-Import-Rundreise im großen Maßstab · [#29](https://github.com/almighty-atlas/bag/issues/29)

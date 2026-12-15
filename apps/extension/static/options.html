@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bag of Holding – Einstellungen</title>
+    <style>
+      body { font: 16px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; color-scheme: light dark; }
+      label { display: grid; gap: 4px; margin-bottom: 12px; }
+      input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #8888; }
+      button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 0; background: #2f5fd0; color: #fff; cursor: pointer; }
+      button.secondary { background: transparent; color: inherit; border: 1px solid #8888; }
+      .hint { color: #777; font-size: 14px; }
+      #status[data-tone="error"] { color: #b3261e; }
+      #status[data-tone="success"] { color: #2e7d32; }
+    </style>
+  </head>
+  <body>
+    <h1>In die Tasche</h1>
+    <p class="hint">
+      Lege in der Web-App unter <strong>Token</strong> einen Token an. „Nur einstecken“ genügt zum
+      Speichern; mit „Voller Zugriff“ verknüpft die Erweiterung ein Zitat zusätzlich mit seiner Seite.
+    </p>
+    <form id="form">
+      <label>Adresse deiner Tasche <input id="url" type="url" required placeholder="https://tasche.example.org" /></label>
+      <label>Token <input id="token" type="password" required autocomplete="off" /></label>
+      <button type="submit">Prüfen und speichern</button>
+      <button type="button" class="secondary" id="forget">Token vergessen</button>
+    </form>
+    <p id="status" role="status"></p>
+    <p class="hint">
+      Speichern: Rechtsklick auf Seite, Link, Auswahl oder Bild → „… in die Tasche“, oder der
+      Knopf in der Symbolleiste bzw. Alt+Umschalt+B (Auswahl, sonst die Seite).
+    </p>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

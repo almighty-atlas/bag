@@ -211,8 +211,16 @@ fi
 if [ "$BROWSER" = 1 ]; then
   echo "--- browser tests (Firefox, Chromium, WebKit as iPhone)"
   VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["devDependencies"]["@playwright/test"])' "$ROOT/apps/web/package.json")
+  # The browser extension is tested in Chromium when it was built (apps/extension: npm run build).
+  EXTENSION=""
+  if [ -f "$ROOT/apps/extension/dist/manifest.json" ]; then
+    EXTENSION="-v $ROOT/apps/extension/dist:/extension:ro -e E2E_EXTENSION=/extension"
+  else
+    echo "--- (apps/extension/dist missing: extension test skipped)"
+  fi
+  # shellcheck disable=SC2086
   docker run --rm --network host --ipc host --user "$(id -u):$(id -g)" -e HOME=/tmp \
-    -e E2E_BASE_URL="$WEB" -e E2E_USER=e2e -e E2E_PASSWORD="$PASSWORD" \
+    -e E2E_BASE_URL="$WEB" -e E2E_USER=e2e -e E2E_PASSWORD="$PASSWORD" $EXTENSION \
     -v "$ROOT/apps/web:/work" -w /work "mcr.microsoft.com/playwright:v$VERSION-noble" \
     npx playwright test
 fi
