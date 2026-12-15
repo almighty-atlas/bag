@@ -40,6 +40,13 @@ jobs:
       - run: npm run build
         working-directory: apps/web
       - run: docker build -f deploy/compose/Dockerfile.web -t bag-web:ci .
-      - run: scripts/e2e.sh
+      - run: scripts/e2e.sh --browser
         env:
           E2E_PG_PORT: "15432"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
