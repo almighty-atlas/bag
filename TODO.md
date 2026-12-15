@@ -162,6 +162,14 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
       `links_checked`); tune the batch and the change threshold if dynamic pages show as
       changed too often.
 
+## Vision wave 5 — help me think (approved 2026-12-15, in progress)
+
+- [x] **Wiedervorlage** (O-04, #49, [ADR-0045](docs/decisions/0045-reminders.md)):
+      `item.remind_at`, set and clear per item, `GET /api/v1/reminders?due=`, "Fällig" card on
+      top of the feed, reminder card in the item view, `ist:fällig` / `ist:wiedervorlage`.
+- [ ] **Wiedervorlage, still open:** Web Push only with its own ADR (vendor push services);
+      try setting and finishing reminders on the iPhone.
+
 ## Phase 3A — Capture reliability and usable retrieval (first)
 
 - [ ] **Android POST Share Target** (deferred, see

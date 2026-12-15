@@ -9,6 +9,7 @@ import { kindLabel } from "./labels";
 import { Notice, type NoticeState } from "./notice";
 import { OUTBOX_SAVED_EVENT, apiSenders, drop, refused, send, stash } from "./outbox";
 import { Outbox, PendingShares, DISCARD_CONFIRMATION } from "./pending";
+import { DueReminders } from "./reminder";
 import { CaptureKeys, uploadFiles, type PendingFile } from "./retry";
 import { Facets, QueryChips, SavedSearches, timeZone } from "./search-tools";
 import type { ShareDraft } from "./share";
@@ -246,7 +247,7 @@ export function Feed({ route, share }: { route: Route & { name: "feed" }; share:
             Suchtipp: <code>Tasche OR "local RAG"</code> findet beide Begriffe; Anführungszeichen suchen eine
             Wortfolge. Filter direkt im Suchfeld: <code>art:pdf</code>, <code>tag:steuer</code>,{" "}
             <code>site:example.org</code>, <code>jahr:2025</code>, <code>vor:2026-03</code>, <code>nach:2025</code>,{" "}
-            <code>ist:gemerkt</code>, <code>hat:notiz</code>; ein <code>-</code> davor schließt aus.
+            <code>ist:gemerkt</code>, <code>ist:fällig</code>, <code>hat:notiz</code>; ein <code>-</code> davor schließt aus.
           </p>
         </div>
       </details>
@@ -262,6 +263,7 @@ export function Feed({ route, share }: { route: Route & { name: "feed" }; share:
       {rows.length === 0 && !loading && (
         <p class="hint">{route.trashed ? "Der Papierkorb ist leer." : "Noch nichts in der Tasche."}</p>
       )}
+      {!route.trashed && !route.query && activeCount === 0 && <DueReminders />}
       <ul class="items">
         {rows.map((row) => (
           <ItemRow

@@ -207,6 +207,7 @@ other word, including a `key:value` that is not understood (a URL, `12:30`), sta
 | `jahr:2025`, `jahr:2025-03`, `nach:2025-06`, `vor:2026-01-15` | capture date: year, month or day |
 | `ist:gemerkt`, `hat:notiz`, `hat:tag`, `hat:sammlung`, `hat:link` | pinned, has a note, tags, collections, links |
 | `art:mail` | stored e-mails (ADR-0044) |
+| `ist:fällig`, `ist:wiedervorlage` | due reminders, any reminder (ADR-0045) |
 | `ist:offline`, `ist:verändert` | saved links the link watcher found gone or strongly changed |
 
 Dates are read in the IANA time zone given as `tz` (the web UI sends the browser's), else
@@ -276,6 +277,24 @@ curl --fail-with-body -sS -X DELETE "http://localhost:8000/api/v1/items/$ITEM_ID
 
 Listing and search also accept `pinned=true`. In the web UI use "Merken" in an entry's "⋯"
 menu or item view, and the "Merkliste" page in the menu.
+
+## Wiedervorlage
+
+"Erinnere mich in 2 Wochen": give an item a reminder in its view ("Morgen", "In 1 Woche",
+"In 2 Wochen", "In 1 Monat" or a day; [ADR-0045](docs/decisions/0045-reminders.md)). Once
+the time has passed, the item is due: the start page shows it on top with "Erledigt" and
+"In 1 Woche", and `ist:fällig` finds it (`ist:wiedervorlage` finds every item with a
+reminder). Nothing is sent; the reminder waits until you look.
+
+```sh
+curl --fail-with-body -sS -X PUT "http://localhost:8000/api/v1/items/$ITEM_ID/reminder" \
+  -H "Authorization: Bearer $BAG_TOKEN" -H "Content-Type: application/json" \
+  -d '{"at": "2027-03-01T08:00:00+01:00"}'
+curl --fail-with-body -sS "http://localhost:8000/api/v1/reminders?due=true" \
+  -H "Authorization: Bearer $BAG_TOKEN"
+curl --fail-with-body -sS -X DELETE "http://localhost:8000/api/v1/items/$ITEM_ID/reminder" \
+  -H "Authorization: Bearer $BAG_TOKEN"
+```
 
 ## Links between items
 

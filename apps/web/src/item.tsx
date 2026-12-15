@@ -24,6 +24,7 @@ import { LinkCard, titleSource } from "./link-card";
 import { ItemLinks } from "./links";
 import { Notice } from "./notice";
 import { PageView } from "./page-view";
+import { ReminderControl } from "./reminder";
 import { Thumbnail, previewState, thumbnailAlt } from "./thumbnail";
 
 /** A preview that is still being made is looked up again a few times, then left to a reload. */
@@ -386,6 +387,13 @@ export function ItemView({
           </button>
         </div>
       </form>
+      <ReminderControl
+        id={item.id}
+        remindAt={item.remind_at ?? null}
+        onChanged={(remindAt) =>
+          setItem((old) => old && { ...old, remind_at: remindAt })
+        }
+      />
       <ItemLinks id={id} />
       {preview !== null && (
         <section class="card">

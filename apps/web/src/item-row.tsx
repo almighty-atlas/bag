@@ -4,6 +4,7 @@ import { href, type FeedRoute } from "./app";
 import { feedText, linkSite, type FeedItem } from "./feed-text";
 import { itemStatusLabel, kindLabel, linkStatusLabel } from "./labels";
 import { matchReasons } from "./match-reasons";
+import { reminderLabel } from "./reminder";
 import { Thumbnail, previewState, thumbnailAlt } from "./thumbnail";
 
 export type Row = FeedItem & {
@@ -108,6 +109,12 @@ export function ItemRow({
             {row.pinned_at && (
               <span class="pinned">
                 <span aria-hidden="true">★</span> gemerkt ·{" "}
+              </span>
+            )}
+            {row.remind_at && (
+              <span class="reminded">
+                <span aria-hidden="true">⏰</span> {reminderLabel(row.remind_at)}{" "}
+                ·{" "}
               </span>
             )}
             {new Date(row.captured_at).toLocaleString()} · {kindLabel(row.kind)}

@@ -78,9 +78,18 @@ IS = {
     "veraendert": "link_changed",
     "geändert": "link_changed",
     "changed": "link_changed",
+    # Wiedervorlage (O-04, ADR-0045): any reminder, or one whose time has come.
+    "wiedervorlage": "reminder",
+    "erinnerung": "reminder",
+    "reminder": "reminder",
+    "fällig": "due",
+    "faellig": "due",
+    "due": "due",
 }
 IS_SQL = {
     "pinned": "item.pinned_at IS NOT NULL",
+    "reminder": "item.remind_at IS NOT NULL",
+    "due": "item.remind_at <= now()",
     "link_broken": (
         "(item.kind = 'url' AND coalesce(item.metadata #>> '{link_check,status}', '') "
         "IN ('gone', 'unreachable'))"

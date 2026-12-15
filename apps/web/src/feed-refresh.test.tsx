@@ -24,6 +24,7 @@ function server(initial: Item[]) {
     const respond = (body: unknown) =>
       new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
     if (["/api/v1/tags", "/api/v1/collections", "/api/v1/searches"].includes(url.pathname)) return respond([]);
+    if (url.pathname === "/api/v1/reminders") return respond({ items: [], next_offset: null });
     if (url.pathname === "/api/v1/search/facets") return respond({ total: 0, capped: false, kind: [], year: [], tag: [], site: [] });
     if (url.pathname === "/api/v1/items") {
       state.listCalls += 1;

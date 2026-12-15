@@ -64,6 +64,7 @@ export function detail(item: ItemSummary, fields: Partial<ItemDetail> = {}): Ite
     processing_status: item.processing_status,
     thumbnail_available: item.thumbnail_available,
     pinned_at: item.pinned_at,
+    remind_at: item.remind_at ?? null,
     created_at: item.created_at,
     captured_at: item.captured_at,
     updated_at: item.updated_at,
