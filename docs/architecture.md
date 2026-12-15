@@ -65,8 +65,10 @@ in Node against an in-memory CacheStorage with multipart `POST /share` requests:
 consecutive and concurrent shares, a failing cache write, install/activate over
 old caches, and saving batches against a fake server that replays known keys
 (lost responses, network errors, partial failures, reopening). They do not cover
-the Preact components (no DOM test environment) and are not a browser or Android
-device test. Shares stashed by the previous worker version under `/shared/<n>`
+the Preact components and are not an Android device test. Browser tests
+(`apps/web/e2e/share.e2e.ts`) post the same multipart form to the real worker in Firefox,
+Chromium and WebKit and save, reload or discard the share through the app; the form part
+of an empty file field (no name, no bytes) is not stored as a file. Shares stashed by the previous worker version under `/shared/<n>`
 and `/shared/count` are not migrated and do not appear in the list.
 
 Compose starts PostgreSQL 17, `bag-api`, `bag-worker` and `bag-web`. API and worker

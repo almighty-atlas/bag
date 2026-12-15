@@ -289,6 +289,26 @@ describe("several pending shares", () => {
     expect(await listBatches()).toEqual([]);
   });
 
+  it("ignores the empty, nameless file part of a form without a chosen file, but keeps empty named files", async () => {
+    const { worker, server } = setup();
+    const { hash: linkHash } = await worker.post([["url", "https://example.org/a"], ["files", new File([], "")]], {
+      asParsed: true,
+    });
+    const link = await loadBatch(new URLSearchParams(linkHash.split("?")[1]).get("batch") ?? "");
+    if (link === null) throw new Error("batch missing");
+    expect(link.files).toEqual([]);
+    expect(await saveBatch(link, "https://example.org/a", null, await senders(server))).toEqual({
+      duplicate: null,
+      saved: 0,
+    });
+    expect(server.items).toEqual([["url", "https://example.org/a", null]]);
+    expect((await share(worker, ["files", new File([], "leer.txt")])).files.map((entry) => entry.name)).toEqual([
+      "leer.txt",
+    ]);
+    const { status, hash } = await worker.post([["files", new File([], "")]], { asParsed: true });
+    expect([status, hash]).toEqual([303, "#/"]);
+  });
+
   it("lists newest first and describes a batch by its content or first file", async () => {
     const { worker } = setup();
     const older = await share(worker, file("scan.pdf", "x"));

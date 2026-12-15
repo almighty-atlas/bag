@@ -34,7 +34,8 @@ async function stashShare(request) {
       if (typeof value === "string" && value.trim()) fields[name].push(value);
     }
   }
-  const files = form.getAll("files").filter((entry) => entry instanceof File);
+  // A form without a chosen file still sends an empty, nameless part: that is no file.
+  const files = form.getAll("files").filter((entry) => entry instanceof File && (entry.size > 0 || entry.name !== ""));
   if (!files.length && !fields.url.length && !fields.title.length && !fields.text.length) {
     return Response.redirect("/#/", 303);
   }
