@@ -1,0 +1,307 @@
+{
+  "about": "Invented, anonymous items for the search quality check (vision F-09). Names, places and numbers are made up. Each item has a key; queries.json names the keys a query should find.",
+  "items": [
+    {
+      "key": "steuerbescheid-2025",
+      "kind": "file",
+      "filename": "Steuerbescheid_2025.pdf",
+      "pdf_text": "Finanzamt Musterstadt Bescheid fuer 2025 ueber Einkommensteuer Erstattung 312 Euro",
+      "tags": [
+        "steuer",
+        "2025"
+      ]
+    },
+    {
+      "key": "steuer-belege",
+      "kind": "text",
+      "text": "Belege für die Steuererklärung sammeln: Handwerkerrechnung, Fahrtkosten, Spendenquittung.",
+      "note": "bis Ende Mai",
+      "tags": [
+        "steuer"
+      ]
+    },
+    {
+      "key": "elster-link",
+      "kind": "url",
+      "url": "https://www.elster.de/eportal/start",
+      "note": "Steuererklärung online abgeben"
+    },
+    {
+      "key": "rechnung-heizung",
+      "kind": "file",
+      "filename": "Rechnung_Heizungswartung_Maerz.pdf",
+      "pdf_text": "Rechnung Nr 4711 Heizungswartung Brennerreinigung Gesamtbetrag 189 Euro",
+      "tags": [
+        "rechnung",
+        "haus"
+      ]
+    },
+    {
+      "key": "rechnung-zahnarzt",
+      "kind": "file",
+      "filename": "zahnarzt-rechnung.pdf",
+      "pdf_text": "Praxis Dr Beispiel Rechnung professionelle Zahnreinigung 95 Euro",
+      "tags": [
+        "rechnung",
+        "gesundheit"
+      ]
+    },
+    {
+      "key": "rechnungen-ordner",
+      "kind": "text",
+      "text": "Alle Rechnungen liegen im Ordner Haushalt/Rechnungen, sortiert nach Jahr.",
+      "title": "Wo sind die Rechnungen?"
+    },
+    {
+      "key": "kaffee-sorten",
+      "kind": "file",
+      "filename": "Kaffee_Sorten.png",
+      "png": true,
+      "note": "Foto vom Regal im Café"
+    },
+    {
+      "key": "cafe-empfehlung",
+      "kind": "text",
+      "text": "Das Café am Marktplatz hat den besten Flat White der Stadt.",
+      "note": "mit Anna hingehen"
+    },
+    {
+      "key": "espresso-rezept",
+      "kind": "text",
+      "text": "Espresso: 18 Gramm Kaffee, 36 Gramm im Ergebnis, 28 Sekunden, Mahlgrad 9.",
+      "title": "Espresso Rezept",
+      "tags": [
+        "kaffee"
+      ]
+    },
+    {
+      "key": "brot-rezept",
+      "kind": "text",
+      "text": "Sauerteigbrot: 500 g Mehl, 350 g Wasser, 100 g Anstellgut, 10 g Salz. Über Nacht im Kühlschrank gehen lassen.",
+      "title": "Sauerteigbrot",
+      "tags": [
+        "rezept",
+        "backen"
+      ]
+    },
+    {
+      "key": "pfannkuchen",
+      "kind": "text",
+      "text": "Pfannkuchen für vier: 250 g Mehl, 4 Eier, 500 ml Milch, eine Prise Salz.",
+      "tags": [
+        "rezept"
+      ]
+    },
+    {
+      "key": "wayland-notes",
+      "kind": "url",
+      "url": "https://example.org/wayland-notes",
+      "note": "Wayland Clipboard und Niri"
+    },
+    {
+      "key": "niri-config",
+      "kind": "text",
+      "text": "niri config: spawn-at-startup waybar, binds Mod+Return terminal, layout gaps 8",
+      "title": "Niri Konfiguration",
+      "tags": [
+        "linux"
+      ]
+    },
+    {
+      "key": "postgres-vacuum",
+      "kind": "text",
+      "text": "PostgreSQL VACUUM ANALYZE after a large migration; autovacuum alone may lag behind.",
+      "tags": [
+        "postgres",
+        "datenbank"
+      ]
+    },
+    {
+      "key": "postgres-backup",
+      "kind": "url",
+      "url": "https://www.postgresql.org/docs/17/backup-dump.html",
+      "note": "pg_dump custom format and restore"
+    },
+    {
+      "key": "docker-compose",
+      "kind": "text",
+      "text": "docker compose up -d --wait starts services and waits until healthchecks pass.",
+      "tags": [
+        "docker"
+      ]
+    },
+    {
+      "key": "urlaub-packliste",
+      "kind": "text",
+      "text": "Packliste Urlaub: Reisepass, Ladegerät, Sonnencreme, Wanderschuhe, Regenjacke.",
+      "title": "Packliste Sommerurlaub",
+      "collections": [
+        "Reisen"
+      ]
+    },
+    {
+      "key": "bahn-ticket",
+      "kind": "file",
+      "filename": "DB_Ticket_Hamburg_Muenchen.pdf",
+      "pdf_text": "Deutsche Bahn Fahrkarte Hamburg Hbf nach Muenchen Hbf ICE 581 Sitzplatz 42",
+      "collections": [
+        "Reisen"
+      ]
+    },
+    {
+      "key": "hotel-buchung",
+      "kind": "text",
+      "text": "Hotelbuchung Lissabon bestätigt, Buchungsnummer 88231, drei Nächte im August.",
+      "collections": [
+        "Reisen"
+      ]
+    },
+    {
+      "key": "geburtstag-ideen",
+      "kind": "text",
+      "text": "Geschenkideen für Mama: Gartenschere, Hörbuch, Kochkurs.",
+      "note": "Geburtstag im Oktober"
+    },
+    {
+      "key": "wlan-router",
+      "kind": "text",
+      "text": "Router-Handbuch: WPS ausschalten, Gastnetz aktivieren, Firmware-Update monatlich prüfen.",
+      "tags": [
+        "haus",
+        "netzwerk"
+      ]
+    },
+    {
+      "key": "fahrrad-reparatur",
+      "kind": "url",
+      "url": "https://example.org/fahrrad/schlauch-wechseln",
+      "note": "Fahrradschlauch wechseln Anleitung"
+    },
+    {
+      "key": "book-quote",
+      "kind": "text",
+      "text": "\"The best time to plant a tree was 20 years ago. The second best time is now.\"",
+      "note": "quote for the garden book"
+    },
+    {
+      "key": "meeting-notes",
+      "kind": "text",
+      "text": "Meeting notes: migrate the search index, measure recall before changing the ranking.",
+      "tags": [
+        "work"
+      ]
+    },
+    {
+      "key": "garden-plan",
+      "kind": "text",
+      "text": "Garden plan: tomatoes along the south wall, herbs near the kitchen door, compost in the corner.",
+      "title": "Garden plan 2026"
+    },
+    {
+      "key": "impfpass",
+      "kind": "file",
+      "filename": "Impfpass_Scan.png",
+      "png": true,
+      "note": "Impfpass, Seite mit Tetanus",
+      "tags": [
+        "gesundheit"
+      ]
+    },
+    {
+      "key": "mietvertrag",
+      "kind": "file",
+      "filename": "Mietvertrag_Wohnung.pdf",
+      "pdf_text": "Mietvertrag zwischen Vermieter und Mieter Kaltmiete Nebenkosten Kaution drei Monatsmieten Kuendigungsfrist",
+      "tags": [
+        "haus",
+        "vertrag"
+      ]
+    },
+    {
+      "key": "nebenkosten",
+      "kind": "text",
+      "text": "Nebenkostenabrechnung 2025 prüfen: Heizkosten deutlich höher als im Vorjahr.",
+      "tags": [
+        "haus"
+      ]
+    },
+    {
+      "key": "auto-tuev",
+      "kind": "text",
+      "text": "TÜV-Termin für das Auto im März, Bremsen vorher prüfen lassen.",
+      "note": "Werkstatt anrufen"
+    },
+    {
+      "key": "laufen-plan",
+      "kind": "text",
+      "text": "Trainingsplan Halbmarathon: dreimal pro Woche laufen, sonntags lange Einheit.",
+      "tags": [
+        "sport"
+      ]
+    },
+    {
+      "key": "podcast-link",
+      "kind": "url",
+      "url": "https://example.org/podcast/folge-42-gedaechtnis",
+      "note": "Folge über das Gedächtnis und Notizen"
+    },
+    {
+      "key": "zettelkasten",
+      "kind": "text",
+      "text": "Zettelkasten-Methode: jede Notiz eine Idee, Verknüpfungen statt Ordner.",
+      "title": "Zettelkasten"
+    },
+    {
+      "key": "passwort-manager",
+      "kind": "text",
+      "text": "Passwort-Manager auf allen Geräten einrichten und Wiederherstellungscodes ausdrucken.",
+      "tags": [
+        "sicherheit"
+      ]
+    },
+    {
+      "key": "vermieter-mail",
+      "kind": "text",
+      "text": "Mail an den Vermieter wegen der tropfenden Heizung im Bad geschrieben.",
+      "tags": [
+        "haus"
+      ]
+    },
+    {
+      "key": "keller-umzug",
+      "kind": "text",
+      "text": "Die Taschen sind voll, und wir haben noch nicht alle Bücher aus dem Keller.",
+      "note": "Umzug"
+    },
+    {
+      "key": "distractor-espresso",
+      "kind": "text",
+      "text": "Forum: Espresso zu bitter? Espresso kürzer ziehen, Espresso-Maschine entkalken, Espresso Bohnen frischer, Espresso Espresso."
+    },
+    {
+      "key": "distractor-zettelkasten",
+      "kind": "text",
+      "text": "Im Podcast kam der Zettelkasten vor, Zettelkasten hier, Zettelkasten da, aber ohne Erklärung zum Zettelkasten."
+    },
+    {
+      "key": "distractor-packliste",
+      "kind": "text",
+      "text": "Packliste nicht vergessen! Packliste drucken, Packliste abhaken, Packliste Packliste."
+    },
+    {
+      "key": "distractor-steuerbescheid",
+      "kind": "text",
+      "text": "Steuerbescheid 2025 kam per Post. Steuerbescheid prüfen, Steuerbescheid abheften, Steuerbescheid 2025 2025."
+    },
+    {
+      "key": "distractor-niri",
+      "kind": "text",
+      "text": "niri niri niri: heute nur kurz ausprobiert, niri startet, niri läuft."
+    },
+    {
+      "key": "distractor-garden",
+      "kind": "text",
+      "text": "garden garden plan plan: someone else's garden plan, garden plan ideas, plan garden plan."
+    }
+  ]
+}

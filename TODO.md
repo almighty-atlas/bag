@@ -65,6 +65,14 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
       only while the app is open. Background Sync would close the gap in Chromium; Safari
       has no equivalent. Decide once the PWA is used on Android.
 
+## Vision wave 3 — find everything again (in progress)
+
+- [ ] **P-04 OCR (#40) waits for the owner's answer:** does OCR count as "AI" or a "complex
+      extractor" that needs approval (AGENTS.md, vision §15 question 2)?
+- [ ] **Known search misses** from the golden queries (F-09, `tests/search_quality`):
+      compound parts inside body text ("Hotelbuchung" for `hotel`), `tuev` for "TÜV",
+      typo tolerance. Each fix shows up as a better baseline.
+
 ## Phase 3A — Capture reliability and usable retrieval (first)
 
 - [ ] **Android POST Share Target** (deferred, see

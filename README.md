@@ -621,6 +621,10 @@ disposable database whose name ends in `_bench` or `_test` (ADR-0026):
 uv run python scripts/search_bench.py postgresql://bag:bag-local-dev@127.0.0.1:5432/bag_bench --items 30000
 ```
 
+`tests/test_search_quality.py` measures search quality on golden queries (Recall@10 and
+MRR on an invented corpus) and fails when any query finds its relevant items worse than
+`tests/search_quality/baseline.json`; see [`tests/search_quality/README.md`](tests/search_quality/README.md).
+
 For host-based development, with PostgreSQL running and `.env` configured, run the
 API and, in a second terminal, the worker:
 

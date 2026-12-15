@@ -1,0 +1,186 @@
+{
+  "recall_at_10": 0.9,
+  "mrr": 0.9111,
+  "queries": {
+    "Steuerbescheid 2025": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "steuer": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "Erstattung": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "rechnung": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "Rechnungen": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "heizung": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "kaffee-sorten": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "sorten": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "cafe": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "Café": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "espresso": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "Sauerteig": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "rezept mehl": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "wayland": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "niri": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "vacuum": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "postgresql backup": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "pg_dump": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "docker": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "Packliste": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "urlaub": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "Muenchen": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "München": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "Lissabon hotel": {
+      "recall": 0.0,
+      "first": null
+    },
+    "Geschenk Mama": {
+      "recall": 0.0,
+      "first": null
+    },
+    "router": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "schlauch": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "plant a tree": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "ranking recall": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "tomatoes": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "impfpass": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "tetanus": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "Kaution": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "Nebenkosten": {
+      "recall": 0.5,
+      "first": 1
+    },
+    "TÜV": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "tuev": {
+      "recall": 0.0,
+      "first": null
+    },
+    "halbmarathon": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "gedächtnis": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "Zettelkasten": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "passwort": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "Bücher Keller": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "rechnug": {
+      "recall": 0.0,
+      "first": null
+    },
+    "zahnreinigung": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "steuererklärung": {
+      "recall": 1.0,
+      "first": 1
+    },
+    "Garden plan 2026": {
+      "recall": 1.0,
+      "first": 1
+    }
+  }
+}
