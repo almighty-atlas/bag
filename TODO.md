@@ -26,6 +26,31 @@ Shelf is a view over persisted Bag items, not a second transport/store.
   [Deferred platform checks](#deferred-platform-checks) and do not block 3A/3B
   for now.
 
+## For the owner later — things only you can do
+
+A collected checklist of what agents cannot do (real devices, the production host, outside
+accounts, decisions). Each line points to the full entry below; tick it here and there.
+
+- [ ] **Push and merge** the branch `claude/keen-einstein-0ne4y9` (vision waves 1–4).
+- [ ] **Production host:** schedule backup and restore drill, run the first `bag fsck`
+      ([wave 1](#vision-wave-1--trust-built-2026-12-15)); after deploying, run
+      `bag reprocess` once so existing PDFs get page numbers (F-06) and existing images
+      and scans get OCR text (P-04).
+- [ ] **OCR on the server:** the API image now needs `tesseract-ocr` with the `deu` and
+      `eng` data (in the Dockerfile); check worker memory and time on real scans.
+- [ ] **Dependabot:** review the grouped update PRs ([wave 1](#vision-wave-1--trust-built-2026-12-15)).
+- [ ] **iPhone:** build the iOS Shortcut from the guide and share its iCloud link (C-08);
+      try chips, facets, saved searches, the timeline heatmap and the PDF page view in the
+      PWA ([wave 2](#vision-wave-2--reach-built-2026-12-15-except-c-02),
+      [wave 3](#vision-wave-3--find-everything-again-built-2026-12-15)).
+- [ ] **Browser extension:** sign an unlisted build on AMO with your API key and use it
+      daily (C-01).
+- [ ] **Linux Shared Shelf (C-02, #39):** approve it and test on the Niri/DMS machine.
+- [ ] **Decide:** Background Sync for the outbox once Android is in scope (V-03); inline
+      PDF rendering on a page (F-06, ADR-0005); vision §15 questions 1, 3, 4 and 5.
+- [ ] **Real-device checks** still listed in Phases 3A–5 below (smoke test, fast actions,
+      mobile UX, Merkliste, links, link cards) and the deferred Android checks.
+
 ## Vision wave 1 — trust (built 2026-12-15)
 
 The [vision](docs/concepts/vision-herzensprojekt.md) §13 order is tracked as GitHub issues
@@ -65,7 +90,7 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
       only while the app is open. Background Sync would close the gap in Chromium; Safari
       has no equivalent. Decide once the PWA is used on Android.
 
-## Vision wave 3 — find everything again (in progress)
+## Vision wave 3 — find everything again (built 2026-12-15)
 
 - [x] **Search language, facets, saved searches** (F-01/F-08/F-02, #42,
       [ADR-0038](docs/decisions/0038-search-language.md), migration `0012_saved_searches`):
@@ -84,8 +109,6 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
       rendering the PDF itself on that page would need inline PDFs (ADR-0005).
 - [ ] **Search language, still open:** try the chips, facets and saved searches on a
       phone; decide whether facet counts need SQL aggregation beyond 5,000 hits.
-- [ ] **P-04 OCR (#40) waits for the owner's answer:** does OCR count as "AI" or a "complex
-      extractor" that needs approval (AGENTS.md, vision §15 question 2)?
 - [ ] **Known search misses** from the golden queries (F-09, `tests/search_quality`):
       compound parts inside body text ("Hotelbuchung" for `hotel`), `tuev` for "TÜV",
       typo tolerance. Each fix shows up as a better baseline.
