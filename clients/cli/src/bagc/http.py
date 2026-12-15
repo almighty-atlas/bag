@@ -155,6 +155,9 @@ class Client:
             method, path, body=body, content_type="application/json", **kwargs
         ).json()
 
+    def get_json(self, path: str) -> Any:
+        return self.request("GET", path).json()
+
     def session(self) -> dict[str, Any]:
         result: dict[str, Any] = self.request("GET", "/api/v1/session").json()
         return result
@@ -166,9 +169,10 @@ class Client:
         *,
         note: str | None = None,
         captured_at: str | None = None,
+        source: str = "cli",
     ) -> dict[str, Any]:
         """One capture; every retry carries the same Idempotency-Key, so it stores at most once."""
-        meta: dict[str, Any] = {"source": "cli"}
+        meta: dict[str, Any] = {"source": source}
         if note:
             meta["user_note"] = note
         if captured_at:

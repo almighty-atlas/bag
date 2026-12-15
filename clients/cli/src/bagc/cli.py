@@ -6,6 +6,7 @@ bagc add rechnung.pdf https://example.org/a   # files and links
 bagc find steuer 2025
 bagc get ID -o datei.pdf
 bagc open ID
+bagc mcp                                      # the Bag for an AI assistant (MCP, read-only)
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from uuid import UUID
 
 from bagc import __version__, config
 from bagc.http import ApiError, Client, NetworkError, Transport
+from bagc.mcp import Server, serve
 
 EXIT_OK, EXIT_API, EXIT_USAGE, EXIT_NETWORK = 0, 1, 2, 3
 URL = re.compile(r"^https?://\S+$", re.IGNORECASE)
@@ -75,6 +77,15 @@ def parser() -> argparse.ArgumentParser:
 
     open_ = commands.add_parser("open", help="open the item in the web app")
     open_.add_argument("id")
+
+    mcp = commands.add_parser(
+        "mcp", help="serve the Bag to an AI assistant (Model Context Protocol over stdio)"
+    )
+    mcp.add_argument(
+        "--allow-capture",
+        action="store_true",
+        help="also offer save_to_bag (the token needs the capture scope)",
+    )
     return root
 
 
@@ -278,6 +289,14 @@ def command(
             raise UsageError(f"{path} exists; use -o to choose another name")
         path.write_bytes(data)
         stderr.write(f"Wrote {path} ({len(data)} bytes)\n")
+        return EXIT_OK
+
+    if args.command == "mcp":
+        client = connect(transport)
+        stderr.write(f"bagc mcp: serving {client.base_url} on stdin/stdout\n")
+        serve(
+            Server(client, allow_capture=args.allow_capture, web_url=client.base_url), stdin, stdout
+        )
         return EXIT_OK
 
     raise AssertionError(args.command)

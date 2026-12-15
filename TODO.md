@@ -172,6 +172,11 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
       directed `mentions` relation per mention, "Erwähnt in" in the item view, links in text.
 - [ ] **Mentions, still open:** resolve name-based wiki links from Obsidian/Markdown imports
       (`[[Notiz]]`); try typing `[[` on the iPhone keyboard.
+- [x] **MCP server** (A-04, #51, [ADR-0047](docs/decisions/0047-mcp-server.md)): `bagc mcp`,
+      stdio, read-only tools `search_bag`, `get_item`, `list_links`, `recent_items`;
+      `save_to_bag` only with `--allow-capture` and the capture scope.
+- [ ] **MCP, still open:** connect Claude Desktop or Claude Code with a read-only token and
+      try real questions; audit log (V-05) and a remote endpoint need their own ADRs.
 - [ ] **Wiedervorlage, still open:** Web Push only with its own ADR (vendor push services);
       try setting and finishing reminders on the iPhone.
 

@@ -546,6 +546,9 @@ echo "Idee" | bagc add && bagc add rechnung.pdf && bagc find rechnung
 ```
 
 Details, token storage and exit codes: [`clients/cli/README.md`](clients/cli/README.md).
+`bagc mcp` serves the Bag read-only to AI assistants such as Claude Desktop and Claude Code
+over the Model Context Protocol ([ADR-0047](docs/decisions/0047-mcp-server.md)); use a token
+with only the read scope.
 
 ## Token administration and recovery
 
