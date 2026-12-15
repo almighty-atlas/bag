@@ -32,7 +32,17 @@ updates:
     groups:
       images:
         update-types: [minor, patch]
+    ignore:
+      # The Python version is a deliberate step: pyproject, CI and the image move together
+      # (python:3.15 had no pydantic-core wheels, 2026-12-15).
+      - dependency-name: python
+        versions: [">=3.13"]
   - package-ecosystem: docker-compose
     directory: /deploy/compose
     schedule:
       interval: weekly
+    ignore:
+      # A PostgreSQL major needs a dump and restore (and the image's data directory changed
+      # in 18); production runs 17 too. Planned separately, not as a tag bump.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
