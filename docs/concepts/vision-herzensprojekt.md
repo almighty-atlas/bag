@@ -622,6 +622,9 @@ Die verbindliche Reihenfolge bleibt TODO.md. Innerhalb der Grenzen würde ich so
 > C-02 braucht eine Freigabe und echte Niri/DMS-Hardware und ist deshalb noch offen.
 > **Welle 3 ist umgesetzt:** F-09 (Golden Queries), F-01/F-08/F-02 (ADR-0038),
 > F-06 (ADR-0039), F-03 und P-04 (OCR mit Tesseract, ADR-0040; vom Owner freigegeben).
+> **Welle 4 ist umgesetzt:** P-02 Link-Wächter (ADR-0041), C-09 Importe (ADR-0042),
+> P-01 Seitenarchive (ADR-0043) und C-05 E-Mail an die Tasche (ADR-0044). Offen sind nur
+> Owner-Schritte: Archiv-Umfang wählen, Postfach einrichten, Altbestand nachverarbeiten.
 
 ### Welle 1 — „Ich kann ihr blind vertrauen“ (jetzt möglich, ohne Freigaben)
 1. **Q-01** Export-Import-Rundreise im großen Maßstab · [#29](https://github.com/almighty-atlas/bag/issues/29)

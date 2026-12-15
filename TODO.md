@@ -46,6 +46,12 @@ accounts, decisions). Each line points to the full entry below; tick it here and
       [wave 3](#vision-wave-3--find-everything-again-built-2026-12-15)).
 - [ ] **Browser extension:** sign an unlisted build on AMO with your API key and use it
       daily (C-01).
+- [ ] **Wave 4 on the server** ([wave 4](#vision-wave-4--keep-what-matters-built-2026-12-15)):
+      choose `BAG_ARCHIVE_PAGES` (`same-site` default, `all` or `off`), then run
+      `bag reprocess --kind url --scope all` once so existing links get an archive and a
+      link check; set up the mail folder, filter rule and `BAG_MAIL_*` (C-05); try
+      `bag import --from … --dry-run` with real exports from Pocket, Keep, bookmarks or
+      notes before the real import (C-09).
 - [ ] **Linux Shared Shelf (C-02, #39):** approve it and test on the Niri/DMS machine.
 - [ ] **Decide:** Background Sync for the outbox once Android is in scope (V-03); inline
       PDF rendering on a page (F-06, ADR-0005); vision §15 questions 1, 3, 4 and 5.
@@ -121,7 +127,7 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
       compound parts inside body text ("Hotelbuchung" for `hotel`), `tuev` for "TÜV",
       typo tolerance. Each fix shows up as a better baseline.
 
-## Vision wave 4 — keep what matters (in progress 2026-12-15)
+## Vision wave 4 — keep what matters (built 2026-12-15)
 
 - [x] **Link watcher** (P-02, #46, [ADR-0041](docs/decisions/0041-link-watcher.md)):
       due links are fetched again in the daily maintenance (30 days, 40 per run, one per
