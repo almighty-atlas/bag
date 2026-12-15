@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "./api";
 import { FEED } from "./app";
 import { Feed, SIGNED_OUT, WAITING } from "./feed";
-import { OUTBOX_SAVED_EVENT, RESEND_MS, describeEntry, drop, entries, flush, send, startSender, stash } from "./outbox";
+import { OUTBOX_SAVED_EVENT, QUICK_RETRY_MS, RESEND_MS, describeEntry, drop, entries, flush, send, startSender, stash } from "./outbox";
 import { OUTBOX_DISCARD_CONFIRMATION } from "./pending";
 import { SHARE_CACHE, listBatches, type BatchSenders } from "./share-store";
 import { FakeCaches, FakeServer, startWorker } from "./test-support";
@@ -164,6 +164,46 @@ describe("background sender", () => {
       removeEventListener(OUTBOX_SAVED_EVENT, saved);
       vi.useRealTimers();
     }
+  });
+});
+
+describe("quick retries", () => {
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  it("retries a failed send a few times quickly, then only on the interval", async () => {
+    const { server } = setup();
+    for (let i = 0; i < 6; i += 1) server.next("offline");
+    await stash("später", null);
+    const stop = startSender(senders(server), [20, 20, 20]);
+    try {
+      await vi.waitFor(() => expect(server.requests).toHaveLength(4));
+      // Three quick retries and no fourth: the next try is the regular interval.
+      await sleep(150);
+      expect(server.requests).toHaveLength(4);
+      expect(QUICK_RETRY_MS).toEqual([2_000, 5_000, 10_000]);
+    } finally {
+      stop();
+    }
+  });
+
+  it("stops retrying once the entry is sent, and after cleanup", async () => {
+    const { server } = setup();
+    server.next("offline");
+    await stash("gleich", null);
+    const stop = startSender(senders(server), [20, 20, 20]);
+    await vi.waitFor(() => expect(server.items).toHaveLength(1));
+    await sleep(100);
+    expect(server.requests).toHaveLength(2);
+
+    server.next("offline");
+    await stash("danach", null);
+    dispatchEvent(new Event("online"));
+    // Stopped while that send is still failing: no retry may follow it.
+    stop();
+    await vi.waitFor(() => expect(server.requests).toHaveLength(3));
+    await sleep(100);
+    expect(server.requests).toHaveLength(3);
+    expect(server.items).toHaveLength(1);
   });
 });
 

@@ -169,16 +169,39 @@ export function flush(senders: BatchSenders): Promise<{ saved: number; waiting: 
 export const RESEND_MS = 30_000;
 
 /**
- * Sends waiting entries now, when the browser comes back online, and every RESEND_MS.
- * Returns the cleanup. Errors never escape: an entry that cannot be sent just waits.
+ * Quick retries after a send that left entries waiting, before the RESEND_MS rhythm: a
+ * connection that is back a moment after the app opened (no `online` event follows, since
+ * the browser was already online) should not leave a capture waiting half a minute.
  */
-export function startSender(senders: BatchSenders): () => void {
-  const run = () => void flush(senders).catch(() => undefined);
+export const QUICK_RETRY_MS = [2_000, 5_000, 10_000] as const;
+
+/**
+ * Sends waiting entries now, when the browser comes back online, and every RESEND_MS; after
+ * a send that left entries waiting, also after each QUICK_RETRY_MS delay. Returns the
+ * cleanup. Errors never escape: an entry that cannot be sent just waits.
+ */
+export function startSender(senders: BatchSenders, quickRetries: readonly number[] = QUICK_RETRY_MS): () => void {
+  let quick: ReturnType<typeof setTimeout> | undefined;
+  let retries = 0;
+  let stopped = false;
+  const run = () => {
+    clearTimeout(quick);
+    void flush(senders).then(
+      ({ waiting }) => {
+        if (stopped) return;
+        if (waiting === 0) retries = 0;
+        else if (retries < quickRetries.length) quick = setTimeout(run, quickRetries[retries++]);
+      },
+      () => undefined,
+    );
+  };
   run();
   addEventListener("online", run);
   const timer = setInterval(run, RESEND_MS);
   return () => {
+    stopped = true;
     removeEventListener("online", run);
     clearInterval(timer);
+    clearTimeout(quick);
   };
 }

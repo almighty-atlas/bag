@@ -493,7 +493,7 @@ Without a connection nothing typed or picked in the capture form is lost (ADR-00
 each save is first stored on the device, in the same browser storage as pending shares,
 and sent from there. If the server does not answer, the form is cleared and the feed shows
 "n warten auf Verbindung". Waiting captures are sent when the app opens, when the browser
-comes back online, every 30 seconds and on "Jetzt senden". A resend reuses the capture ID,
+comes back online, a few seconds after a failed try, every 30 seconds and on "Jetzt senden". A resend reuses the capture ID,
 so it never stores twice. A capture the server refuses keeps its reason in that list.
 Waiting and refused captures go away only when you discard them, after a confirmation.
 
