@@ -515,7 +515,7 @@ iOS: the installed PWA, safe areas, the iOS keyboard, photo picker, paste bubble
 sheet and VoiceOver still need a real iPhone. CI runs the browser tests too and keeps the
 Playwright traces of a failed run as a build artifact for a week.
 
-`sh scripts/e2e.sh --restart` (CI runs it together with `--browser`) proves recovery with
+`sh scripts/e2e.sh --restart` (CI runs it together with `--browser` and `--backup`) proves recovery with
 real processes (vision V-08, ADR-0008): with a five-second job lease it captures 20 images
 and PDFs while the worker is down, leaves five jobs "running" under a dead worker's lease,
 kills the restarted worker with SIGKILL while it holds a job, kills the API and then the
@@ -654,9 +654,29 @@ docker compose --env-file .env -f deploy/compose/compose.yaml run --rm --no-deps
 docker compose --env-file .env -f deploy/compose/compose.yaml up -d bag-api bag-worker
 ```
 
-Restore into an empty replacement database with `pg_restore`, and extract the matching
-archive into an empty replacement storage volume, owned by UID 10001. Preserve paths
-and bytes; verify downloads before switching services. Neither component alone is a
+`scripts/backup.sh` does exactly this and adds what a restore needs to be checked
+(ADR-0033): it writes `<root>/bag-backup-<UTC timestamp>/` with `bag.dump`,
+`bag-storage.tar`, `counts.json` (rows per table, stored objects, schema revision) and
+`SHA256SUMS`, readable only by its owner, and restarts API and worker even if a step fails.
+`scripts/restore-drill.sh` proves that a backup restores: it checks the checksums, restores
+into a disposable Compose project with its own name, ports and volumes (your Bag is not
+touched), runs `bag migrate` and a full `bag fsck`, compares the row counts and downloads
+three random originals through the API, comparing their SHA-256, then removes everything.
+Run both from the repository root on the server, e.g. the backup nightly and the drill
+monthly from cron or a systemd timer:
+
+```sh
+sh scripts/backup.sh /srv/backups/bag
+sh scripts/restore-drill.sh "$(cat /srv/backups/bag/LATEST)"
+```
+
+The scripts never delete old backups and do not copy them off the machine; use your backup
+tool for retention, encryption and the off-site copy (for example `restic backup` of the
+backup root). CI runs backup and drill against the e2e stack (`scripts/e2e.sh --backup`).
+
+To restore by hand, restore into an empty replacement database with `pg_restore`, and
+extract the matching archive into an empty replacement storage volume, owned by UID 10001.
+Preserve paths and bytes; verify downloads before switching services. Neither component alone is a
 complete backup. `docker compose down` preserves data; `down -v` destroys volumes.
 For updates: back up, build, explicitly run `bag migrate`, then recreate API/worker
 with the quickstart commands. Tokens remain valid across restarts; use the server-side

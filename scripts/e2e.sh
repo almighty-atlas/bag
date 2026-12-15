@@ -8,17 +8,21 @@
 # mid-capture (SIGKILL), restarts them and proves that every job is resumed through its
 # lease, every acknowledged capture survived, retries with the same Idempotency-Key create
 # nothing twice and `bag fsck` finds nothing (vision V-08, ADR-0008).
+# With --backup it backs the stack up with scripts/backup.sh and restores that backup in a
+# second disposable project with scripts/restore-drill.sh (vision V-02, ADR-0033).
 # E2E_CA_CERT=/path/to/ca.pem makes the image builds trust an extra CA, for builds behind a
 # TLS-intercepting proxy; the results are tagged $PROJECT-api:ca and $PROJECT-web:ca.
 set -eu
 
 BROWSER=0
 RESTART=0
+BACKUP=0
 for arg in "$@"; do
   case "$arg" in
     --browser) BROWSER=1 ;;
     --restart) RESTART=1 ;;
-    *) echo "usage: $0 [--browser] [--restart]"; exit 2 ;;
+    --backup) BACKUP=1 ;;
+    *) echo "usage: $0 [--browser] [--restart] [--backup]"; exit 2 ;;
   esac
 done
 
@@ -172,6 +176,17 @@ curl -sS -o /dev/null -w '%{http_code}' -b "$WORK/jar" "$WEB/api/v1/session" | g
 
 echo "--- export round trip inside the container"
 $COMPOSE run --rm -T bag-api bag export /tmp/e2e-export | json 'd["items"]' | grep -qx 3
+
+if [ "$BACKUP" = 1 ]; then
+  echo "--- backup of the running stack, then a restore drill in a second project"
+  BAG_COMPOSE="$COMPOSE" sh "$ROOT/scripts/backup.sh" "$WORK/backups"
+  IMAGE=bag-api:local
+  [ -n "${E2E_CA_CERT:-}" ] && IMAGE=$PROJECT-api:ca
+  DRILL_API_IMAGE=$IMAGE DRILL_PROJECT=$PROJECT-drill \
+    DRILL_API_PORT=${E2E_DRILL_API_PORT:-18100} DRILL_PG_PORT=${E2E_DRILL_PG_PORT:-15532} \
+    sh "$ROOT/scripts/restore-drill.sh" "$(cat "$WORK/backups/LATEST")"
+  $COMPOSE up -d --wait bag-api bag-worker bag-web > /dev/null 2>&1
+fi
 
 if [ "$BROWSER" = 1 ]; then
   echo "--- browser tests (Firefox, Chromium, WebKit as iPhone)"
