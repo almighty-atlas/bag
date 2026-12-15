@@ -4,6 +4,8 @@
 # With --browser it then runs the Playwright browser tests (apps/web/e2e: Firefox, Chromium
 # and WebKit with an iPhone viewport) against the same stack, inside the official Playwright
 # image of the version in apps/web/package.json (run `npm ci` in apps/web first).
+# E2E_CA_CERT=/path/to/ca.pem makes the image builds trust an extra CA, for builds behind a
+# TLS-intercepting proxy; the results are tagged $PROJECT-api:ca and $PROJECT-web:ca.
 set -eu
 
 BROWSER=0
@@ -55,6 +57,44 @@ EOF
 
 json() { python3 -c 'import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1], {"d": d}))' "$1"; }
 web() { curl --fail-with-body -sS -b "$WORK/jar" -c "$WORK/jar" -H 'X-Bag-Csrf: 1' "$@"; }
+
+if [ -n "${E2E_CA_CERT:-}" ]; then
+  # Behind a TLS-intercepting proxy (e.g. a cloud sandbox) the builds' uv and npm downloads
+  # fail certificate checks. Derive each base image with the extra CA trusted, hand the
+  # derived images to the build as replacements for the FROM images (BuildKit named
+  # contexts), and tag the results apart from the normal local images. Dockerfiles and
+  # other images stay unchanged.
+  [ -r "$E2E_CA_CERT" ] || { echo "E2E_CA_CERT is not a readable file: $E2E_CA_CERT"; exit 1; }
+  echo "--- trusting the extra CA in $E2E_CA_CERT for the builds"
+  mkdir "$WORK/ca"
+  cp "$E2E_CA_CERT" "$WORK/ca/extra-ca.pem"
+  cat > "$WORK/ca/Dockerfile" <<'EOF'
+ARG BASE
+FROM $BASE
+COPY extra-ca.pem /etc/ssl/e2e-extra-ca.pem
+RUN if [ -f /etc/ssl/certs/ca-certificates.crt ]; then \
+      cat /etc/ssl/certs/ca-certificates.crt /etc/ssl/e2e-extra-ca.pem > /etc/ssl/e2e-bundle.pem; \
+    else cp /etc/ssl/e2e-extra-ca.pem /etc/ssl/e2e-bundle.pem; fi
+ENV SSL_CERT_FILE=/etc/ssl/e2e-bundle.pem NODE_EXTRA_CA_CERTS=/etc/ssl/e2e-extra-ca.pem
+EOF
+  OVERRIDE="$WORK/ca/compose.override.yaml"
+  BASES=$(sed -n 's/^FROM \([^ ]*\).*/\1/p' "$ROOT/deploy/compose/Dockerfile" "$ROOT/deploy/compose/Dockerfile.web" | sort -u)
+  contexts() {
+    echo "      additional_contexts:"
+    for base in $BASES; do echo "        $base: docker-image://$PROJECT-ca/$(echo "$base" | tr ':/' '__')"; done
+  }
+  for base in $BASES; do
+    docker build -q --build-arg "BASE=$base" -t "$PROJECT-ca/$(echo "$base" | tr ':/' '__')" "$WORK/ca" > /dev/null
+  done
+  {
+    echo "services:"
+    for svc in bag-api bag-worker; do
+      echo "  $svc:"; echo "    image: $PROJECT-api:ca"; echo "    build:"; contexts
+    done
+    echo "  bag-web:"; echo "    image: $PROJECT-web:ca"; echo "    build:"; contexts
+  } > "$OVERRIDE"
+  COMPOSE="$COMPOSE -f $OVERRIDE"
+fi
 
 echo "--- build and start"
 $COMPOSE build > "$WORK/build.log" 2>&1 || { tail -30 "$WORK/build.log"; exit 1; }
