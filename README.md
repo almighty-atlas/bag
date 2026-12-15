@@ -515,6 +515,15 @@ iOS: the installed PWA, safe areas, the iOS keyboard, photo picker, paste bubble
 sheet and VoiceOver still need a real iPhone. CI runs the browser tests too and keeps the
 Playwright traces of a failed run as a build artifact for a week.
 
+`sh scripts/e2e.sh --restart` (CI runs it together with `--browser`) proves recovery with
+real processes (vision V-08, ADR-0008): with a five-second job lease it captures 20 images
+and PDFs while the worker is down, leaves five jobs "running" under a dead worker's lease,
+kills the restarted worker with SIGKILL while it holds a job, kills the API and then the
+database in the middle of 30 captures each with fixed `Idempotency-Key`s, restarts
+everything and retries every capture with its key. It then requires exactly one item per
+key, every capture acknowledged before a kill still present, every job finished (the dead
+leases taken over), no second thumbnail, text from every PDF and a clean `bag fsck`.
+
 Behind a TLS-intercepting proxy (a company proxy or a sandboxed cloud session) the image
 builds fail when `uv` and `npm` download packages. Point `E2E_CA_CERT` at a PEM file with
 the proxy's CA: the script then derives each base image with that CA trusted, builds
@@ -653,7 +662,7 @@ For updates: back up, build, explicitly run `bag migrate`, then recreate API/wor
 with the quickstart commands. Tokens remain valid across restarts; use the server-side
 recovery command above if the plaintext credential was lost. Stopping the worker
 during a backup is safe: a job interrupted mid-run is retried after its lease expires,
-and queued jobs wait.
+and queued jobs wait (`scripts/e2e.sh --restart` tests this with SIGKILL).
 
 ## Planned stack
 
