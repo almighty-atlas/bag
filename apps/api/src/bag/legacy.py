@@ -83,11 +83,13 @@ def _names(values: list[str]) -> list[str]:
 
 def _epoch(value: str | int | float | None) -> datetime | None:
     """Seconds since 1970; milli- and microseconds are recognised by their size."""
+    if value is None or value == "":
+        return None
     try:
-        number = float(value) if value not in (None, "") else None  # type: ignore[arg-type]
+        number = float(value)
     except (TypeError, ValueError):
         return None
-    if number is None or number <= 0:
+    if number <= 0:
         return None
     while number > 1e11:
         number /= 1000

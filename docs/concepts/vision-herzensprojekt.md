@@ -51,6 +51,7 @@ Messbar gemacht (Vorschläge, siehe [§14](#14-woran-ich-erfolg-messen-würde)):
 | **Aufwand** S / M / L / XL | grob: Tage / 1–2 Wochen / Wochen / Monate (für eine Person mit Agent) |
 | **Wert** ★ bis ★★★ | wie stark es den Nordstern bewegt |
 | **Freigabe** | `frei` = passt in die aktuelle Roadmap · `ADR` = vorher Entscheidung dokumentieren · `Freigabe` = laut AGENTS.md ausdrücklich genehmigen lassen (KI, Linux-GUI, Later) |
+| **Stand** (seit 2026-12-15) | ✅ umgesetzt · ◐ teilweise · 🧪 Prototyp, wartet auf Test · ⏸ zurückgestellt; ohne Zeichen: offen |
 
 Jede Idee hat eine ID (z. B. **V-03**), damit man in Issues, ADRs und Gesprächen darauf
 verweisen kann.
@@ -63,6 +64,7 @@ Bevor irgendetwas glänzt, muss die Tasche *vertrauenswürdiger als der eigene K
 ist die Grundlage, auf der alles andere steht.
 
 ### V-01 Integritätsprüfung `bag fsck` · M · ★★★ · frei
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0032, #30).
 **Was:** Ein CLI-Befehl (und später ein nächtlicher Job), der prüft, dass jedes Item, das einen
 Blob referenziert, diesen Blob auch hat, dass der SHA-256 des Blobs noch zum Inhalt passt
 („Bitrot-Scrubbing“), dass keine Jobs ewig hängen und dass Such-Vektoren zum Item passen.
@@ -72,6 +74,7 @@ leise kippt, merkt man sonst erst, wenn das Steuer-PDF fehlt.
 Purge/GC, dort einhängen; Ergebnis als Metrik und auf einer „Gesundheit“-Seite (V-07).
 
 ### V-02 Backup, das man wirklich zurückspielt · M · ★★★ · ADR
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0033, #33).
 **Was:** Ein dokumentierter, getesteter Weg „Server tot → alles wieder da“, inklusive
 automatischer **Wiederherstellungsprobe**: Ein CI-Job oder ein monatlicher Job auf dem Server
 spielt das letzte Backup in eine Wegwerf-Instanz und vergleicht Item-Anzahl, Hashes und eine
@@ -81,6 +84,7 @@ Stichprobe von Suchtreffern.
 die e2e-Infrastruktur (Compose-Projekt mit eigenem Namen) lässt sich dafür wiederverwenden.
 
 ### V-03 Offline-Ausgangskorb für alle Erfassungen · L · ★★★ · ADR
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0035, #38).
 **Was:** Heute parkt der Service Worker nur *geteilte* Inhalte. Ich würde **jede** Erfassung in
 der PWA zuerst lokal in IndexedDB ablegen und dann senden, mit derselben Idempotenz-ID
 (ADR-0001, `derivedKey`). Im U-Bahn-Tunnel tippen, später kommt es an.
@@ -116,6 +120,7 @@ Migration, Zertifikatsablauf.
 **Wie:** `/ready` erweitern, Prometheus-Endpunkt `/metrics` (opt-in), kleine Web-Ansicht.
 
 ### V-08 Wiederaufnahme nach Server-Neustart beweisen · S · ★★ · frei
+> ✅ **Umgesetzt** 2026-12-15 (#31).
 **Was:** Ein e2e-Test, der mitten im Verarbeiten den Worker und die API hart beendet und prüft,
 dass jeder Job mit Lease (ADR-0008) wieder aufgenommen wird und nichts doppelt entsteht.
 **Warum:** Steht implizit im TODO als offener Zuverlässigkeitspunkt; ist billig zu testen.
@@ -125,6 +130,7 @@ dass jeder Job mit Lease (ADR-0008) wieder aufgenommen wird und nichts doppelt e
 ## 2. Erfassen: von überall, in einer Bewegung
 
 ### C-01 Browser-Erweiterung · L · ★★★ · frei (Spec §3.5)
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0037, #36).
 **Was:** Firefox/Chromium-Erweiterung: Seite, Link, Markierung oder Bild per Rechtsklick oder
 Tastenkürzel einstecken, optional mit einem Gedanken. **Markierter Text wird als Zitat mit
 Quell-URL gespeichert** und automatisch mit dem Link-Item verknüpft (ADR-0030).
@@ -134,12 +140,14 @@ Optional: „ganze Seite archivieren“ schickt das gerenderte DOM mit (P-01), d
 Seiten hinter Login bewahrt werden, ohne dass der Server Zugangsdaten braucht.
 
 ### C-02 Linux Shared Shelf (Phase 4) · XL · ★★★ · Freigabe
+> 🧪 **Prototyp gebaut** (ADR-0048, #39): DMS-Widget über `bagc`, wartet auf den Test des Owners unter Niri.
 **Was:** Wie geplant: DMS-Popout unter Niri, Drop-Zone, Paste, globales Tastenkürzel, zuletzt
 Eingestecktes zum Wieder-Herausziehen.
 **Wunsch obendrauf:** Ziehen *aus* der Shelf in jede App liefert die Originaldatei, nicht einen
 Link, und zwar mit dem ursprünglichen Dateinamen.
 
 ### C-03 `bag` als Kommandozeilen-Werkzeug für Menschen · M · ★★ · frei
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0036, #37).
 **Was:** `bag add datei.pdf`, `echo "Idee" | bag add`, `bag add https://…`, `bag find steuer
 2025`, `bag get <id> > datei`, `bag open <id>`. Ein kleines Python-Paket oder ein statisches
 Go-Binary, spricht nur die öffentliche API.
@@ -153,6 +161,7 @@ Dinge automatisch einstecken (z. B. jede Rechnung aus einem Download-Ordner).
 einstecken.
 
 ### C-05 E-Mail an die Tasche · L · ★★★ · ADR
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0044, #48).
 **Was:** Eine eigene Adresse oder ein IMAP-Ordner „Bag“: weitergeleitete Mails werden ein Item
 (Original `.eml` bleibt erhalten), Anhänge werden eigene Items und automatisch verknüpft.
 **Warum:** Rechnungen, Buchungsbestätigungen und Tickets kommen per Mail. Weiterleiten ist die
@@ -174,12 +183,14 @@ zusammenfügen. Das unbearbeitete Foto bleibt als Original erhalten.
 **Warum:** Briefe von Behörden, Kassenzettel, Whiteboards.
 
 ### C-08 iOS-Kurzbefehl und Android-Kachel · S · ★★ · frei
+> ◐ **Teilweise umgesetzt** (#35): iOS-Kurzbefehl mit Anleitung; die Android-Kachel ist offen (Android nicht im Geräte-Scope).
 **Was:** Eine fertige, signierbare iOS-Kurzbefehl-Vorlage „In die Tasche“ (Share-Sheet,
 Zwischenablage, Diktat), die mit einem Erfassungs-Token die API ruft. Unter Android eine
 Schnelleinstellungs-Kachel über die TWA.
 **Warum:** iOS kennt keinen Web Share Target. Ein Kurzbefehl schließt diese Lücke heute schon.
 
 ### C-09 Importe aus der alten Welt · L · ★★★ · frei
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0042, #47).
 **Was:** Einmalige Importer für Browser-Lesezeichen (HTML), Pocket/Raindrop/Instapaper-Exporte,
 Google Keep (Takeout), Apple Notes (Export), Evernote (`.enex`), Obsidian/Markdown-Ordner,
 Telegram „Gespeicherte Nachrichten“ (JSON-Export).
@@ -210,6 +221,7 @@ Suchsignal und geht sonst verloren.
 ## 3. Bewahren: das Original überlebt das Internet
 
 ### P-01 Vollständige Seitenarchive · L · ★★★ · ADR
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0043, #45).
 **Was:** Zusätzlich zum heutigen HTML-Snapshot eine **eigenständige Archivdatei** pro Link
 (SingleFile-artiges HTML mit eingebetteten Ressourcen oder WARC), optional ein Screenshot und
 ein PDF der Seite.
@@ -221,6 +233,7 @@ Browser-Erweiterung (C-01), die das DOM des Nutzers schickt. Vorschau weiter im
 `sandbox`-iframe mit CSP `default-src 'none'`.
 
 ### P-02 Link-Wächter · M · ★★ · frei
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0041, #46).
 **Was:** Ein seltener Hintergrundjob prüft gespeicherte Links (HEAD, höflich, mit
 Rate-Limit) und markiert „Seite nicht mehr erreichbar“ oder „Seite stark verändert“. Bei Bedarf
 Knopf „archivierte Fassung anzeigen“.
@@ -234,6 +247,7 @@ mit Diff-Ansicht des Textes.
 genau das Interessante.
 
 ### P-04 Texterkennung (OCR) für Bilder und Scans · M · ★★★ · ADR
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0040, #40).
 **Was:** Tesseract lokal (deu+eng) für Bilder und für PDFs ohne Textebene. Ergebnis als
 abgeleiteter, durchsuchbarer Text mit Provenienz `ocr`; Original unverändert.
 **Warum:** Screenshots, Fotos von Schildern, gescannte Briefe sind heute „stumm“ für die Suche.
@@ -243,6 +257,7 @@ ob es unter die Phase-6-Freigabe fällt. Speicher- und Zeitlimits wie bei Thumbn
 eigener Kindprozess, 1-GiB-Grenze).
 
 ### P-05 Mehr Formate verstehen · M · ★★ · frei
+> ◐ **Teilweise umgesetzt:** E-Mails (`.eml`) über C-05 (ADR-0044); die übrigen Formate sind offen.
 **Was:** Textextraktion für DOCX/ODT/XLSX/ODS/PPTX, EPUB, RTF, Markdown mit Front-Matter, E-Mail
 (`.eml`/`.msg`), Archive (ZIP-Inhaltsverzeichnis, ohne Entpacken auf Platte), Code mit
 Spracherkennung. Vorschauen für HEIC/AVIF/WebP/SVG (SVG nur gerastert!).
@@ -263,6 +278,7 @@ Link zum Original, statt still zu deduplizieren.
 ## 4. Wiederfinden: die Suche, die mitdenkt (ohne KI)
 
 ### F-01 Suchsprache für Fortgeschrittene · M · ★★★ · frei
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0038, #42).
 **Was:** `steuer kind:pdf tag:2025 site:elster.de vor:2026-01 nach:2025-06 ist:gemerkt
 hat:notiz`, plus Auto-Vervollständigung im Suchfeld. Einsteiger merken nichts davon.
 **Warum:** Spec §8: strukturierte Filter sind Teil der Suche; im UI fehlt die schnelle
@@ -271,11 +287,13 @@ Eingabe.
 Hypothesis (Q-02), damit kein Eingabestring je einen 500er erzeugt.
 
 ### F-02 Gespeicherte Suchen als „intelligente Sammlungen“ · S · ★★ · frei
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0038, #42).
 **Was:** Jede Suche speicherbar und in der Navigation anpinnbar („Alle Rechnungen“ =
 `kind:pdf rechnung`).
 **Warum:** Ordnung ohne Ordner, ganz im Sinne von Prinzip 5.
 
 ### F-03 Zeitstrahl und Kalender-Heatmap · M · ★★ · frei
+> ✅ **Umgesetzt** 2026-12-15 (#43).
 **Was:** Eine Ansicht „Wann habe ich was eingesteckt?“, mit Jahres-Heatmap, Klick auf einen Tag
 zeigt den Tag. Dazu **„Heute vor einem Jahr“**.
 **Warum:** Menschen erinnern sich an *wann* oft besser als an *was*. „Das war kurz vor dem
@@ -294,6 +312,7 @@ in extrahiertem Text (offener Punkt aus ADR-0029, erst mit gemessenem Bedarf).
 **Warum:** Wer sich nur ungefähr erinnert, tippt auch nur ungefähr.
 
 ### F-06 Treffer *im* Dokument · M · ★★★ · frei
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0039, #41).
 **Was:** Bei PDF-Treffern die **Seitenzahl** und einen Ausschnitt mit markiertem Suchwort
 zeigen; Klick öffnet den Viewer auf dieser Seite mit Hervorhebung.
 **Warum:** „Gefunden in: Seitentext“ (heute) ist gut, „Seite 14, Absatz 3“ ist magisch.
@@ -307,10 +326,12 @@ pro Seite.
 **Warum:** Power-User leben auf der Tastatur; Barrierefreiheit profitiert mit.
 
 ### F-08 Facetten in der Trefferliste · S · ★★ · frei
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0038, #42).
 **Was:** Neben den Treffern Zähler nach Art, Jahr, Tag und Website, anklickbar als Filter.
 **Warum:** Bei 300 Treffern ist „davon 12 PDFs aus 2024“ der schnellste Weg.
 
 ### F-09 Suchqualität messen statt raten · S · ★★ · frei
+> ✅ **Umgesetzt** 2026-12-15 (#44).
 **Was:** Ein kleiner Satz „goldener Anfragen“ mit erwarteten Treffern (aus anonymisierten
 Testdaten), der in CI läuft und Ranking-Änderungen sichtbar macht (Recall@10, MRR).
 **Warum:** Jede Suchänderung (ADR-0022/25/26/29) war bisher Handarbeit; ein Messwerkzeug macht
@@ -321,6 +342,7 @@ mutige Verbesserungen möglich, ohne Rückschritte.
 ## 5. Ordnen, Verbinden, Wiederbegegnen
 
 ### O-01 Rückverweise aus Notizen · M · ★★★ · ADR
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0046, #50).
 **Was:** In einer Notiz `[[` tippen → Item-Suche → Verweis. Das verlinkte Item zeigt
 „Erwähnt in …“. Technisch eine neutrale Relation (ADR-0030) mit Quelle `mention`.
 **Warum:** Verknüpfen wird zur Nebensache beim Schreiben statt zu einem eigenen Arbeitsschritt.
@@ -337,6 +359,7 @@ Tastatur bedienbar und als Liste für Screenreader.
 **Warum:** Zusammenhänge sehen, ohne sich in einem Sternenhimmel aus Punkten zu verlieren.
 
 ### O-04 Wiedervorlage („Erinnere mich“) · M · ★★★ · ADR
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0045, #49).
 **Was:** Pro Item „Erinnere mich in 2 Wochen / am 1. März / wenn ich wieder nach X suche“.
 Fällige Items erscheinen oben im Feed und optional als Web-Push.
 **Warum:** Eine Tasche, in die man nur hineinlegt, wird zum Friedhof. Wiedervorlage macht sie
@@ -376,6 +399,7 @@ die App bleibt ohne es vollständig nutzbar. Laut AGENTS.md erst nach stabilen P
 ausdrücklicher Freigabe.
 
 ### A-01 Semantische Suche lokal · L · ★★★ · Freigabe
+> ⏸ **Zurückgestellt** (#52): freigegeben, aber der Owner entscheidet noch, wo die Modelle laufen.
 **Was:** Embeddings mit einem kleinen lokalen Modell (z. B. ein mehrsprachiges
 Sentence-Transformer-Modell auf CPU), gespeichert in `pgvector`; Hybrid-Ranking wie in Spec
 §8.2 skizziert, ohne Änderung des Client-Vertrags.
@@ -387,6 +411,7 @@ heißt.
 **Warum:** Verknüpfen wird zum Ein-Klick-Akt.
 
 ### A-03 Fragen an die eigene Tasche · L · ★★★ · Freigabe
+> ⏸ **Zurückgestellt** (#53): freigegeben, aber der Owner entscheidet noch, wo die Modelle laufen.
 **Was:** „Was habe ich in den letzten drei Monaten über Authentifizierung gesammelt?“ (Spec
 §19). Antwort **immer mit Quellen-Items** als Belege; ohne Beleg keine Behauptung.
 **Wie:** RAG über die Hybrid-Suche; Anbieter austauschbar (lokal via Ollama/llama.cpp oder ein
@@ -394,6 +419,7 @@ Cloud-Modell mit ausdrücklicher Einwilligung pro Anfrage, sichtbar markiert, wa
 verlässt).
 
 ### A-04 Bag als MCP-Server · M · ★★★ · Freigabe
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0047, #51).
 **Was:** Ein MCP-Server, der KI-Assistenten (Claude & Co.) **lesend** Zugriff auf die Tasche
 gibt: `search`, `get_item`, `list_links`, optional `capture` mit eigenem, eingeschränktem Token.
 **Warum:** Die Tasche wird zum Langzeitgedächtnis *aller* Werkzeuge, ohne dass sie selbst ein
@@ -451,6 +477,7 @@ Beispielseite mit allen Zuständen. Visuelle Regressionstests (Q-04) gegen diese
 **Warum:** Die App wächst; ohne System wird jede neue Ansicht ein bisschen anders.
 
 ### U-02 Dunkler Modus und hoher Kontrast · S · ★★ · frei
+> ◐ **Teilweise umgesetzt:** dunkler Modus über `prefers-color-scheme`; manuelles Umschalten und hoher Kontrast sind offen.
 `prefers-color-scheme`, `prefers-contrast`, `prefers-reduced-motion` respektieren; manuell
 umschaltbar. Thumbnails im dunklen Modus mit dezentem Rahmen.
 
@@ -493,6 +520,7 @@ Abschaltbar, nie verspielt auf Kosten der Geschwindigkeit.
 **Warum:** Die Tasche enthält das halbe Leben; ein Passwort allein ist zu wenig.
 
 ### S-02 Token-Scopes · M · ★★★ · ADR
+> ✅ **Umgesetzt** 2026-12-15 (ADR-0034, #34).
 **Was:** Tokens mit Rechten: `capture` (nur einstecken), `read`, `admin`; optional auf
 Item-Arten oder Sammlungen beschränkt; Ablaufdatum. („Zuletzt benutzt“ gibt es schon:
 `api_token.last_used_at`, angezeigt in `tokens.tsx`.)
@@ -515,6 +543,7 @@ Speicher des Servers bzw. aus einem Secret. Ehrlich dokumentieren, wogegen das s
 Passwort-Leck werden. Das blockiert nie, es fragt nur.
 
 ### S-06 Lieferkette absichern · S · ★★ · frei
+> ✅ **Umgesetzt** 2026-12-15 (#32).
 Renovate/Dependabot mit Auto-Merge für Patch-Updates bei grüner CI, SBOM pro Image,
 signierte Images (cosign), gepinnte Basis-Image-Digests, `npm audit`/`pip-audit` als
 CI-Schritt.
@@ -560,6 +589,7 @@ damit es nicht einmalig bleibt.
 ## 11. Qualität des Codes und der Tests
 
 ### Q-01 Export-Import-Rundreise im großen Maßstab · S · ★★★ · frei
+> ✅ **Umgesetzt** 2026-12-15 (#29).
 Ein Test, der 10 000 synthetische Items aller Arten exportiert, in eine leere Instanz importiert
 und bitgenau vergleicht. Das Versprechen „Die Daten überleben die App“ wird damit beweisbar.
 
@@ -616,10 +646,11 @@ Nutzer danach fragen:
 Die verbindliche Reihenfolge bleibt TODO.md. Innerhalb der Grenzen würde ich so priorisieren:
 
 > **Stand 2026-12-15:** Jede Aufgabe unten hat ein GitHub-Issue (Labels `vision`, `welle-1` … `welle-5`).
+> **Gesamt:** 23 Ideen sind umgesetzt (✅ unter ihrer Überschrift), 4 teilweise oder als Prototyp
+> (C-02, C-08, P-05, U-02), 2 zurückgestellt (A-01, A-03); alle anderen sind offen.
 > **Welle 1 ist umgesetzt:** S-06, Q-01, V-01 (ADR-0032), V-08 und V-02 (ADR-0033).
-> **Welle 2 ist umgesetzt bis auf C-02:** S-02 (ADR-0034), C-08 (Anleitung, Gerätetest offen),
+> **Welle 2 ist umgesetzt; C-02 als Prototyp (ADR-0048), der Test des Owners steht aus:** S-02 (ADR-0034), C-08 (Anleitung, Gerätetest offen),
 > V-03 (ADR-0035), C-03 `bagc` (ADR-0036) und C-01 (ADR-0037, signierter Build offen).
-> C-02 braucht eine Freigabe und echte Niri/DMS-Hardware und ist deshalb noch offen.
 > **Welle 3 ist umgesetzt:** F-09 (Golden Queries), F-01/F-08/F-02 (ADR-0038),
 > F-06 (ADR-0039), F-03 und P-04 (OCR mit Tesseract, ADR-0040; vom Owner freigegeben).
 > **Welle 4 ist umgesetzt:** P-02 Link-Wächter (ADR-0041), C-09 Importe (ADR-0042),
@@ -628,41 +659,45 @@ Die verbindliche Reihenfolge bleibt TODO.md. Innerhalb der Grenzen würde ich so
 > `same-site`, vom Owner bestätigt).
 > **Freigegeben 2026-12-15:** C-02 (Linux Shared Shelf) und die ganze Welle 5, auch mit
 > lokalem Modell (A-01, A-03).
+> **Welle 5 ist umgesetzt bis auf A-01/A-03:** O-04 Wiedervorlage (ADR-0045), O-01
+> Erwähnungen (ADR-0046), A-04 MCP-Server `bagc mcp` (ADR-0047); dazu der Prototyp der
+> Linux Shared Shelf für DMS (C-02, ADR-0048), den der Owner testet. A-01 und A-03 hat der
+> Owner zurückgestellt, bis entschieden ist, wo die Modelle laufen.
 
 ### Welle 1 — „Ich kann ihr blind vertrauen“ (jetzt möglich, ohne Freigaben)
-1. **Q-01** Export-Import-Rundreise im großen Maßstab · [#29](https://github.com/almighty-atlas/bag/issues/29)
-2. **V-01** `bag fsck` mit Bitrot-Prüfung · [#30](https://github.com/almighty-atlas/bag/issues/30)
-3. **V-08** Neustart-Test für Worker und API · [#31](https://github.com/almighty-atlas/bag/issues/31)
-4. **S-06** Lieferkette (Renovate, Audit in CI, gepinnte Digests) · [#32](https://github.com/almighty-atlas/bag/issues/32)
-5. **V-02** Wiederherstellungsprobe als Skript (ADR für das Backup-Format) · [#33](https://github.com/almighty-atlas/bag/issues/33)
+1. ✅ **Q-01** Export-Import-Rundreise im großen Maßstab · [#29](https://github.com/almighty-atlas/bag/issues/29)
+2. ✅ **V-01** `bag fsck` mit Bitrot-Prüfung · [#30](https://github.com/almighty-atlas/bag/issues/30)
+3. ✅ **V-08** Neustart-Test für Worker und API · [#31](https://github.com/almighty-atlas/bag/issues/31)
+4. ✅ **S-06** Lieferkette (Renovate, Audit in CI, gepinnte Digests) · [#32](https://github.com/almighty-atlas/bag/issues/32)
+5. ✅ **V-02** Wiederherstellungsprobe als Skript (ADR für das Backup-Format) · [#33](https://github.com/almighty-atlas/bag/issues/33)
 
 ### Welle 2 — „Sie ist überall in einer Bewegung erreichbar“
-6. **S-02** Token-Scopes (ADR), denn alles Folgende braucht sie · [#34](https://github.com/almighty-atlas/bag/issues/34)
-7. **C-08** iOS-Kurzbefehl (das iPhone ist im aktuellen Geräte-Scope!) · [#35](https://github.com/almighty-atlas/bag/issues/35)
-8. **C-01** Browser-Erweiterung · [#36](https://github.com/almighty-atlas/bag/issues/36)
-9. **C-03** `bag`-CLI für Menschen · [#37](https://github.com/almighty-atlas/bag/issues/37)
-10. **V-03** Offline-Ausgangskorb für alle Erfassungen (ADR) · [#38](https://github.com/almighty-atlas/bag/issues/38)
-11. **C-02** Linux Shared Shelf, wie in Phase 4 geplant · [#39](https://github.com/almighty-atlas/bag/issues/39)
+6. ✅ **S-02** Token-Scopes (ADR), denn alles Folgende braucht sie · [#34](https://github.com/almighty-atlas/bag/issues/34)
+7. ◐ **C-08** iOS-Kurzbefehl (das iPhone ist im aktuellen Geräte-Scope!) · [#35](https://github.com/almighty-atlas/bag/issues/35)
+8. ✅ **C-01** Browser-Erweiterung · [#36](https://github.com/almighty-atlas/bag/issues/36)
+9. ✅ **C-03** `bag`-CLI für Menschen · [#37](https://github.com/almighty-atlas/bag/issues/37)
+10. ✅ **V-03** Offline-Ausgangskorb für alle Erfassungen (ADR) · [#38](https://github.com/almighty-atlas/bag/issues/38)
+11. 🧪 **C-02** Linux Shared Shelf, wie in Phase 4 geplant · [#39](https://github.com/almighty-atlas/bag/issues/39)
 
 ### Welle 3 — „Ich finde alles wieder, auch Ungefähres“
-12. **P-04** OCR (ADR, Freigabefrage klären) · [#40](https://github.com/almighty-atlas/bag/issues/40)
-13. **F-06** Treffer mit Seitenzahl im PDF · [#41](https://github.com/almighty-atlas/bag/issues/41)
-14. **F-01** Suchsprache + **F-08** Facetten + **F-02** gespeicherte Suchen · [#42](https://github.com/almighty-atlas/bag/issues/42)
-15. **F-03** Zeitstrahl und „Heute vor einem Jahr“ · [#43](https://github.com/almighty-atlas/bag/issues/43)
-16. **F-09** Suchqualität messen · [#44](https://github.com/almighty-atlas/bag/issues/44)
+12. ✅ **P-04** OCR (ADR, Freigabefrage klären) · [#40](https://github.com/almighty-atlas/bag/issues/40)
+13. ✅ **F-06** Treffer mit Seitenzahl im PDF · [#41](https://github.com/almighty-atlas/bag/issues/41)
+14. ✅ **F-01** Suchsprache + **F-08** Facetten + **F-02** gespeicherte Suchen · [#42](https://github.com/almighty-atlas/bag/issues/42)
+15. ✅ **F-03** Zeitstrahl und „Heute vor einem Jahr“ · [#43](https://github.com/almighty-atlas/bag/issues/43)
+16. ✅ **F-09** Suchqualität messen · [#44](https://github.com/almighty-atlas/bag/issues/44)
 
 ### Welle 4 — „Sie bewahrt die Welt, wie ich sie gesehen habe“
-17. **P-01** vollständige Seitenarchive (ADR, sicherheitskritisch) · [#45](https://github.com/almighty-atlas/bag/issues/45)
-18. **P-02** Link-Wächter · [#46](https://github.com/almighty-atlas/bag/issues/46)
-19. **C-09** Importe aus Pocket/Keep/Lesezeichen · [#47](https://github.com/almighty-atlas/bag/issues/47)
-20. **C-05** E-Mail an die Tasche · [#48](https://github.com/almighty-atlas/bag/issues/48)
+17. ✅ **P-01** vollständige Seitenarchive (ADR, sicherheitskritisch) · [#45](https://github.com/almighty-atlas/bag/issues/45)
+18. ✅ **P-02** Link-Wächter · [#46](https://github.com/almighty-atlas/bag/issues/46)
+19. ✅ **C-09** Importe aus Pocket/Keep/Lesezeichen · [#47](https://github.com/almighty-atlas/bag/issues/47)
+20. ✅ **C-05** E-Mail an die Tasche · [#48](https://github.com/almighty-atlas/bag/issues/48)
 
 ### Welle 5 — „Sie hilft mir denken“ (nach Freigabe)
-21. **O-04** Wiedervorlage · [#49](https://github.com/almighty-atlas/bag/issues/49)
-22. **O-01** Rückverweise aus Notizen · [#50](https://github.com/almighty-atlas/bag/issues/50)
-23. **A-04** MCP-Server (lesend) · [#51](https://github.com/almighty-atlas/bag/issues/51)
-24. **A-01** lokale semantische Suche · [#52](https://github.com/almighty-atlas/bag/issues/52)
-25. **A-03** Fragen an die Tasche mit Belegen · [#53](https://github.com/almighty-atlas/bag/issues/53)
+21. ✅ **O-04** Wiedervorlage · [#49](https://github.com/almighty-atlas/bag/issues/49)
+22. ✅ **O-01** Rückverweise aus Notizen · [#50](https://github.com/almighty-atlas/bag/issues/50)
+23. ✅ **A-04** MCP-Server (lesend) · [#51](https://github.com/almighty-atlas/bag/issues/51)
+24. ⏸ **A-01** lokale semantische Suche · [#52](https://github.com/almighty-atlas/bag/issues/52)
+25. ⏸ **A-03** Fragen an die Tasche mit Belegen · [#53](https://github.com/almighty-atlas/bag/issues/53)
 
 ---
 

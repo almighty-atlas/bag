@@ -30,7 +30,10 @@ or after a restart replays the same key and cannot create a duplicate.
   until the user discards it. A 401 is not a refusal: the entry waits for the next login,
   and the form says so ("Die Anmeldung ist abgelaufen …").
 - **Resend:** whenever the app opens, on the browser's `online` event, every 30 seconds
-  while entries wait, and on "Jetzt senden". Batches are sent one after another, each
+  while entries wait, and on "Jetzt senden". After a send that left entries waiting, three
+  quick retries follow (2, 5 and 10 seconds; added 2026-12-15), so a connection that is
+  back just after the app opened, with no `online` event to come, does not leave a capture
+  waiting half a minute. Batches are sent one after another, each
   under the existing per-batch lock, so two tabs never send one batch twice at the same
   time.
 - **Discard** asks first, as for shares.

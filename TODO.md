@@ -32,36 +32,56 @@ A collected checklist of what agents cannot do (real devices, the production hos
 accounts, decisions). Each line points to the full entry below; tick it here and there.
 
 - [x] **Push and merge** vision waves 1–4 (PR #54, merged 2026-12-15).
-- [ ] **Push** the branch `claude/keen-einstein-0ne4y9` again for wave 5 and merge its PR.
-- [ ] **Production host (tiny02, homelab repo `stacks/tiny02/bag`):** deploy with the
-      homelab's `scripts/deploy-bag.sh` (tests, images on tiny01, tag PR, pre-deploy dump,
-      Dockhand, `bag migrate`); afterwards run `bag fsck` and `bag reprocess --scope all`
-      once in `bag-api` so existing PDFs get page numbers (F-06), images and scans OCR text
-      (P-04) and links an archive and a link check (P-01/P-02). Backups there are the
-      homelab's own (`pg-dump.sh` 02:50 plus Backrest of `~/docker/bag/storage`), not
-      `scripts/backup.sh`; a restore drill for that format is still open
+- [x] **Push and merge** wave 5 (PR #69, merged 2026-12-15).
+- [x] **Production host (tiny02, homelab repo `stacks/tiny02/bag`):** waves 1–5 deployed
+      with the homelab's `scripts/deploy-bag.sh` (tag `20261215-37e67cc`, 2026-12-15);
+      `bag fsck` (one unreferenced object, left to the nightly `bag gc`) and
+      `bag reprocess --scope all` ran. A forgotten test stack `bag-test` on tiny01 with
+      the same Traefik host rule took over `bag.zeusu.de` after the redeploy (502) and was
+      removed.
+- [ ] **Restore drill for the homelab backups:** backups on tiny02 are the homelab's own
+      (`pg-dump.sh` 02:50 plus Backrest of `~/docker/bag/storage`), not
+      `scripts/backup.sh`; a drill for that format is still open
       ([wave 1](#vision-wave-1--trust-built-2026-12-15)).
-- [ ] **OCR on the server:** the API image now installs `tesseract-ocr` with the `deu` and
-      `eng` data (Dockerfile, ADR-0040); rebuild it, then check worker memory and time on
-      real scans and phone photos.
-- [ ] **Dependabot:** review the grouped update PRs ([wave 1](#vision-wave-1--trust-built-2026-12-15)).
+- [ ] **OCR on the server:** the image on tiny02 has Tesseract since 2026-12-15; watch
+      worker memory and time on real scans and phone photos
+      (`ssh tiny02 'docker stats --no-stream bag-worker'`; limit 1500M).
+- [x] **Dependabot (2026-12-15):** #56 and #58–#68 taken over together with the fixes they
+      needed (Preact 11 types, mypy 2, the WebKit outbox test); #55 (PostgreSQL 19) and the
+      Python 3.15 half of #57 declined and ignored in `.github/dependabot.yml`.
+- [ ] **Planned upgrades:** PostgreSQL 17 → 18/19 (dump and restore, new data directory in
+      the image; dev compose and tiny02 together) and Python 3.12 → 3.13+ (pyproject, CI and
+      the image together, once pydantic-core ships wheels).
+- [ ] **Old branches:** 19 branches of merged PRs (#1–#27) are still on GitHub; delete them
+      from your machine (agents here may not delete refs) and turn on Settings → "Automatically
+      delete head branches". All their PRs are merged; three (`docs/product-concept-v0-2`,
+      `docs/shared-shelf-concept-20261028`, `fix/bag-v02-mockup-assets`) were squash-merged,
+      so their commits show as "ahead" but their content is in main.
 - [ ] **iPhone:** build the iOS Shortcut from the guide and share its iCloud link (C-08);
       try chips, facets, saved searches, the timeline heatmap and the PDF page view in the
       PWA ([wave 2](#vision-wave-2--reach-built-2026-12-15-except-c-02),
       [wave 3](#vision-wave-3--find-everything-again-built-2026-12-15)).
 - [ ] **Browser extension:** sign an unlisted build on AMO with your API key and use it
       daily (C-01).
-- [ ] **Wave 4 on the server** ([wave 4](#vision-wave-4--keep-what-matters-built-2026-12-15)):
-      keep `BAG_ARCHIVE_PAGES=same-site` (decided 2026-12-15), then run
-      `bag reprocess --kind url --scope all` once so existing links get an archive and a
-      link check; set up the mail folder, filter rule and `BAG_MAIL_*` (C-05); try
-      `bag import --from … --dry-run` with real exports from Pocket, Keep, bookmarks or
-      notes before the real import (C-09).
+- [ ] **Mail to the Bag (C-05):** set up the mail folder and its filter rule, then add
+      `BAG_MAIL_*` (host, user, allowed senders; the password as a Dockhand stack env) to
+      `stacks/tiny02/bag/compose.yaml` in the homelab repo and redeploy
+      ([wave 4](#vision-wave-4--keep-what-matters-built-2026-12-15)). Archives and link
+      checks for existing links already ran (`reprocess --scope all`, 2026-12-15).
+- [ ] **Imports (C-09):** try `bag import --from … --dry-run` with real exports from
+      Pocket, Keep, bookmarks or notes before the real import
+      (`ssh tiny02 'docker exec -i bag-api bag import --from …'`, the export file copied in).
+- [ ] **Try wave 5 on the devices:** a Wiedervorlage, `[[` mentions in a note, and
+      `bagc mcp` with a "Nur lesen" token in Claude Desktop or Claude Code
+      ([wave 5](#vision-wave-5--help-me-think-built-2026-12-15-except-a-01a-03)).
+- [ ] **Homelab notes:** write down the `bag-test` incident (a forgotten test stack with
+      the same Traefik host rule took over `bag.zeusu.de`), e.g. as a lessons-learned in
+      the homelab repo.
 - [ ] **Linux Shared Shelf (C-02, #39):** install the prototype `clients/dms-shelf` on the
       Niri/DMS machine and run its 17-step test plan (Phase 4).
 - [ ] **Decide:** Background Sync for the outbox once Android is in scope (V-03); inline
-      PDF rendering on a page (F-06, ADR-0005); the CPU/RAM budget for a local model on
-      the server (A-01/A-03). Vision §15 is otherwise answered (Open Source, 2026-12-15).
+      PDF rendering on a page (F-06, ADR-0005); how to run models for A-01/A-03 (deferred by
+      the owner on 2026-12-15, see below). Vision §15 is otherwise answered (Open Source).
 - [ ] **Real-device checks** still listed in Phases 3A–5 below (smoke test, fast actions,
       mobile UX, Merkliste, links, link cards) and the deferred Android checks.
 
@@ -167,7 +187,7 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
       `links_checked`); tune the batch and the change threshold if dynamic pages show as
       changed too often.
 
-## Vision wave 5 — help me think (approved 2026-12-15, in progress)
+## Vision wave 5 — help me think (built 2026-12-15 except A-01/A-03)
 
 - [x] **Wiedervorlage** (O-04, #49, [ADR-0045](docs/decisions/0045-reminders.md)):
       `item.remind_at`, set and clear per item, `GET /api/v1/reminders?due=`, "Fällig" card on
@@ -391,9 +411,11 @@ phone or another platform is at hand. Nothing here is verified yet.
 - [ ] **Text edits ADR:** determine if text remains immutable with
       notes or becomes explicitly versioned.
 - [ ] **AI/semantic retrieval (historical Phase 6):** approved by the owner on 2026-12-15
-      as vision wave 5 (A-01 local semantic search, A-03 answers with sources, with a
-      local model on the server); build after O-04, O-01 and A-04, and size it to the
-      server's CPU/RAM budget.
+      as vision wave 5 (A-01 local semantic search, A-03 answers with sources), then
+      **deferred** the same day until the owner has chosen where models run. Known
+      options: the homelab's Ollama on tiny01 already serves `bge-m3` embeddings (for
+      Paperless, via a restricted Traefik route), and Bonsai 2 runs on the owner's desktop
+      when it is on. Do not build it before the owner picks one.
 
 ## Excluded from the capture-first MVP
 

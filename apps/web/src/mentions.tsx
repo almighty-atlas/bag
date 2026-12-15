@@ -46,7 +46,7 @@ export function MentionSuggest({
   onChange,
   exclude,
 }: {
-  field: RefObject<HTMLTextAreaElement | HTMLInputElement>;
+  field: RefObject<HTMLTextAreaElement | HTMLInputElement | null>;
   value: string;
   onChange: (value: string) => void;
   exclude?: string;
