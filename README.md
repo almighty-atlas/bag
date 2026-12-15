@@ -475,6 +475,18 @@ With `E2E_KEEP=1` the stack stays up and the script prints `E2E_BASE_URL`, `E2E_
 iOS: the installed PWA, safe areas, the iOS keyboard, photo picker, paste bubble, share
 sheet and VoiceOver still need a real iPhone. CI does not run the browser tests yet.
 
+Behind a TLS-intercepting proxy (a company proxy or a sandboxed cloud session) the image
+builds fail when `uv` and `npm` download packages. Point `E2E_CA_CERT` at a PEM file with
+the proxy's CA: the script then derives each base image with that CA trusted, builds
+against the derived images and tags the results `bag-e2e-api:ca` and `bag-e2e-web:ca`, so
+the Dockerfiles and the normal `bag-api:local` images stay untouched. In a Claude Code
+cloud session, start Docker first and use the session's bundle:
+
+```sh
+dockerd > /tmp/dockerd.log 2>&1 &
+E2E_CA_CERT=/root/.ccr/ca-bundle.crt sh scripts/e2e.sh --browser
+```
+
 `scripts/search_bench.py` times searches and a large tag rename on a synthetic Bag in a
 disposable database whose name ends in `_bench` or `_test` (ADR-0026):
 
