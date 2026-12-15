@@ -31,11 +31,16 @@ Shelf is a view over persisted Bag items, not a second transport/store.
 A collected checklist of what agents cannot do (real devices, the production host, outside
 accounts, decisions). Each line points to the full entry below; tick it here and there.
 
-- [ ] **Push and merge** the branch `claude/keen-einstein-0ne4y9` (vision waves 1–4).
-- [ ] **Production host:** schedule backup and restore drill, run the first `bag fsck`
-      ([wave 1](#vision-wave-1--trust-built-2026-12-15)); after deploying, run
-      `bag reprocess` once so existing PDFs get page numbers (F-06) and existing images
-      and scans get OCR text (P-04).
+- [x] **Push and merge** vision waves 1–4 (PR #54, merged 2026-12-15).
+- [ ] **Push** the branch `claude/keen-einstein-0ne4y9` again for wave 5 and merge its PR.
+- [ ] **Production host (tiny02, homelab repo `stacks/tiny02/bag`):** deploy with the
+      homelab's `scripts/deploy-bag.sh` (tests, images on tiny01, tag PR, pre-deploy dump,
+      Dockhand, `bag migrate`); afterwards run `bag fsck` and `bag reprocess --scope all`
+      once in `bag-api` so existing PDFs get page numbers (F-06), images and scans OCR text
+      (P-04) and links an archive and a link check (P-01/P-02). Backups there are the
+      homelab's own (`pg-dump.sh` 02:50 plus Backrest of `~/docker/bag/storage`), not
+      `scripts/backup.sh`; a restore drill for that format is still open
+      ([wave 1](#vision-wave-1--trust-built-2026-12-15)).
 - [ ] **OCR on the server:** the API image now installs `tesseract-ocr` with the `deu` and
       `eng` data (Dockerfile, ADR-0040); rebuild it, then check worker memory and time on
       real scans and phone photos.
