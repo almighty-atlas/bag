@@ -63,7 +63,8 @@ if [ -n "${E2E_CA_CERT:-}" ]; then
   # fail certificate checks. Derive each base image with the extra CA trusted, hand the
   # derived images to the build as replacements for the FROM images (BuildKit named
   # contexts), and tag the results apart from the normal local images. Dockerfiles and
-  # other images stay unchanged.
+  # other images stay unchanged. FROM lines may pin a digest (name:tag@sha256:...); the
+  # named context then carries the full reference and the derived tag replaces ':/@'.
   [ -r "$E2E_CA_CERT" ] || { echo "E2E_CA_CERT is not a readable file: $E2E_CA_CERT"; exit 1; }
   echo "--- trusting the extra CA in $E2E_CA_CERT for the builds"
   mkdir "$WORK/ca"
@@ -81,10 +82,10 @@ EOF
   BASES=$(sed -n 's/^FROM \([^ ]*\).*/\1/p' "$ROOT/deploy/compose/Dockerfile" "$ROOT/deploy/compose/Dockerfile.web" | sort -u)
   contexts() {
     echo "      additional_contexts:"
-    for base in $BASES; do echo "        $base: docker-image://$PROJECT-ca/$(echo "$base" | tr ':/' '__')"; done
+    for base in $BASES; do echo "        $base: docker-image://$PROJECT-ca/$(echo "$base" | tr ':/@' '___')"; done
   }
   for base in $BASES; do
-    docker build -q --build-arg "BASE=$base" -t "$PROJECT-ca/$(echo "$base" | tr ':/' '__')" "$WORK/ca" > /dev/null
+    docker build -q --build-arg "BASE=$base" -t "$PROJECT-ca/$(echo "$base" | tr ':/@' '___')" "$WORK/ca" > /dev/null
   done
   {
     echo "services:"

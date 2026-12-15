@@ -527,6 +527,23 @@ dockerd > /tmp/dockerd.log 2>&1 &
 E2E_CA_CERT=/root/.ccr/ca-bundle.crt sh scripts/e2e.sh --browser
 ```
 
+### Supply chain
+
+`.github/dependabot.yml` asks for weekly version updates of the Python lock (uv), the web
+app (npm), the GitHub Actions, the Dockerfile base images and the Compose PostgreSQL
+image, grouped per ecosystem for minor and patch updates. Actions are pinned to a commit
+SHA (with the version as a comment) and images to a digest (`name:tag@sha256:…`), so a
+moved tag cannot change a build; Dependabot updates both. CI fails on known
+vulnerabilities in runtime dependencies (`pip-audit` against the exported lock,
+`npm audit --omit=dev --audit-level=high`) and only reports those in development
+dependencies. Nothing is merged automatically. Run the same audits locally:
+
+```sh
+uv export --frozen --no-dev --no-emit-project --format requirements-txt -o /tmp/req.txt
+uvx pip-audit --strict --disable-pip --require-hashes -r /tmp/req.txt
+(cd apps/web && npm audit --omit=dev --audit-level=high)
+```
+
 `scripts/search_bench.py` times searches and a large tag rename on a synthetic Bag in a
 disposable database whose name ends in `_bench` or `_test` (ADR-0026):
 
