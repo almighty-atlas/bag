@@ -23,6 +23,7 @@ from bag.schemas import (
     ItemUpdate,
     LinkPreview,
     ProcessingRunResponse,
+    RecognisedText,
     TextCapture,
     UrlCapture,
 )
@@ -215,7 +216,23 @@ def provenance(kind: str, metadata: dict[str, Any]) -> dict[str, Any]:
             link = LinkPreview.model_validate({**page, "fetched_at": fetch.get("fetched_at")})
         except ValidationError:
             link = None
-    return {"link": link, "field_sources": fields}
+    return {"link": link, "field_sources": fields, "recognised": recognised_text(metadata)}
+
+
+def recognised_text(metadata: dict[str, Any]) -> RecognisedText | None:
+    """Whether the extracted text came from OCR (ADR-0040): whole image or some PDF pages."""
+    image = metadata.get("ocr")
+    if isinstance(image, dict) and isinstance(image.get("words"), int):
+        confidence = image.get("confidence")
+        return RecognisedText(
+            pages=None,
+            confidence=float(confidence) if isinstance(confidence, int | float) else None,
+        )
+    pdf = metadata.get("pdf_text")
+    pages = pdf.get("ocr_pages") if isinstance(pdf, dict) else None
+    if isinstance(pages, list) and pages and all(isinstance(page, int) for page in pages):
+        return RecognisedText(pages=pages[:100], confidence=None)
+    return None
 
 
 def update_item(

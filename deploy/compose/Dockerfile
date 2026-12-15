@@ -1,5 +1,14 @@
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 WORKDIR /app
+# Local text recognition for images and scanned PDF pages (ADR-0040). INSTALL_OCR=false
+# builds without it (OCR steps are then skipped as `unavailable`), e.g. where the Debian
+# mirror is out of reach.
+ARG INSTALL_OCR=true
+RUN if [ "$INSTALL_OCR" = "true" ]; then \
+      apt-get update \
+      && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng \
+      && rm -rf /var/lib/apt/lists/*; \
+    fi
 COPY --from=ghcr.io/astral-sh/uv:0.12.19@sha256:04d046b13e60d6bcec73cbc5e1cad25d680dea90c8573340950a0ac2d1aef424 /uv /usr/local/bin/uv
 COPY pyproject.toml uv.lock ./
 COPY apps/api apps/api

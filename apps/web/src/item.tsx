@@ -1,8 +1,21 @@
 import { useEffect, useState } from "preact/hooks";
 
 import { ItemActions } from "./actions";
-import { ApiError, api, snapshotUrl, type ItemDetail, type ProcessingRun } from "./api";
-import { itemStatusLabel, kindLabel, languageLabel, processorLabel, runStatusLabel } from "./labels";
+import {
+  ApiError,
+  api,
+  snapshotUrl,
+  type ItemDetail,
+  type ProcessingRun,
+} from "./api";
+import {
+  itemStatusLabel,
+  kindLabel,
+  languageLabel,
+  processorLabel,
+  recognisedLabel,
+  runStatusLabel,
+} from "./labels";
 import { LinkCard, titleSource } from "./link-card";
 import { ItemLinks } from "./links";
 import { Notice } from "./notice";
@@ -16,7 +29,7 @@ export const PREVIEW_POLL_LIMIT = 15;
 /** Snapshot HTML with a policy that blocks every network load and script before the page's own head. */
 export function sandboxedDocument(html: string): string {
   const policy =
-    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:">';
+    "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:\">";
   const base = '<base target="_blank">';
   const headMatch = /<head[^>]*>/i.exec(html);
   if (headMatch) {
@@ -26,7 +39,15 @@ export function sandboxedDocument(html: string): string {
   return policy + base + html;
 }
 
-export function ItemView({ id, page = null, query = "" }: { id: string; page?: number | null; query?: string }) {
+export function ItemView({
+  id,
+  page = null,
+  query = "",
+}: {
+  id: string;
+  page?: number | null;
+  query?: string;
+}) {
   const [item, setItem] = useState<ItemDetail | null>(null);
   const [runs, setRuns] = useState<ProcessingRun[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +65,9 @@ export function ItemView({ id, page = null, query = "" }: { id: string; page?: n
       return;
     }
     try {
-      const response = await fetch(snapshotUrl(id), { credentials: "same-origin" });
+      const response = await fetch(snapshotUrl(id), {
+        credentials: "same-origin",
+      });
       if (!response.ok) throw new Error(String(response.status));
       setPreview(sandboxedDocument(await response.text()));
     } catch {
@@ -54,7 +77,10 @@ export function ItemView({ id, page = null, query = "" }: { id: string; page?: n
 
   const load = async () => {
     try {
-      const [detail, processing] = await Promise.all([api.item(id), api.processing(id)]);
+      const [detail, processing] = await Promise.all([
+        api.item(id),
+        api.processing(id),
+      ]);
       setItem(detail);
       setRuns(processing);
       setNote(detail.user_note ?? "");
@@ -91,8 +117,13 @@ export function ItemView({ id, page = null, query = "" }: { id: string; page?: n
         .then(([detail, processing]) => {
           if (!current) return;
           setRuns(processing);
-          setItem((old) =>
-            old && { ...old, thumbnail_available: detail.thumbnail_available, processing_status: detail.processing_status },
+          setItem(
+            (old) =>
+              old && {
+                ...old,
+                thumbnail_available: detail.thumbnail_available,
+                processing_status: detail.processing_status,
+              },
           );
         })
         .catch(() => undefined);
@@ -123,13 +154,18 @@ export function ItemView({ id, page = null, query = "" }: { id: string; page?: n
       };
       // Only send the language when the user changed it: a value marks a user choice.
       if (language !== (item.language ?? "")) {
-        patch.language = language === "de" || language === "en" ? language : null;
+        patch.language =
+          language === "de" || language === "en" ? language : null;
       }
       const updated = await api.update(id, patch);
       setItem(updated);
       setLanguage(updated.language ?? "");
     } catch (failure: unknown) {
-      setError(failure instanceof ApiError ? failure.message : "Speichern fehlgeschlagen.");
+      setError(
+        failure instanceof ApiError
+          ? failure.message
+          : "Speichern fehlgeschlagen.",
+      );
     } finally {
       setSaving(false);
     }
@@ -145,11 +181,17 @@ export function ItemView({ id, page = null, query = "" }: { id: string; page?: n
   return (
     <article class="detail">
       <p class="meta">
-        {kindLabel(item.kind)} · erfasst {new Date(item.captured_at).toLocaleString()} ·{" "}
+        {kindLabel(item.kind)} · erfasst{" "}
+        {new Date(item.captured_at).toLocaleString()} ·{" "}
         {itemStatusLabel(item.processing_status)}
         {item.language && <> · Sprache {languageLabel(item.language)}</>}
       </p>
-      <ItemActions item={item} onPinned={(pinnedAt) => setItem((old) => old && { ...old, pinned_at: pinnedAt })} />
+      <ItemActions
+        item={item}
+        onPinned={(pinnedAt) =>
+          setItem((old) => old && { ...old, pinned_at: pinnedAt })
+        }
+      />
       {imageState !== "none" && (
         <div class="detail-preview">
           <Thumbnail
@@ -162,7 +204,9 @@ export function ItemView({ id, page = null, query = "" }: { id: string; page?: n
           />
         </div>
       )}
-      {item.kind === "url" && item.link && <LinkCard link={item.link} saved={item.content} />}
+      {item.kind === "url" && item.link && (
+        <LinkCard link={item.link} saved={item.content} />
+      )}
       <form class="card" onSubmit={save}>
         <label>
           Titel
@@ -179,22 +223,34 @@ export function ItemView({ id, page = null, query = "" }: { id: string; page?: n
         )}
         <label>
           Gedanke
-          <textarea rows={2} value={note} onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)} />
+          <textarea
+            rows={2}
+            value={note}
+            onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)}
+          />
         </label>
         <label>
           Tags (durch Komma getrennt)
-          <input value={tags} onInput={(e) => setTags((e.target as HTMLInputElement).value)} />
+          <input
+            value={tags}
+            onInput={(e) => setTags((e.target as HTMLInputElement).value)}
+          />
         </label>
         <label>
           Sammlungen (durch Komma getrennt)
           <input
             value={collections}
-            onInput={(e) => setCollections((e.target as HTMLInputElement).value)}
+            onInput={(e) =>
+              setCollections((e.target as HTMLInputElement).value)
+            }
           />
         </label>
         <label>
           Sprache für die Suche
-          <select value={language} onChange={(e) => setLanguage((e.target as HTMLSelectElement).value)}>
+          <select
+            value={language}
+            onChange={(e) => setLanguage((e.target as HTMLSelectElement).value)}
+          >
             <option value="">automatisch erkennen</option>
             <option value="de">Deutsch</option>
             <option value="en">Englisch</option>
@@ -224,7 +280,12 @@ export function ItemView({ id, page = null, query = "" }: { id: string; page?: n
         <section class="card">
           <h2>Snapshot (ohne Skripte, ohne Netzwerk)</h2>
           {/* No allow-* flags: scripts, forms, same-origin access and navigation are all off. */}
-          <iframe class="preview" sandbox="" srcdoc={preview} title="Gespeicherte Seite" />
+          <iframe
+            class="preview"
+            sandbox=""
+            srcdoc={preview}
+            title="Gespeicherte Seite"
+          />
         </section>
       )}
       {item.content && item.kind === "text" && (
@@ -237,6 +298,9 @@ export function ItemView({ id, page = null, query = "" }: { id: string; page?: n
       {page === null && item.extracted_text && item.kind !== "text" && (
         <section class="card">
           <h2>Extrahierter Text</h2>
+          {recognisedLabel(item.recognised) && (
+            <p class="muted">{recognisedLabel(item.recognised)}</p>
+          )}
           <pre class="original">{item.extracted_text}</pre>
         </section>
       )}
@@ -258,7 +322,11 @@ export function ItemView({ id, page = null, query = "" }: { id: string; page?: n
             ))}
           </tbody>
         </table>
-        <button type="button" class="link" onClick={() => void api.reprocess(id).then(setRuns)}>
+        <button
+          type="button"
+          class="link"
+          onClick={() => void api.reprocess(id).then(setRuns)}
+        >
           Erneut verarbeiten
         </button>
       </section>

@@ -12,6 +12,8 @@
 # second disposable project with scripts/restore-drill.sh (vision V-02, ADR-0033).
 # E2E_CA_CERT=/path/to/ca.pem makes the image builds trust an extra CA, for builds behind a
 # TLS-intercepting proxy; the results are tagged $PROJECT-api:ca and $PROJECT-web:ca.
+# BAG_INSTALL_OCR=false builds the API image without Tesseract (ADR-0040), for builds that
+# cannot reach the Debian mirror; nothing in the end-to-end tests depends on OCR.
 set -eu
 
 BROWSER=0

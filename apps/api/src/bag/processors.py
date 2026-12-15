@@ -2,7 +2,10 @@ import codecs
 import io
 import re
 import struct
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import islice
 
 import filetype
 from pypdf import PasswordType, PdfReader
@@ -17,6 +20,9 @@ from bag.imaging import (
     ImageRejected,
     render_isolated,
 )
+from bag.ocr import LANGUAGES as OCR_LANGUAGES
+from bag.ocr import MAX_PDF_BYTES, MIN_CHARACTERS, OcrRejected, ocr_image, ocr_pdf_page
+from bag.ocr import available as ocr_available
 from bag.processing import (
     MAX_EXTRACTED_BYTES,
     SKIPPED,
@@ -48,6 +54,7 @@ __all__ = [
     "language",
     "looks_like_text",
     "mime_detect",
+    "ocr",
     "pdf_text",
     "sniff_mime",
     "text_extract",
@@ -191,10 +198,54 @@ def language(item: ProcessingItem, storage: BlobStorage) -> Outcome:
 
 
 PDF_MAX_PAGES = 2000
+# Scanned pages are recognised (OCR, ADR-0040) up to this many per PDF and this much time, so
+# a job stays well inside its lease; the rest wait for a later reprocess with higher limits.
+OCR_MAX_PAGES = 30
+OCR_BUDGET_SECONDS = 180.0
+
+
+def _has_text(text: str) -> bool:
+    return sum(c.isalnum() for c in text) >= MIN_CHARACTERS
+
+
+def _ocr_pages(
+    data: bytes, texts: list[str], clock: Callable[[], float] = time.monotonic
+) -> tuple[list[int], str | None]:
+    """Fills pages without a text layer by OCR in place; (1-based OCR pages, skip reason)."""
+    empty = [index for index, text in enumerate(texts) if not _has_text(text)]
+    if not empty:
+        return [], None
+    if not ocr_available():
+        return [], "unavailable"
+    if len(data) > MAX_PDF_BYTES:
+        return [], "too_large"
+    recognised: list[int] = []
+    reason = "page_limit" if len(empty) > OCR_MAX_PAGES else None
+    deadline = clock() + OCR_BUDGET_SECONDS
+    for index in empty[:OCR_MAX_PAGES]:
+        if clock() > deadline:
+            reason = "time_limit"
+            break
+        try:
+            found = ocr_pdf_page(data, index)
+        except OcrRejected as exc:
+            if exc.reason == "unavailable":
+                return recognised, "unavailable"
+            continue
+        except OSError as exc:
+            raise ProcessorError("Text recognition could not start") from exc
+        cleaned = clean_text(found.text) or ""
+        if _has_text(cleaned):
+            texts[index] = cleaned
+            recognised.append(index + 1)
+    return recognised, reason
 
 
 def pdf_text(item: ProcessingItem, storage: BlobStorage) -> Outcome:
-    """Text layer of PDF originals via pypdf, bounded like every other extraction."""
+    """Text layer of PDF originals via pypdf, bounded like every other extraction.
+
+    Pages without a text layer (scans) are recognised by OCR when Tesseract is installed.
+    """
     if item.original is None:
         return SKIPPED
     try:
@@ -207,40 +258,55 @@ def pdf_text(item: ProcessingItem, storage: BlobStorage) -> Outcome:
                 if reader.is_encrypted and reader.decrypt("") == PasswordType.NOT_DECRYPTED:
                     return Outcome("skipped", metadata={"encrypted": True})
                 pages = len(reader.pages)
-                # Each page is cleaned on its own and the pages joined by one newline, so
-                # page_starts (character offsets into the text) locate every page exactly
-                # and a search hit can name its page (ADR-0039).
-                texts: list[str] = []
-                starts: list[int] = []
-                position = 0
-                budget = MAX_EXTRACTED_BYTES
-                truncated = pages > PDF_MAX_PAGES
-                for index, page in enumerate(reader.pages):
-                    if index >= PDF_MAX_PAGES:
-                        break
-                    if budget <= 0:
-                        truncated = True
-                        break
-                    cleaned = clean_text(page.extract_text() or "") or ""
-                    if len(cleaned.encode("utf-8")) > budget:
-                        cleaned = clean_text(cleaned, limit=budget) or ""
-                        truncated = True
-                    starts.append(position)
-                    texts.append(cleaned)
-                    position += len(cleaned) + 1
-                    budget -= len(cleaned.encode("utf-8")) + 1
+                texts = [
+                    clean_text(page.extract_text() or "") or ""
+                    for page in islice(reader.pages, PDF_MAX_PAGES)
+                ]
             except (PdfReadError, ValueError, KeyError, TypeError, RecursionError) as exc:
                 raise ProcessorError("PDF could not be parsed", retryable=False) from exc
+            data = b""
+            if not all(_has_text(text) for text in texts) and item.original.size_bytes <= (
+                MAX_PDF_BYTES
+            ):
+                source.seek(0)
+                data = source.read(MAX_PDF_BYTES + 1)
     except StorageError as exc:
         raise ProcessorError("Original unavailable or failed its integrity check") from exc
-    if not any(texts):
-        return Outcome("skipped", metadata={"pages": pages, "text_layer": False})
-    text = "\n".join(texts)
+    ocr_pages, ocr_skipped = _ocr_pages(data, texts) if data else ([], None)
+    if not data and not all(_has_text(text) for text in texts):
+        ocr_skipped = "too_large"
+    # Each page is cleaned on its own and the pages joined by one newline, so page_starts
+    # (character offsets into the text) locate every page exactly and a search hit can name
+    # its page (ADR-0039). The total stays within MAX_EXTRACTED_BYTES.
+    kept: list[str] = []
+    starts: list[int] = []
+    position = 0
+    budget = MAX_EXTRACTED_BYTES
+    truncated = pages > PDF_MAX_PAGES
+    for text in texts:
+        if budget <= 0:
+            truncated = True
+            break
+        if len(text.encode("utf-8")) > budget:
+            text = clean_text(text, limit=budget) or ""
+            truncated = True
+        starts.append(position)
+        kept.append(text)
+        position += len(text) + 1
+        budget -= len(text.encode("utf-8")) + 1
+    metadata: dict[str, object] = {"pages": pages}
+    if ocr_pages:
+        metadata["ocr_pages"] = [page for page in ocr_pages if page <= len(kept)]
+    if ocr_skipped:
+        metadata["ocr_skipped"] = ocr_skipped
+    if not any(kept):
+        return Outcome("skipped", metadata={**metadata, "text_layer": False})
+    text = "\n".join(kept)
     return Outcome(
         "succeeded",
         {"extracted_text": text},
         {
-            "pages": pages,
+            **metadata,
             "truncated": truncated,
             "extracted_bytes": len(text.encode("utf-8")),
             "page_starts": starts,
@@ -361,6 +427,58 @@ def thumbnail(item: ProcessingItem, storage: BlobStorage) -> Outcome:
     )
 
 
+def ocr(item: ProcessingItem, storage: BlobStorage) -> Outcome:
+    """Text in PNG, JPEG, WebP and GIF originals by local Tesseract (ADR-0040).
+
+    The recognised text becomes the item's extracted text, marked by this run's metadata
+    (`ocr`); the original is never changed. Undecodable and oversized images are skipped
+    with a reason: the thumbnail run already reports them.
+    """
+    if item.original is None:
+        return SKIPPED
+    try:
+        with storage.open_verified(item.original) as source:
+            mime = sniff_mime(source.read(SIGNATURE_BYTES))
+            if mime not in INPUT_MIME_TYPES:
+                return SKIPPED
+            if item.original.size_bytes > MAX_INPUT_BYTES:
+                return Outcome("skipped", metadata={"reason": "too_large"})
+            source.seek(0)
+            data = source.read(MAX_INPUT_BYTES + 1)
+    except StorageError as exc:
+        raise ProcessorError("Original unavailable or failed its integrity check") from exc
+    if not ocr_available():
+        return Outcome("skipped", metadata={"reason": "unavailable"})
+    try:
+        found = ocr_image(data)
+    except OcrRejected as exc:
+        return Outcome("skipped", metadata={"reason": exc.reason})
+    except OSError as exc:
+        raise ProcessorError("Text recognition could not start") from exc
+    text = clean_text(found.text)
+    details: dict[str, object] = {"engine": "tesseract", "languages": OCR_LANGUAGES}
+    if text is None or not _has_text(text):
+        return Outcome("skipped", metadata={**details, "text": False})
+    updates: dict[str, str | None] = {"extracted_text": text}
+    marker = item.metadata.get("language")
+    # The language run comes first and found no text in an image; detect it here instead,
+    # unless the user set the language.
+    detected = None if isinstance(marker, dict) and marker.get("user") else detect_language(text)
+    if detected is not None:
+        updates["language"] = detected
+    return Outcome(
+        "succeeded",
+        updates,
+        {
+            **details,
+            "language": detected,
+            "words": found.words,
+            "confidence": found.confidence,
+            "extracted_bytes": len(text.encode("utf-8")),
+        },
+    )
+
+
 PROCESSORS: dict[str, Processor] = {
     "mime_detect": mime_detect,
     "text_extract": text_extract,
@@ -369,4 +487,5 @@ PROCESSORS: dict[str, Processor] = {
     "image_meta": image_meta,
     "pdf_text": pdf_text,
     "thumbnail": thumbnail,
+    "ocr": ocr,
 }

@@ -155,7 +155,7 @@ exponential backoff from `BAG_JOB_RETRY_SECONDS`, capped at one hour, until
 Unexpected exceptions record only the exception class. Deterministic database limits
 such as the search vector size fail the run permanently instead of retrying.
 
-Seven registered processors exist: `mime_detect`, `text_extract`, `language`, `url_fetch`, `image_meta`, `pdf_text` and `thumbnail`. `mime_detect` re-verifies files from stored bytes (signature
+Eight registered processors exist: `mime_detect`, `text_extract`, `language`, `url_fetch`, `image_meta`, `pdf_text`, `thumbnail` and `ocr`. `mime_detect` re-verifies files from stored bytes (signature
 library plus a strict UTF-8 plain-text check), sets `mime_type` and re-derives file
 kinds; text items are `text/plain` and URLs are skipped. `text_extract` copies text
 originals and decodes UTF-8 text files up to 1 MiB into `extracted_text`, noting
@@ -179,7 +179,10 @@ PNG, GIF, JPEG and WebP headers into `metadata.image_meta` without decoding, and
 `bag reprocess` after a PDF or page fetch also detects its language. `thumbnail`
 decodes PNG, JPEG, WebP and GIF originals in a resource-limited child process and
 stores a re-encoded, metadata-free WebP of at most 512 px as a `thumbnail` blob
-(ADR-0023, see Thumbnails below). Because
+(ADR-0023, see Thumbnails below). `ocr` recognises the words in the same image types with
+Tesseract (`deu+eng`) in a limited child process (`bag.ocr`, ADR-0040) and stores them as
+`extracted_text` with `metadata.ocr`; `pdf_text` uses the same child to recognise up to 30
+pages without a text layer per PDF (`metadata.pdf_text.ocr_pages`, `ocr_skipped`). Because
 `search_vector` is maintained by database triggers (ADR-0022), so extraction and
 language immediately make items searchable with the right stemmer. Every capture enqueues all processors
 regardless of kind; the worker log records claim and outcome with job, item, owner

@@ -620,8 +620,8 @@ Die verbindliche Reihenfolge bleibt TODO.md. Innerhalb der Grenzen würde ich so
 > **Welle 2 ist umgesetzt bis auf C-02:** S-02 (ADR-0034), C-08 (Anleitung, Gerätetest offen),
 > V-03 (ADR-0035), C-03 `bagc` (ADR-0036) und C-01 (ADR-0037, signierter Build offen).
 > C-02 braucht eine Freigabe und echte Niri/DMS-Hardware und ist deshalb noch offen.
-> **Welle 3 ist umgesetzt bis auf P-04:** F-09 (Golden Queries), F-01/F-08/F-02 (ADR-0038),
-> F-06 (ADR-0039) und F-03. P-04 (OCR) wartet auf die Antwort zu §15 Frage 2.
+> **Welle 3 ist umgesetzt:** F-09 (Golden Queries), F-01/F-08/F-02 (ADR-0038),
+> F-06 (ADR-0039), F-03 und P-04 (OCR mit Tesseract, ADR-0040; vom Owner freigegeben).
 
 ### Welle 1 — „Ich kann ihr blind vertrauen“ (jetzt möglich, ohne Freigaben)
 1. **Q-01** Export-Import-Rundreise im großen Maßstab · [#29](https://github.com/almighty-atlas/bag/issues/29)
@@ -685,8 +685,8 @@ Diese Antworten würden die Reihenfolge am stärksten verändern:
 
 1. **Wofür nutzt du die Tasche heute am meisten?** Links, Dateien oder Gedanken? (Bestimmt, ob
    Welle 3 oder Welle 4 zuerst kommt.)
-2. **Fällt OCR für dich unter „KI“ und damit unter die Phase-6-Freigabe?** (P-04 ist der größte
-   Hebel fürs Wiederfinden.)
+2. ~~**Fällt OCR für dich unter „KI“ und damit unter die Phase-6-Freigabe?**~~ Beantwortet
+   2026-12-15: OCR ist freigegeben (ADR-0040).
 3. **Soll die Tasche je von anderen Menschen benutzt werden** (Familie, Open Source)? Dann
    werden i18n (U-06), Installation (B-01) und Teilen (S-07) wichtiger.
 4. **Wie wichtig ist dir das iPhone gegenüber dem Linux-Desktop** für die nächsten Monate?

@@ -115,8 +115,10 @@ Every capture schedules the processors in the same transaction as the item:
 `language` sets `de` or `en` when the text clearly reads as German or English
 (which selects the stemmer for search), `url_fetch` archives saved links,
 `image_meta` records image dimensions from the file header and `pdf_text` makes
-the text layer of PDFs searchable (scanned PDFs without text stay as they are; no
-OCR). `thumbnail` re-encodes PNG, JPEG, WebP and GIF images into a small WebP
+the text layer of PDFs searchable; scanned pages without a text layer are recognised
+by local OCR (Tesseract, German and English, ADR-0040), and so are words in PNG, JPEG,
+WebP and GIF images (processor `ocr`). Without `tesseract` installed these steps are
+skipped. `thumbnail` re-encodes PNG, JPEG, WebP and GIF images into a small WebP
 without metadata, served only by `GET /api/v1/items/{id}/thumbnail` (needs the
 same token or session as every other route; originals still download as
 attachments). Other binaries are stored unchanged and skipped by extraction. The worker

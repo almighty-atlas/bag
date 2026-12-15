@@ -70,6 +70,8 @@ export interface ItemDetail {
   pinned_at: string | null;
   link?: LinkPreview | null;
   field_sources?: Record<string, FieldSource>;
+  /** Set when the extracted text, or some PDF pages of it, came from OCR (ADR-0040). */
+  recognised?: { pages: number[] | null; confidence: number | null } | null;
   created_at: string;
   captured_at: string;
   updated_at: string;

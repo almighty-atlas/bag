@@ -242,6 +242,15 @@ class FieldSource(BaseModel):
     cleared: bool = False
 
 
+class RecognisedText(BaseModel):
+    """The extracted text, or some PDF pages of it, was recognised by OCR (ADR-0040)."""
+
+    # 1-based PDF pages read by OCR; null when the whole text comes from an image.
+    pages: list[int] | None
+    # Mean word confidence 0–100 of an image's text.
+    confidence: float | None
+
+
 class ItemResponse(BaseModel):
     id: UUID
     kind: str
@@ -265,6 +274,7 @@ class ItemResponse(BaseModel):
     # Page hints of a saved link and the source of each set field (ADR-0031).
     link: LinkPreview | None = None
     field_sources: dict[str, FieldSource] = Field(default_factory=dict)
+    recognised: RecognisedText | None = None
     created_at: datetime
     captured_at: datetime
     updated_at: datetime

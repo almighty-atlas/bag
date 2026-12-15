@@ -36,8 +36,9 @@ accounts, decisions). Each line points to the full entry below; tick it here and
       ([wave 1](#vision-wave-1--trust-built-2026-12-15)); after deploying, run
       `bag reprocess` once so existing PDFs get page numbers (F-06) and existing images
       and scans get OCR text (P-04).
-- [ ] **OCR on the server:** the API image now needs `tesseract-ocr` with the `deu` and
-      `eng` data (in the Dockerfile); check worker memory and time on real scans.
+- [ ] **OCR on the server:** the API image now installs `tesseract-ocr` with the `deu` and
+      `eng` data (Dockerfile, ADR-0040); rebuild it, then check worker memory and time on
+      real scans and phone photos.
 - [ ] **Dependabot:** review the grouped update PRs ([wave 1](#vision-wave-1--trust-built-2026-12-15)).
 - [ ] **iPhone:** build the iOS Shortcut from the guide and share its iCloud link (C-08);
       try chips, facets, saved searches, the timeline heatmap and the PDF page view in the
@@ -103,6 +104,13 @@ Linux Shared Shelf (#39), needs approval and real Niri/DMS hardware. Still open:
 - [x] **Timeline and "Heute vor einem Jahr"** (F-03, #43): day counts per year and per
       year overall, heatmap with month list in the web UI, days and months open as
       `am:` searches, earlier years' items of today's date.
+- [x] **OCR for images and scanned PDF pages** (P-04, #40,
+      [ADR-0040](docs/decisions/0040-ocr.md)): Tesseract `deu+eng` in a limited child
+      process, processor `ocr` for images, scanned pages in `pdf_text` (30 pages, 180 s per
+      run), `recognised` on the item detail and a hint in the web UI.
+- [ ] **OCR, still open:** run `bag reprocess` on the real Bag; try receipts and letters
+      photographed with the iPhone; decide whether PDFs with more than 30 scanned pages
+      need higher limits; handwriting is out of scope.
 - [ ] **Timeline, still open:** try the heatmap on a phone (cells are 18 px on touch screens;
       the month list is the larger target).
 - [ ] **PDF pages, still open:** existing PDFs need `bag reprocess` for page numbers;
