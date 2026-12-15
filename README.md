@@ -156,7 +156,8 @@ docker compose --env-file .env -f deploy/compose/compose.yaml run --rm bag-api b
 ```
 
 The command prints how many items and jobs were scheduled and requires `--owner UUID`
-when several users exist. Reprocessing never changes originals or notes.
+when several users exist. `--kind text|url|file` limits it to items of one kind.
+Reprocessing never changes originals or notes.
 
 ## Listing and search
 
@@ -260,7 +261,8 @@ Saved links get a card from the page's own Open Graph, JSON-LD, canonical and me
 and under the title where it came from. Nothing else is fetched for it, and images are not
 loaded. A title you change or clear is yours: reprocessing never fills it again. Links saved
 before this version get their card after `POST /api/v1/items/{id}/reprocess` (or
-"Erneut verarbeiten" in the item view). In the web UI the item view
+"Erneut verarbeiten" in the item view); for all of them at once, run
+`bag reprocess --kind url --scope all` on the server (this fetches every saved link again). In the web UI the item view
 has a "Verknüpft" section: "Verknüpfen…" searches and links several items at once, and
 "Lösen" removes a link with undo.
 

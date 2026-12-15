@@ -168,7 +168,7 @@ independently of AI, semantic types, galleries or dragging gestures.
       item view, "Seitentext" as the match reason for page text.
 - [ ] **Link cards, still open:** check real pages from the CachyOS desktop and iPhone (only
       a local test server and unit fixtures were used); reprocess existing links on the real
-      Bag; decide whether the description should be searchable (needs a search-vector
+      Bag (`bag reprocess --kind url --scope all`); decide whether the description should be searchable (needs a search-vector
       migration) and whether a "use the page title again" action is wanted.
 
 **3D done when:** common saved links have helpful previews without
