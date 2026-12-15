@@ -8,6 +8,7 @@ import psycopg
 
 from bag.config import Settings
 from bag.db import Row, connection
+from bag.fsck import check as fsck_check
 from bag.storage import FileSystemStorage, StoredObject
 
 logger = logging.getLogger("bag.maintenance")
@@ -138,7 +139,7 @@ def collect_garbage(
 
 
 class MaintenanceLoop:
-    """Runs purge and garbage collection inside the worker on a fixed interval."""
+    """Runs purge, garbage collection and a sampled fsck inside the worker."""
 
     def __init__(self, settings: Settings, storage: FileSystemStorage) -> None:
         self.settings = settings
@@ -152,6 +153,13 @@ class MaintenanceLoop:
             "maintenance_completed",
             extra={"purged": result["purged"], "removed": result["removed"]},
         )
+        if self.settings.fsck_sample > 0:
+            # Findings are logged by fsck itself; a failed check never stops maintenance.
+            try:
+                report = fsck_check(self.settings, self.storage, sample=self.settings.fsck_sample)
+                result["fsck_exit_code"] = report.exit_code
+            except Exception:  # noqa: BLE001
+                logger.error("fsck_failed")
         return result
 
     def run_forever(self, stop: threading.Event) -> None:

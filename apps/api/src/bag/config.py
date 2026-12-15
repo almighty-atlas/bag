@@ -29,3 +29,5 @@ class Settings(BaseSettings):
     job_retention_days: int = Field(default=7, ge=0, le=3650)
     # Hours between automatic purge/gc runs in the worker; 0 leaves it to cron.
     maintenance_interval_hours: float = Field(default=24.0, ge=0, le=8760)
+    # Share of stored objects re-hashed by each maintenance run (fsck); 0 turns it off.
+    fsck_sample: float = Field(default=0.1, ge=0, le=1)

@@ -603,6 +603,26 @@ docker compose --env-file .env -f deploy/compose/compose.yaml run --rm \
   -v "$PWD/export:/export" bag-api bag import /export/2026-09-26
 ```
 
+## Integrity check
+
+`bag fsck` checks that every stored original, snapshot and thumbnail is still on disk and
+still matches its SHA-256 ("bit rot"), and reports stuck processing, items missing from the
+search index, unreferenced objects and leftovers of interrupted uploads. It only reports;
+it never deletes or repairs anything. The exit code is 0 for ok, 1 for warnings, 2 for
+critical damage (missing or corrupt objects: restore them from a backup) and 3 if the check
+could not run, so cron or monitoring can act on it:
+
+```sh
+docker compose --env-file .env -f deploy/compose/compose.yaml run --rm bag-api bag fsck
+# re-hash only a tenth of the objects (the window moves daily), machine-readable report
+docker compose --env-file .env -f deploy/compose/compose.yaml run --rm bag-api \
+  bag fsck --sample 0.1 --json
+```
+
+The worker runs the same check after its daily purge and gc with `BAG_FSCK_SAMPLE=0.1`, so
+every object is re-hashed at least every ten days; look for `fsck_completed` and
+`fsck_finding` in the worker log. See [ADR-0032](docs/decisions/0032-integrity-check.md).
+
 ## Deployment and backup
 
 Configuration is documented in [`.env.example`](.env.example). Replace development

@@ -220,6 +220,14 @@ remove an object a capture is publishing. Both run as explicit commands and, per
 ADR-0019, on a schedule inside the worker (`BAG_MAINTENANCE_INTERVAL_HOURS`,
 default daily, `0` disables) in a second thread that readiness also watches.
 
+`bag fsck` (ADR-0032, `fsck.py`) is a read-only integrity check: every referenced object
+must exist, a deterministic sample (by hash prefix) is re-hashed against its SHA-256 and
+size, old unreferenced objects and `.upload-*` leftovers, long-expired running jobs, pending
+runs without an active job and live items with text but an empty search vector are
+reported. Exit codes 0/1/2 mean ok/warning/critical, 3 that the check could not complete.
+It never changes data; the maintenance loop runs it after purge and gc with
+`BAG_FSCK_SAMPLE` (default 0.1) and logs the outcome.
+
 `bag export <dir>` snapshots one owner's tables in a repeatable-read transaction
 into JSONL files plus a manifest, then copies every referenced original through the
 verified reader into `objects/<sha256>` with fsync. Trashed items are included;
