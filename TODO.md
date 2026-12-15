@@ -46,18 +46,17 @@ accounts, decisions). Each line points to the full entry below; tick it here and
 - [ ] **OCR on the server:** the image on tiny02 has Tesseract since 2026-12-15; watch
       worker memory and time on real scans and phone photos
       (`ssh tiny02 'docker stats --no-stream bag-worker'`; limit 1500M).
-- [ ] **Dependabot:** 14 open update PRs (#55–#68), several of them major versions that
-      need a look before merging: PostgreSQL 17 → 19 (#55, needs a dump/restore or
-      `pg_upgrade`, not just a new image; tiny02 pins `postgres:17.12` in the homelab
-      anyway), TypeScript 7 (#65), Preact 11 (#63), Vitest 5 (#64), Node 26 (#60), mypy 2
-      (#67), pypdf 7 (#68) and the GitHub Actions majors (#56, #58, #59, #61). An agent can
-      take them one by one: check CI, read the changelog, fix what breaks
-      ([wave 1](#vision-wave-1--trust-built-2026-12-15)).
+- [x] **Dependabot (2026-12-15):** #56 and #58–#68 taken over together with the fixes they
+      needed (Preact 11 types, mypy 2, the WebKit outbox test); #55 (PostgreSQL 19) and the
+      Python 3.15 half of #57 declined and ignored in `.github/dependabot.yml`.
+- [ ] **Planned upgrades:** PostgreSQL 17 → 18/19 (dump and restore, new data directory in
+      the image; dev compose and tiny02 together) and Python 3.12 → 3.13+ (pyproject, CI and
+      the image together, once pydantic-core ships wheels).
 - [ ] **Old branches:** 19 branches of merged PRs (#1–#27) are still on GitHub; delete them
-      (Settings → "Automatically delete head branches" prevents new ones). Three of them
-      (`docs/product-concept-v0-2`, `docs/shared-shelf-concept-20261028`,
-      `fix/bag-v02-mockup-assets`) hold commits that were squashed into main; check before
-      deleting.
+      from your machine (agents here may not delete refs) and turn on Settings → "Automatically
+      delete head branches". All their PRs are merged; three (`docs/product-concept-v0-2`,
+      `docs/shared-shelf-concept-20261028`, `fix/bag-v02-mockup-assets`) were squash-merged,
+      so their commits show as "ahead" but their content is in main.
 - [ ] **iPhone:** build the iOS Shortcut from the guide and share its iCloud link (C-08);
       try chips, facets, saved searches, the timeline heatmap and the PDF page view in the
       PWA ([wave 2](#vision-wave-2--reach-built-2026-12-15-except-c-02),
