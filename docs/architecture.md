@@ -228,6 +228,11 @@ reported. Exit codes 0/1/2 mean ok/warning/critical, 3 that the check could not 
 It never changes data; the maintenance loop runs it after purge and gc with
 `BAG_FSCK_SAMPLE` (default 0.1) and logs the outcome.
 
+Backups (ADR-0033) are the database dump plus the storage archive, taken together by
+`scripts/backup.sh` while API and worker are stopped, with row counts and SHA-256 sums;
+`scripts/restore-drill.sh` restores one into a disposable Compose project and checks it with
+`bag fsck`, the counts and hashed downloads. Both run in CI through `scripts/e2e.sh --backup`.
+
 `bag export <dir>` snapshots one owner's tables in a repeatable-read transaction
 into JSONL files plus a manifest, then copies every referenced original through the
 verified reader into `objects/<sha256>` with fsync. Trashed items are included;

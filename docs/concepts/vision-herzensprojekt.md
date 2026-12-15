@@ -615,40 +615,43 @@ Nutzer danach fragen:
 
 Die verbindliche Reihenfolge bleibt TODO.md. Innerhalb der Grenzen würde ich so priorisieren:
 
+> **Stand 2026-12-15:** Jede Aufgabe unten hat ein GitHub-Issue (Labels `vision`, `welle-1` … `welle-5`).
+> **Welle 1 ist umgesetzt:** S-06, Q-01, V-01 (ADR-0032), V-08 und V-02 (ADR-0033).
+
 ### Welle 1 — „Ich kann ihr blind vertrauen“ (jetzt möglich, ohne Freigaben)
-1. **Q-01** Export-Import-Rundreise im großen Maßstab
-2. **V-01** `bag fsck` mit Bitrot-Prüfung
-3. **V-08** Neustart-Test für Worker und API
-4. **S-06** Lieferkette (Renovate, Audit in CI, gepinnte Digests)
-5. **V-02** Wiederherstellungsprobe als Skript (ADR für das Backup-Format)
+1. **Q-01** Export-Import-Rundreise im großen Maßstab · [#29](https://github.com/almighty-atlas/bag/issues/29)
+2. **V-01** `bag fsck` mit Bitrot-Prüfung · [#30](https://github.com/almighty-atlas/bag/issues/30)
+3. **V-08** Neustart-Test für Worker und API · [#31](https://github.com/almighty-atlas/bag/issues/31)
+4. **S-06** Lieferkette (Renovate, Audit in CI, gepinnte Digests) · [#32](https://github.com/almighty-atlas/bag/issues/32)
+5. **V-02** Wiederherstellungsprobe als Skript (ADR für das Backup-Format) · [#33](https://github.com/almighty-atlas/bag/issues/33)
 
 ### Welle 2 — „Sie ist überall in einer Bewegung erreichbar“
-6. **S-02** Token-Scopes (ADR), denn alles Folgende braucht sie
-7. **C-08** iOS-Kurzbefehl (das iPhone ist im aktuellen Geräte-Scope!)
-8. **C-01** Browser-Erweiterung
-9. **C-03** `bag`-CLI für Menschen
-10. **V-03** Offline-Ausgangskorb für alle Erfassungen (ADR)
-11. **C-02** Linux Shared Shelf, wie in Phase 4 geplant
+6. **S-02** Token-Scopes (ADR), denn alles Folgende braucht sie · [#34](https://github.com/almighty-atlas/bag/issues/34)
+7. **C-08** iOS-Kurzbefehl (das iPhone ist im aktuellen Geräte-Scope!) · [#35](https://github.com/almighty-atlas/bag/issues/35)
+8. **C-01** Browser-Erweiterung · [#36](https://github.com/almighty-atlas/bag/issues/36)
+9. **C-03** `bag`-CLI für Menschen · [#37](https://github.com/almighty-atlas/bag/issues/37)
+10. **V-03** Offline-Ausgangskorb für alle Erfassungen (ADR) · [#38](https://github.com/almighty-atlas/bag/issues/38)
+11. **C-02** Linux Shared Shelf, wie in Phase 4 geplant · [#39](https://github.com/almighty-atlas/bag/issues/39)
 
 ### Welle 3 — „Ich finde alles wieder, auch Ungefähres“
-12. **P-04** OCR (ADR, Freigabefrage klären)
-13. **F-06** Treffer mit Seitenzahl im PDF
-14. **F-01** Suchsprache + **F-08** Facetten + **F-02** gespeicherte Suchen
-15. **F-03** Zeitstrahl und „Heute vor einem Jahr“
-16. **F-09** Suchqualität messen
+12. **P-04** OCR (ADR, Freigabefrage klären) · [#40](https://github.com/almighty-atlas/bag/issues/40)
+13. **F-06** Treffer mit Seitenzahl im PDF · [#41](https://github.com/almighty-atlas/bag/issues/41)
+14. **F-01** Suchsprache + **F-08** Facetten + **F-02** gespeicherte Suchen · [#42](https://github.com/almighty-atlas/bag/issues/42)
+15. **F-03** Zeitstrahl und „Heute vor einem Jahr“ · [#43](https://github.com/almighty-atlas/bag/issues/43)
+16. **F-09** Suchqualität messen · [#44](https://github.com/almighty-atlas/bag/issues/44)
 
 ### Welle 4 — „Sie bewahrt die Welt, wie ich sie gesehen habe“
-17. **P-01** vollständige Seitenarchive (ADR, sicherheitskritisch)
-18. **P-02** Link-Wächter
-19. **C-09** Importe aus Pocket/Keep/Lesezeichen
-20. **C-05** E-Mail an die Tasche
+17. **P-01** vollständige Seitenarchive (ADR, sicherheitskritisch) · [#45](https://github.com/almighty-atlas/bag/issues/45)
+18. **P-02** Link-Wächter · [#46](https://github.com/almighty-atlas/bag/issues/46)
+19. **C-09** Importe aus Pocket/Keep/Lesezeichen · [#47](https://github.com/almighty-atlas/bag/issues/47)
+20. **C-05** E-Mail an die Tasche · [#48](https://github.com/almighty-atlas/bag/issues/48)
 
 ### Welle 5 — „Sie hilft mir denken“ (nach Freigabe)
-21. **O-04** Wiedervorlage
-22. **O-01** Rückverweise aus Notizen
-23. **A-04** MCP-Server (lesend)
-24. **A-01** lokale semantische Suche
-25. **A-03** Fragen an die Tasche mit Belegen
+21. **O-04** Wiedervorlage · [#49](https://github.com/almighty-atlas/bag/issues/49)
+22. **O-01** Rückverweise aus Notizen · [#50](https://github.com/almighty-atlas/bag/issues/50)
+23. **A-04** MCP-Server (lesend) · [#51](https://github.com/almighty-atlas/bag/issues/51)
+24. **A-01** lokale semantische Suche · [#52](https://github.com/almighty-atlas/bag/issues/52)
+25. **A-03** Fragen an die Tasche mit Belegen · [#53](https://github.com/almighty-atlas/bag/issues/53)
 
 ---
 

@@ -26,6 +26,25 @@ Shelf is a view over persisted Bag items, not a second transport/store.
   [Deferred platform checks](#deferred-platform-checks) and do not block 3A/3B
   for now.
 
+## Vision wave 1 — trust (built 2026-12-15)
+
+The [vision](docs/concepts/vision-herzensprojekt.md) §13 order is tracked as GitHub issues
+#29–#53 (labels `vision`, `welle-1` … `welle-5`). Wave 1 is built and tested: S-06 supply
+chain, Q-01 export round trip at scale, V-01 `bag fsck` (ADR-0032), V-08 kill-and-restart
+e2e test, V-02 backup and restore drill (ADR-0033). Still open, on the real server:
+
+- [ ] **Schedule backup and drill on the production host:** `scripts/backup.sh` nightly and
+      `scripts/restore-drill.sh "$(cat <root>/LATEST)"` monthly (cron or systemd timer, run
+      from the repository checkout), plus an off-site copy of the backup root with the
+      backup tool of choice (restic/borg). Only the owner can do this (no SSH from agents).
+- [ ] **First full integrity check on the real Bag:** run `bag fsck` once with the default
+      `--sample 1`, then watch `fsck_completed`/`fsck_finding` in the worker log after the
+      nightly maintenance runs (`BAG_FSCK_SAMPLE=0.1`).
+- [ ] **Dependabot follow-up:** review the first grouped version-update PRs; major updates
+      are pending for `actions/checkout` (v7), `actions/setup-node` (v7),
+      `actions/upload-artifact` (v7) and `astral-sh/setup-uv` (v10). Watch for the npm
+      tree-update failure seen in PR #27.
+
 ## Phase 3A — Capture reliability and usable retrieval (first)
 
 - [ ] **Android POST Share Target** (deferred, see
