@@ -57,7 +57,7 @@ describe("navigation", () => {
     expect(root.querySelector('a[href="#/tokens"]')).not.toBeNull();
     const signOut = root.querySelector<HTMLButtonElement>(".signout");
     expect(signOut?.textContent).toBe("Abmelden (atlas)");
-    expect(root.querySelector(".theme-switch")?.textContent).toBe("Farbe: Blau");
+    expect(root.querySelector(".theme-switch")?.textContent).toContain("Farbe: Catppuccin");
     await act(() => signOut?.click());
     expect(onSignOut).toHaveBeenCalledOnce();
   });

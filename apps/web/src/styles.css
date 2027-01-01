@@ -90,7 +90,7 @@ textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--accent)
 .md-icon { display: inline-flex; flex: none; width: 20px; height: 20px; vertical-align: middle; }
 .md-icon svg { width: 100%; height: 100%; fill: currentColor; }
 
-.nav-links a, .nav-links button, .topbar .menu-toggle {
+.nav-links a, .nav-links button, .nav-links > .theme-switch, .topbar .menu-toggle {
   display: flex; align-items: center; gap: 12px; margin: 0; border: 0; background: none;
   color: var(--muted); font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer;
 }
@@ -131,12 +131,15 @@ textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--accent)
     display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 44px 0 16px; background: var(--bg);
   }
   .nav-links > * { flex: none; flex-direction: column; justify-content: center; gap: 4px; padding: 0 4px; text-align: center; font-size: 12px; min-height: 52px; border-radius: 0; }
-  .nav-links a, .nav-links button { flex-direction: column; gap: 4px; justify-content: center; }
+  .nav-links a, .nav-links button, .nav-links > .theme-switch { flex-direction: column; gap: 4px; justify-content: center; }
   .nav-links .md-icon { width: 56px; height: 32px; padding: 4px 16px; border-radius: var(--radius-full); }
   .nav-links .theme-switch { margin-top: auto; }
   body:has(.topbar) main { padding-left: 112px; padding-right: 16px; max-width: 880px; }
 }
-.nav-links a:hover .md-icon, .nav-links button:hover .md-icon { background: var(--md-surface-container-high); }
+@media (min-width: 900px) { .nav-links > .theme-switch { position: relative; } }
+.theme-switch select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+.theme-switch:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+.nav-links a:hover .md-icon, .nav-links button:hover .md-icon, .theme-switch:hover .md-icon { background: var(--md-surface-container-high); }
 .nav-links a[aria-current="page"] { color: var(--text); font-weight: 700; }
 .nav-links a[aria-current="page"] .md-icon { background: var(--accent-soft); color: var(--on-accent-soft); }
 @media (min-width: 720px) {
