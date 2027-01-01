@@ -191,14 +191,14 @@ class Client:
             ).json()
             return result
         field_name = "url" if kind == "url" else "content"
-        result = self._json(
+        created: dict[str, Any] = self._json(
             "POST",
             f"/api/v1/capture/{kind}",
             {**meta, field_name: str(value)},
             headers=key,
             retry=True,
         )
-        return result
+        return created
 
     def search(self, query: str, *, kind: str | None = None, limit: int = 20) -> list[Any]:
         params = {"q": query, "limit": str(limit)}
