@@ -57,6 +57,7 @@ describe("navigation", () => {
     expect(root.querySelector('a[href="#/tokens"]')).not.toBeNull();
     const signOut = root.querySelector<HTMLButtonElement>(".signout");
     expect(signOut?.textContent).toBe("Abmelden (atlas)");
+    expect(root.querySelector(".theme-switch")?.textContent).toBe("Farbe: Blau");
     await act(() => signOut?.click());
     expect(onSignOut).toHaveBeenCalledOnce();
   });
@@ -130,13 +131,17 @@ describe("filters", () => {
       type: label.querySelector("input")?.getAttribute("type"),
     }));
     expect(labelled).toEqual([
-      { text: "Art", control: "SELECT", type: undefined },
       { text: "Tag", control: "SELECT", type: undefined },
       { text: "Sammlung", control: "SELECT", type: undefined },
       { text: "Erfasst von", control: "INPUT", type: "date" },
       { text: "Erfasst bis", control: "INPUT", type: "date" },
     ]);
     expect(root.querySelector('input[type="search"]')?.getAttribute("aria-label")).toBe("Suchen");
+    // The kind is chosen with filter chips, one of them pressed.
+    const chips = [...root.querySelectorAll(".chips .chip")].map((chip) => [chip.textContent, chip.getAttribute("aria-pressed")]);
+    expect(chips).toEqual([
+      ["Alle", "true"], ["Text", "false"], ["Link", "false"], ["Bild", "false"], ["Dokument", "false"], ["Datei", "false"],
+    ]);
   });
 
   it("stays open and counts the active filters so none is hidden", async () => {

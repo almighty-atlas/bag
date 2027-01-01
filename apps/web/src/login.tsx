@@ -1,3 +1,4 @@
+import { Icon } from "./icons";
 import { useState } from "preact/hooks";
 
 import { ApiError, api, type Session } from "./api";
@@ -30,7 +31,7 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
     <main class="centered">
       <form class="card login" onSubmit={submit}>
         <h1>
-          <span aria-hidden="true">👝</span> Bag of Holding
+          <Icon name="bag" /> Bag of Holding
         </h1>
         <label>
           Benutzername

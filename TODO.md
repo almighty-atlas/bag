@@ -87,10 +87,9 @@ accounts, decisions). Each line points to the full entry below; tick it here and
 
 ## Design rollout (ADR-0049)
 
-- [x] Tokens, self-hosted font, base components, app icon.
-- [ ] Phone layout: bottom tab bar and capture bar, filter chips.
-- [ ] Feed cards and SVG icons instead of emoji.
-- [ ] Item page (detail sheet on phones) and remaining pages.
+- [x] Material 3 Expressive: themes, font, icons, components, navigation bar and rail.
+- [ ] Owner picks the default color theme.
+- [ ] Owner judges the result on the iPhone.
 
 ## Vision wave 1 — trust (built 2026-12-15)
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 
 import { ApiError, api, type Session } from "./api";
 import { Feed } from "./feed";
+import { Icon } from "./icons";
 import { ItemView } from "./item";
 import { TimelinePage } from "./timeline";
 import { Login } from "./login";
@@ -157,7 +158,7 @@ export function App() {
     <>
       <header class="topbar">
         <a href="#/" class="brand">
-          <span aria-hidden="true">👝</span> Bag of Holding
+          <Icon name="bag" /> Bag of Holding
         </a>
         <Nav route={route} user={session.username ?? session.display_name} onSignOut={signOut} />
       </header>

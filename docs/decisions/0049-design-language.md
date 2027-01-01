@@ -1,25 +1,22 @@
-# ADR-0049: Own design language with tokens, no component framework
+# ADR-0049: Material 3 Expressive with own CSS
 
 **Status:** accepted
 **Date:** 2027-01-01
 
 ## Context
 
-The web UI looked unstyled-by-default and inconsistent. The owner compared three clickable
-directions and chose "cards": soft surfaces, large radii, pill buttons and chips, blue accent,
-capture bar and tab bar at the bottom on phones. It borrows from Material 3 but is not it.
+The web UI looked inconsistent. The owner compared three directions, then decided to follow
+Google's current design system strictly and to try color themes on top of it.
 
 ## Decision
 
-- Keep Preact and hand-written CSS. No component framework.
-- Colors, radii, shadows and the font are CSS custom properties at the top of
-  `apps/web/src/styles.css`, with light and dark values.
-- One filled primary button per group; other actions are `secondary`, `danger` or `link`.
-- Font: Plus Jakarta Sans (OFL-1.1), bundled from `@fontsource-variable/plus-jakarta-sans`
-  and served by the Bag itself. No request leaves for fonts or icons.
-- Icons: inline SVG in the Lucide style (ISC), replacing emoji. No leather look.
-
-## Rollout
-
-Small pull requests: (1) tokens, font, base components, app icon; (2) phone layout with
-bottom tab and capture bar; (3) feed cards and icons; (4) item page and remaining pages.
+- The UI follows Material 3 Expressive: color roles, type and shape scale, filled text fields,
+  filled and tonal buttons with shape morph, filter chips, segmented lists, search bar,
+  navigation bar (phones) and rail (from 900 px).
+- Keep Preact and hand-written CSS. Google ships no maintained web component set for it:
+  Material Web is in maintenance mode without Expressive, Angular Material needs Angular.
+- Color roles per theme are generated from one seed color by `scripts/themes.mjs`
+  (`material-color-utilities`, Fidelity scheme) into `src/themes.css`. No purple theme.
+- Font: Google Sans Flex (OFL-1.1). Icons: Material Symbols (Apache-2.0), inlined at build
+  time. Both are served by the Bag; nothing is requested from Google at run time.
+- Where Material has no spec (timeline heatmap, processing table) the same tokens apply.

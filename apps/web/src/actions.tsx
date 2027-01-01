@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 
 import { api, contentUrl } from "./api";
 import { copyText } from "./clipboard";
+import { Icon } from "./icons";
 import { Notice, type NoticeState } from "./notice";
 
 /** What the actions need of an item; feed rows and item details both have it. */
@@ -148,7 +149,8 @@ export function ItemActions({
       <div class="actions-list">
         {onPinned && (
           <button type="button" class="pin" aria-pressed={pinned} disabled={busy} onClick={() => void togglePin()}>
-            <span aria-hidden="true">{pinned ? "★" : "☆"}</span> {pinned ? "Gemerkt" : "Merken"}
+            <Icon name={pinned ? "starFilled" : "star"} />
+            {pinned ? "Gemerkt" : "Merken"}
           </button>
         )}
         {item.source_url && (
@@ -230,7 +232,7 @@ export function ItemMenu({
       }}
     >
       <summary aria-label={`Aktionen für ${label}`} title="Aktionen">
-        <span aria-hidden="true">⋯</span>
+        <Icon name="moreVertical" />
       </summary>
       {/* Rendered only while open: a closed row carries no extra links or buttons. */}
       {open && (

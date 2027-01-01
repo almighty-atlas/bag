@@ -98,7 +98,7 @@ describe("pinning from the feed and the item view", () => {
     await settle();
     expect(calls).toContain(`PUT /api/v1/items/${A}/pin`);
     const rows = root.querySelectorAll("li.item-row");
-    expect(rows[0]?.querySelector(".meta")?.textContent).toContain("★ gemerkt");
+    expect(rows[0]?.querySelector(".meta")?.textContent).toContain("gemerkt");
     expect(rows[1]?.querySelector(".pinned")).toBeNull();
     details = root.querySelectorAll<HTMLDetailsElement>("li.item-row .row-actions")[0]!;
     expect(button(details, "Gemerkt")?.getAttribute("aria-pressed")).toBe("true");
