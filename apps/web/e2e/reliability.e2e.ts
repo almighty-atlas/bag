@@ -65,13 +65,15 @@ test("a long excerpt is clamped to two lines in the feed", async ({ page }, info
   // Without a title the excerpt is the headline; either way it carries the clamp.
   const clamp = page.locator("li.item-row", { hasText: word }).locator(".clamp");
   await expect(clamp).toBeVisible();
+  // Newer WebKit clamps natively and then reports scrollHeight == clientHeight, so the
+  // full height is measured with the clamp taken off.
   const box = await clamp.evaluate((element) => {
     const lineHeight = parseFloat(getComputedStyle(element).lineHeight);
-    return {
-      height: element.clientHeight,
-      full: element.scrollHeight,
-      lineHeight,
-    };
+    const height = element.clientHeight;
+    element.classList.remove("clamp");
+    const full = element.clientHeight;
+    element.classList.add("clamp");
+    return { height, full, lineHeight };
   });
   expect(box.full).toBeGreaterThan(box.height);
   expect(box.height).toBeLessThanOrEqual(Math.ceil(box.lineHeight * 2) + 1);
