@@ -17,6 +17,7 @@
     "preact": "^11.3.0"
   },
   "devDependencies": {
+    "@catppuccin/palette": "1.8.0",
     "@material/material-color-utilities": "0.4.0",
     "@playwright/test": "1.66.1",
     "@preact/preset-vite": "^2.9.0",

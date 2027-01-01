@@ -19,6 +19,10 @@ Google's current design system strictly and to try color themes on top of it.
   Material Web is in maintenance mode without Expressive, Angular Material needs Angular.
 - Color roles per theme are generated from one seed color by `scripts/themes.mjs`
   (`material-color-utilities`, Fidelity scheme) into `src/themes.css`. No purple theme.
+- Three themes bring their own colors, not their own shapes: Android (Tonal Spot from Google's
+  blue), iOS (Apple's system colors) and Catppuccin (Latte and Mocha, blue accent, roles per its
+  style guide). Without a choice an iPhone or iPad gets iOS, Android gets Android, anything else
+  Catppuccin. Where those palettes miss a 4.5:1 text contrast, the original colors win.
 - Font: Google Sans Flex (OFL-1.1). Icons: Material Symbols (Apache-2.0), inlined at build
   time. Both are served by the Bag; nothing is requested from Google at run time.
 - Where Material has no spec (timeline heatmap, processing table) the same tokens apply.
