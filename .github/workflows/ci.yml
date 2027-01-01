@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
         env:
           POSTGRES_USER: bag
           POSTGRES_PASSWORD: bag-test
@@ -25,10 +25,15 @@ jobs:
       - name: Install Tesseract for OCR (ADR-0040)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng
       - run: uv sync --frozen
+      # CVE-2026-137940 (Pillow ImageMath divide/modulo crash) has no fixed release yet. The
+      # exception holds only while the Bag does not use ImageMath; remove both with the fix.
       - name: Audit Python runtime dependencies
         run: |
+          if git grep -n ImageMath -- '*.py'; then
+            echo "ImageMath is used: drop the CVE-2026-137940 exception first"; exit 1
+          fi
           uv export --frozen --no-dev --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
-          uvx pip-audit@2.10.1 --strict --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit@2.10.1 --strict --disable-pip --require-hashes --ignore-vuln CVE-2026-137940 -r "$RUNNER_TEMP/requirements.txt"
       - name: Audit Python development dependencies (warning only)
         continue-on-error: true
         run: |

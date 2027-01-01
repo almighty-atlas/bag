@@ -1,7 +1,7 @@
 // Generates src/themes.css: Material 3 color roles per theme (light and dark), from one seed
 // color each, with Google's material-color-utilities. Run: node scripts/themes.mjs
-import { build } from "esbuild";
 import { writeFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 
 const THEMES = { blau: "#0061a4", gruen: "#2e6b3f", petrol: "#00707a", koralle: "#a8432a" };
 const ROLES = [
@@ -11,12 +11,17 @@ const ROLES = [
   "outlineVariant", "error", "onError", "errorContainer", "onErrorContainer",
 ];
 
-// The package ships extensionless ESM imports that Node cannot load directly, so bundle it first.
-const bundle = await build({
-  stdin: { contents: 'export * from "@material/material-color-utilities";', resolveDir: process.cwd() },
-  bundle: true, format: "esm", write: false, platform: "node",
+// The package ships extensionless ESM imports, which Node only resolves with this hook.
+registerHooks({
+  resolve(specifier, context, next) {
+    try {
+      return next(specifier, context);
+    } catch {
+      return next(`${specifier}.js`, context);
+    }
+  },
 });
-const m = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
+const m = await import("@material/material-color-utilities");
 
 const kebab = (name) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 const block = (seed, dark) => {

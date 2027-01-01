@@ -52,6 +52,8 @@ accounts, decisions). Each line points to the full entry below; tick it here and
 - [ ] **Planned upgrades:** PostgreSQL 17 → 18/19 (dump and restore, new data directory in
       the image; dev compose and tiny02 together) and Python 3.12 → 3.13+ (pyproject, CI and
       the image together, once pydantic-core ships wheels).
+- [ ] **Pillow advisory:** drop the `--ignore-vuln CVE-2026-137940` exception and its
+      `ImageMath` guard in `.github/workflows/ci.yml` once a fixed Pillow release is out.
 - [ ] **Old branches:** 19 branches of merged PRs (#1–#27) are still on GitHub; delete them
       from your machine (agents here may not delete refs) and turn on Settings → "Automatically
       delete head branches". All their PRs are merged; three (`docs/product-concept-v0-2`,
