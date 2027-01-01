@@ -133,7 +133,7 @@ export function ItemLinks({ id }: { id: string }) {
       {picking ? (
         <LinkPicker id={id} linked={new Set(linked.map((item) => item.id))} onLinked={added} onClose={close} />
       ) : (
-        <button type="button" ref={opener} onClick={() => setPicking(true)}>
+        <button type="button" class="secondary" ref={opener} onClick={() => setPicking(true)}>
           Verknüpfen…
         </button>
       )}

@@ -4,6 +4,7 @@ import { ApiError, api, looksLikeUrl, organize, type NamedEntry, type QueryFilte
 import { EMPTY_FILTERS, href, type Filters, type Route } from "./app";
 import { canReadClipboard, clipboardFiles, inEditable, readClipboard } from "./clipboard";
 import { isPending, mergeDetails, usePendingRefresh } from "./feed-refresh";
+import { Icon } from "./icons";
 import { ItemRow, KIND_ICON, type Row } from "./item-row";
 import { kindLabel } from "./labels";
 import { Notice, type NoticeState } from "./notice";
@@ -167,7 +168,9 @@ export function Feed({ route, share }: { route: Route & { name: "feed" }; share:
       {!route.trashed && <PendingShares exclude={share?.batch?.id ?? null} />}
       {!route.trashed && <Outbox />}
       {!route.trashed && <Capture onSaved={() => void load(false)} share={share} />}
+      {!route.trashed && <CaptureFab />}
       <form class="search" onSubmit={submitSearch} role="search">
+        <Icon name="search" />
         <input
           ref={searchInput}
           type="search"
@@ -176,8 +179,22 @@ export function Feed({ route, share }: { route: Route & { name: "feed" }; share:
           value={query}
           onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
         />
-        <button type="submit">Suchen</button>
+        <button type="submit" class="secondary">Suchen</button>
       </form>
+      <div class="chips" role="group" aria-label="Art">
+        {["", "text", "url", "image", "document", "file"].map((kind) => (
+          <button
+            type="button"
+            class="chip"
+            key={kind}
+            aria-pressed={route.filters.kind === kind}
+            onClick={() => setFilter("kind", kind)}
+          >
+            {kind ? <Icon name={KIND_ICON[kind]!} /> : null}
+            {kind ? kindLabel(kind) : "Alle"}
+          </button>
+        ))}
+      </div>
       {route.query && (
         <QueryChips filters={recognised} query={route.query} onQuery={(next) => go({ query: next })} />
       )}
@@ -195,17 +212,6 @@ export function Feed({ route, share }: { route: Route & { name: "feed" }; share:
           Filter{activeCount > 0 && <span class="badge">{activeCount} aktiv</span>}
         </summary>
         <div class="filter-grid">
-          <label>
-            Art
-            <select value={route.filters.kind} onChange={(e) => setFilter("kind", (e.target as HTMLSelectElement).value)}>
-              <option value="">alle Arten</option>
-              {["text", "url", "image", "document", "file"].map((kind) => (
-                <option value={kind} key={kind}>
-                  {KIND_ICON[kind]} {kindLabel(kind)}
-                </option>
-              ))}
-            </select>
-          </label>
           <label>
             Tag
             <select value={route.filters.tag} onChange={(e) => setFilter("tag", (e.target as HTMLSelectElement).value)}>
@@ -285,6 +291,23 @@ export function Feed({ route, share }: { route: Route & { name: "feed" }; share:
         </button>
       )}
     </>
+  );
+}
+
+/** Floating action button on phones: back to the capture field once it has scrolled away. */
+function CaptureFab() {
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setAway(scrollY > 240);
+    addEventListener("scroll", onScroll, { passive: true });
+    return () => removeEventListener("scroll", onScroll);
+  }, []);
+  if (!away) return null;
+  const focus = () => document.querySelector<HTMLTextAreaElement>(".capture textarea")?.focus();
+  return (
+    <button type="button" class="fab" aria-label="Neuer Eintrag" onClick={focus}>
+      <Icon name="add" />
+    </button>
   );
 }
 
@@ -559,11 +582,11 @@ function Capture({ onSaved, share }: { onSaved: () => void; share: ShareInput | 
             class="sr-only"
             onChange={(e) => void upload((e.target as HTMLInputElement).files)}
           />
-          <span aria-hidden="true">📎</span> Dateien hochladen
+          <Icon name="attach" /> Dateien hochladen
         </label>
         {canReadClipboard() && (
           <button type="button" class="secondary" disabled={busy} onClick={() => void pasteFromClipboard()}>
-            <span aria-hidden="true">📋</span> Einfügen
+            <Icon name="paste" /> Einfügen
           </button>
         )}
         <button type="submit" disabled={busy || (!text.trim() && !pendingShare)}>

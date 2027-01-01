@@ -12,9 +12,12 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/google-sans-flex": "6.0.2",
+    "@material-symbols/svg-400": "0.51.0",
     "preact": "^11.3.0"
   },
   "devDependencies": {
+    "@material/material-color-utilities": "0.4.0",
     "@playwright/test": "1.66.1",
     "@preact/preset-vite": "^2.9.0",
     "@types/node": "^26.6.12",

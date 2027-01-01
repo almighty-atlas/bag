@@ -96,7 +96,7 @@ export function ReminderControl({
       )}
       <div class="reminder-choices">
         {CHOICES.map(([choice, label]) => (
-          <button type="button" key={choice} disabled={busy} onClick={() => void save(reminderTime(choice))}>
+          <button type="button" class="secondary" key={choice} disabled={busy} onClick={() => void save(reminderTime(choice))}>
             {label}
           </button>
         ))}

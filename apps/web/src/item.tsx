@@ -443,8 +443,10 @@ export function ItemView({
           <pre class="original">{item.extracted_text}</pre>
         </section>
       )}
-      <section class="card">
-        <h2>Verarbeitung</h2>
+      <details class="card processing">
+        <summary>
+          <h2>Verarbeitung</h2>
+        </summary>
         <table class="stack" role="table">
           <tbody role="rowgroup">
             {runs.map((run) => (
@@ -468,7 +470,7 @@ export function ItemView({
         >
           Erneut verarbeiten
         </button>
-      </section>
+      </details>
     </article>
   );
 }

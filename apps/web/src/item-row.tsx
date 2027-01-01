@@ -1,4 +1,5 @@
 import { ItemMenu } from "./actions";
+import { Icon, type IconName } from "./icons";
 import type { MatchedField } from "./api";
 import { href, type FeedRoute } from "./app";
 import { feedText, linkSite, type FeedItem } from "./feed-text";
@@ -16,12 +17,12 @@ export type Row = FeedItem & {
   pinned_at: string | null;
 };
 
-export const KIND_ICON: Record<string, string> = {
-  text: "📝",
-  url: "🔗",
-  image: "🖼️",
-  document: "📄",
-  file: "📦",
+export const KIND_ICON: Record<string, IconName> = {
+  text: "text",
+  url: "link",
+  image: "image",
+  document: "document",
+  file: "file",
 };
 
 /**
@@ -85,9 +86,7 @@ export function ItemRow({
           />
         ) : (
           <span class="icon" aria-hidden="true">
-            {row.mime_type === "message/rfc822"
-              ? "✉️"
-              : (KIND_ICON[row.kind] ?? "❔")}
+            <Icon name={row.mime_type === "message/rfc822" ? "mail" : (KIND_ICON[row.kind] ?? "file")} />
           </span>
         )}
         <span class="body">
@@ -111,12 +110,12 @@ export function ItemRow({
           <span class="meta">
             {row.pinned_at && (
               <span class="pinned">
-                <span aria-hidden="true">★</span> gemerkt ·{" "}
+                <Icon name="starFilled" /> gemerkt ·{" "}
               </span>
             )}
             {row.remind_at && (
               <span class="reminded">
-                <span aria-hidden="true">⏰</span> {reminderLabel(row.remind_at)}{" "}
+                <Icon name="alarm" /> {reminderLabel(row.remind_at)}{" "}
                 ·{" "}
               </span>
             )}

@@ -131,8 +131,8 @@ describe("feed", () => {
     expect(due.textContent).not.toContain("Reifen");
     // Feed rows show the reminder too.
     expect([...root.querySelectorAll(".meta .reminded")].map((el) => el.textContent?.trim())).toEqual([
-      "⏰ fällig ·",
-      "⏰ am 1. März 2099 ·",
+      "fällig ·",
+      "am 1. März 2099 ·",
     ]);
 
     await act(() => button(due, "In 1 Woche")!.click());

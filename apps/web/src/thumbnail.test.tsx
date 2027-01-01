@@ -153,7 +153,7 @@ describe("feed cards", () => {
     const root = await mount(<Feed route={{ ...FEED, trashed: true }} share={null} />);
     expect(imgs(root)).toHaveLength(0);
     expect(root.querySelector(".thumb")).toBeNull();
-    expect(root.querySelector(".icon")?.textContent).toBe("🖼️");
+    expect(root.querySelector(".icon [data-icon]")?.getAttribute("data-icon")).toBe("image");
     expect(root.querySelector(".restore")?.textContent).toBe("Wiederherstellen");
     expect(root.querySelector("a.item")?.hasAttribute("href")).toBe(false);
     expect(calls.some((call) => call.includes("/thumbnail"))).toBe(false);
@@ -179,7 +179,7 @@ describe("feed cards", () => {
     expect(cards(root)).toHaveLength(4);
     expect(imgs(root)).toHaveLength(0);
     expect(root.querySelector(".thumb")).toBeNull();
-    expect([...root.querySelectorAll(".icon")].map((icon) => icon.textContent)).toEqual(["📝", "🔗", "📦", "📄"]);
+    expect([...root.querySelectorAll(".icon [data-icon]")].map((icon) => icon.getAttribute("data-icon"))).toEqual(["text", "link", "file", "document"]);
     expect(root.querySelectorAll("a.item.with-thumb")).toHaveLength(0);
     expect(cards(root)[0]?.textContent).toContain("Eine Idee");
   });

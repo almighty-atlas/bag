@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 
 import { api, contentUrl } from "./api";
 import { copyText } from "./clipboard";
+import { Icon } from "./icons";
 import { Notice, type NoticeState } from "./notice";
 
 /** What the actions need of an item; feed rows and item details both have it. */
@@ -148,24 +149,29 @@ export function ItemActions({
       <div class="actions-list">
         {onPinned && (
           <button type="button" class="pin" aria-pressed={pinned} disabled={busy} onClick={() => void togglePin()}>
-            <span aria-hidden="true">{pinned ? "★" : "☆"}</span> {pinned ? "Gemerkt" : "Merken"}
+            <Icon name={pinned ? "starFilled" : "star"} />
+            {pinned ? "Gemerkt" : "Merken"}
           </button>
         )}
         {item.source_url && (
           <a class="button" href={item.source_url} target="_blank" rel="noopener noreferrer nofollow" onClick={onDone}>
+            <Icon name="open" />
             Link öffnen
           </a>
         )}
         {hasOriginalFile(item) && (
           <a class="button" href={contentUrl(item.id)} download={item.original_filename ?? undefined} onClick={onDone}>
+            <Icon name="download" />
             Original herunterladen
           </a>
         )}
         <button type="button" disabled={busy} onClick={() => void copy()}>
+          <Icon name="copy" />
           {copyLabel(item)}
         </button>
         {shareable && (
           <button type="button" disabled={busy} onClick={() => void share()}>
+            <Icon name="share" />
             Teilen…
           </button>
         )}
@@ -230,7 +236,7 @@ export function ItemMenu({
       }}
     >
       <summary aria-label={`Aktionen für ${label}`} title="Aktionen">
-        <span aria-hidden="true">⋯</span>
+        <Icon name="moreVertical" />
       </summary>
       {/* Rendered only while open: a closed row carries no extra links or buttons. */}
       {open && (
