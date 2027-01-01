@@ -13,6 +13,8 @@ Google's current design system strictly and to try color themes on top of it.
 - The UI follows Material 3 Expressive: color roles, type and shape scale, filled text fields,
   filled and tonal buttons with shape morph, filter chips, segmented lists, search bar,
   navigation bar (phones) and rail (from 900 px).
+- One deliberate deviation: text fields use the large corner (16 px) and a focus outline
+  instead of the 4 px filled field with underline; the owner wants them rounder.
 - Keep Preact and hand-written CSS. Google ships no maintained web component set for it:
   Material Web is in maintenance mode without Expressive, Angular Material needs Angular.
 - Color roles per theme are generated from one seed color by `scripts/themes.mjs`

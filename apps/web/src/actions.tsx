@@ -155,19 +155,23 @@ export function ItemActions({
         )}
         {item.source_url && (
           <a class="button" href={item.source_url} target="_blank" rel="noopener noreferrer nofollow" onClick={onDone}>
+            <Icon name="open" />
             Link öffnen
           </a>
         )}
         {hasOriginalFile(item) && (
           <a class="button" href={contentUrl(item.id)} download={item.original_filename ?? undefined} onClick={onDone}>
+            <Icon name="download" />
             Original herunterladen
           </a>
         )}
         <button type="button" disabled={busy} onClick={() => void copy()}>
+          <Icon name="copy" />
           {copyLabel(item)}
         </button>
         {shareable && (
           <button type="button" disabled={busy} onClick={() => void share()}>
+            <Icon name="share" />
             Teilen…
           </button>
         )}

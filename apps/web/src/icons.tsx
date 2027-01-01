@@ -4,6 +4,10 @@ import alarm from "@material-symbols/svg-400/rounded/alarm.svg?raw";
 import attach from "@material-symbols/svg-400/rounded/attach_file.svg?raw";
 import calendar from "@material-symbols/svg-400/rounded/calendar_month.svg?raw";
 import close from "@material-symbols/svg-400/rounded/close.svg?raw";
+import copy from "@material-symbols/svg-400/rounded/content_copy.svg?raw";
+import download from "@material-symbols/svg-400/rounded/download.svg?raw";
+import open from "@material-symbols/svg-400/rounded/open_in_new.svg?raw";
+import share from "@material-symbols/svg-400/rounded/share.svg?raw";
 import paste from "@material-symbols/svg-400/rounded/content_paste.svg?raw";
 import trash from "@material-symbols/svg-400/rounded/delete.svg?raw";
 import document from "@material-symbols/svg-400/rounded/description.svg?raw";
@@ -25,7 +29,7 @@ import starFilled from "@material-symbols/svg-400/rounded/star-fill.svg?raw";
 import star from "@material-symbols/svg-400/rounded/star.svg?raw";
 
 const ICONS = {
-  add, alarm, attach, bag, calendar, close, document, file, home, image, key, label, link, logout, mail, more,
+  copy, download, open, share, add, alarm, attach, bag, calendar, close, document, file, home, image, key, label, link, logout, mail, more,
   moreVertical, palette, paste, search, star, starFilled, text, trash,
 };
 
