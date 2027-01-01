@@ -12,6 +12,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "6.0.2",
     "preact": "^11.3.0"
   },
   "devDependencies": {

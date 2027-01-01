@@ -85,6 +85,13 @@ accounts, decisions). Each line points to the full entry below; tick it here and
 - [ ] **Real-device checks** still listed in Phases 3A–5 below (smoke test, fast actions,
       mobile UX, Merkliste, links, link cards) and the deferred Android checks.
 
+## Design rollout (ADR-0049)
+
+- [x] Tokens, self-hosted font, base components, app icon.
+- [ ] Phone layout: bottom tab bar and capture bar, filter chips.
+- [ ] Feed cards and SVG icons instead of emoji.
+- [ ] Item page (detail sheet on phones) and remaining pages.
+
 ## Vision wave 1 — trust (built 2026-12-15)
 
 The [vision](docs/concepts/vision-herzensprojekt.md) §13 order is tracked as GitHub issues

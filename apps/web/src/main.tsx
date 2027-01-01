@@ -1,5 +1,6 @@
 import { render } from "preact";
 
+import "@fontsource-variable/plus-jakarta-sans/wght.css";
 import { App } from "./app";
 import "./styles.css";
 
