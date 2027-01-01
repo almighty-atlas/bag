@@ -30,6 +30,15 @@ export function storedTheme(): Theme {
 
 export function applyTheme(theme: Theme): void {
   document.documentElement.dataset["theme"] = theme;
+  tintStatusBar();
+}
+
+/** The phone's status bar takes the page background of the theme, in light and in dark. */
+export function tintStatusBar(): void {
+  const background = getComputedStyle(document.body).backgroundColor;
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    meta.content = background;
+  }
 }
 
 /** A native select laid over a navigation entry, so the phone shows its own picker. */
