@@ -287,7 +287,7 @@ def _difference(missing: list[str], extra: list[str]) -> str:
     if not missing:
         return f"unexpected row {extra[0][:300]}"
     old = json.loads(missing[0])
-    match = next(
+    match: dict[str, object] = next(
         (json.loads(row) for row in extra if json.loads(row).get("id") == old.get("id")),
         json.loads(extra[0]) if extra else {},
     )
